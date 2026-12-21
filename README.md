@@ -2,6 +2,25 @@
 
 Local, offline Windows 11 utility for one person's own PC. English and Spanish.
 
+- [Desktop guide](docs/desktop.md) covers each page, recovery, search syntax and launch switches.
+- [CLI reference](docs/cli.md) lists all commands, flags, defaults, JSON output and exit codes.
+
+## CLI quick start
+
+Install both apps and add `stewardex` to your Windows user PATH. Run the installer from PowerShell with the .NET 10 SDK.
+
+```powershell
+.\Install-Cli.ps1
+stewardex
+stewardex --help
+stewardex folders "~\Downloads" --depth 2 --limit 20
+stewardex large "~\Downloads" --min-mb 250
+```
+
+With no arguments, `stewardex` asks whether to open the desktop app. Use `-h` or `--help` to see commands and examples. Paths starting with `~\` work from both PowerShell and Command Prompt.
+
+The CLI provides storage analysis, system reports and shared desktop history. File moves, recycling and undo preview by default. Use `--apply` from a non-administrator terminal with the main desktop window closed to commit a change. Use the desktop app for bulk cleanup, permanent deletion and Windows settings changes.
+
 **Status:** M1 to M5 are built, plus the SRS v1.4 amendments (see `docs/evidence-v1.4.md`). M6, the full acceptance run, is incomplete: see `docs/evidence-m6.md` for what still needs a person, administrator rights or a test machine.
 
 ## Build, test, run
@@ -22,10 +41,22 @@ dotnet run --project src/WinOptimizer.App
 
 The app runs with your own permissions. The few features that need administrator rights (Windows Temp, machine-wide startup entries, the fast NTFS scan, restore points, Windows component cleanup, the boot log) offer **Restart as administrator**, which asks UAC once. `--no-elevate` from older shortcuts is still accepted and changes nothing.
 
-Build the single-file app (needs the .NET 10 Desktop Runtime to run):
+## Publish to `dist`
+
+Publish both Release builds to sibling folders from the repository root.
 
 ```powershell
-dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist
+dotnet publish src/WinOptimizer.Cli -c Release -o dist/cli
+dotnet publish src/WinOptimizer.App -c Release -o dist/desktop
+.\dist\cli\stewardex-cli.exe --help
+```
+
+Run the CLI from `dist/cli/stewardex-cli.exe` or the desktop app from `dist/desktop/Stewardex.exe`. Keep the folders side by side so the CLI prompt can find the desktop app. The CLI needs the .NET 10 runtime, and the desktop app needs the .NET 10 Desktop Runtime. To refresh the copy on your PATH, run `Install-Cli.ps1` again.
+
+For a single-file desktop build, use the following publish command.
+
+```powershell
+dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/desktop
 ```
 
 ## What it does
