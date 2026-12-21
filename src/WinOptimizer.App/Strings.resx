@@ -717,4 +717,6 @@
   <data name="tasks.services" xml:space="preserve"><value>{0} services: {1}…</value></data>
   <data name="tasks.search" xml:space="preserve"><value>Search</value></data>
   <data name="tasks.search.hint" xml:space="preserve"><value>Words match any column, on every tab. Or name a field: pid:1234, publisher:microsoft, window:invoice, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Start a word with - to leave it out.</value></data>
+  <data name="detail.Unverified" xml:space="preserve"><value>Not undone: running as administrator, the app writes back only settings it recorded itself in this session. Undo this one on its own to check its value first.</value></data>
+  <data name="history.undo.unverified" xml:space="preserve"><value>The app is running as administrator and did not record this change in this session, so another program could have edited it in History. Continue only if you recognise both lines.{0}Setting: {1}{0}Value to restore: {2}</value></data>
 </root>

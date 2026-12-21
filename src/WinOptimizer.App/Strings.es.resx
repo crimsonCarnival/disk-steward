@@ -717,4 +717,6 @@
   <data name="tasks.services" xml:space="preserve"><value>{0} servicios: {1}…</value></data>
   <data name="tasks.search" xml:space="preserve"><value>Buscar</value></data>
   <data name="tasks.search.hint" xml:space="preserve"><value>Las palabras se buscan en todas las columnas y pestañas. O indica un campo: pid:1234, publisher:microsoft, window:factura, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Empieza una palabra con - para excluirla.</value></data>
+  <data name="detail.Unverified" xml:space="preserve"><value>No se deshizo: con permisos de administrador, la aplicación solo restaura ajustes que registró ella misma en esta sesión. Deshaz este por separado para revisar su valor primero.</value></data>
+  <data name="history.undo.unverified" xml:space="preserve"><value>La aplicación se ejecuta como administrador y no registró este cambio en esta sesión, así que otro programa pudo editarlo en el Historial. Continúa solo si reconoces las dos líneas.{0}Ajuste: {1}{0}Valor que se restaurará: {2}</value></data>
 </root>

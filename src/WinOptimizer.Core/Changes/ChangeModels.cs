@@ -14,6 +14,7 @@ public enum ActionDetail
     SameVolume, DestinationExists, NoSpace, CopyFailed, VerifyFailed, SourceNotRemoved, Purged, NotRecognized, PartlyRemoved,
     // History stores these as numbers: new reasons go at the end only (REC-03).
     InUse, BinPurged, PathOccupied, ChangedSince, NotOwnEntry, NeedsAdministrator, ToolFailed,
+    Unverified,
 }
 
 /// <summary>The copy of a duplicate that must survive the change.</summary>

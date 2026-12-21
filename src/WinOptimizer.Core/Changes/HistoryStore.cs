@@ -15,12 +15,24 @@ public sealed class HistoryStore(string directory)
     public static string DefaultDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "stewardex", "history");
 
+    // Setting values as this process recorded them. History is a file any program of this user can edit, so an
+    // elevated undo writes a value back only if it is exactly what this process saw (see WroteHere).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, (string Path, string? Old, string? New)> _settings = new();
+
     public void Create(RunRecord run)
     {
+        foreach (var a in run.Actions.Where(a => a.Kind == ChangeKind.Setting)) _settings[a.Id] = (a.Path, a.OldValue, a.NewValue);
         Directory.CreateDirectory(directory);
         Write(run.Id, FileMode.CreateNew,
             [new Line(run.Id, run.StartedUtc), .. run.Actions.Select(a => new Line(Action: a))]);
     }
+
+    /// <summary>
+    /// True when a setting action is unchanged since this process created it. Only <see cref="Create"/> counts:
+    /// <see cref="Update"/> writes back records read from disk, which would otherwise launder an edited one.
+    /// </summary>
+    public bool WroteHere(ActionRecord action) => action.Kind != ChangeKind.Setting
+        || _settings.TryGetValue(action.Id, out var seen) && seen == (action.Path, action.OldValue, action.NewValue);
 
     public void Update(Guid runId, ActionRecord action) => Write(runId, FileMode.Append, [new Line(Action: action)]);
 

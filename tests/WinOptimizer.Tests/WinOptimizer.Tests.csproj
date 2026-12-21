@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinOptimizer.Core\WinOptimizer.Core.csproj" />
     <ProjectReference Include="..\..\src\WinOptimizer.App\WinOptimizer.App.csproj" />
+    <ProjectReference Include="..\..\src\WinOptimizer.Cli\WinOptimizer.Cli.csproj" />
   </ItemGroup>
 
 </Project>
