@@ -24,5 +24,5 @@ Machine: Windows 11 Home 10.0.26300 x64. Date: 2026-12-20. Runs were not elevate
 
 ## Deviations
 
-- Startup and scheduled-task changes are not in History. The entry stays listed as off, and turning it on is the undo (REC-01).
+- At M2B, startup and scheduled-task changes were not in History; turning an entry back on was the undo. Superseded in M3: both are now recorded and undone through History (see evidence-m3, REC-01).
 - The treemap shows the 40 largest items and groups the rest.
