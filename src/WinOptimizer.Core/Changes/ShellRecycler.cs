@@ -53,15 +53,41 @@ public sealed class ShellRecycler : IRecycler
         var root = Path.GetPathRoot(path)!;
         if (new DriveInfo(root).DriveType != DriveType.Fixed) return false;
 
-        var volume = new StringBuilder(64);
-        if (!GetVolumeNameForVolumeMountPoint(root, volume, volume.Capacity)) return false;
-        var guid = volume.ToString()[volume.ToString().IndexOf('{')..].TrimEnd('\\');
-
-        using var key = Registry.CurrentUser.OpenSubKey(
-            $@"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\{guid}");
+        using var key = BinSettings(root);
+        if (key is null && !HasVolumeName(root)) return false;
         if (key?.GetValue("NukeOnDelete") is 1) return false;
         return key?.GetValue("MaxCapacity") is not int megabytes
             || NativeFile.SizeOf(path) <= (long)megabytes * 1024 * 1024;
+    }
+
+    /// <summary>
+    /// What this user's bin on the volume can still take before Windows starts removing older items (STO-15).
+    /// Null when the capacity is not recorded or the bin cannot be asked.
+    /// </summary>
+    public static long? BinRoom(string root)
+    {
+        try
+        {
+            using var key = BinSettings(root);
+            if (key?.GetValue("MaxCapacity") is not int megabytes) return null;
+            var used = ShellRecycleBin.QueryDrive(root).Bytes;
+            return Math.Max(0, (long)megabytes * 1024 * 1024 - used);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static bool HasVolumeName(string root) =>
+        GetVolumeNameForVolumeMountPoint(root, new StringBuilder(64), 64);
+
+    private static RegistryKey? BinSettings(string root)
+    {
+        var volume = new StringBuilder(64);
+        if (!GetVolumeNameForVolumeMountPoint(root, volume, volume.Capacity)) return null;
+        var guid = volume.ToString()[volume.ToString().IndexOf('{')..].TrimEnd('\\');
+        return Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\{guid}");
     }
 
     private static RecycleResult Delete(string path)

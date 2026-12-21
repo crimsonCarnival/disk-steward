@@ -33,6 +33,8 @@
                         <ColumnDefinition/>
                         <ColumnDefinition Width="24"/>
                         <ColumnDefinition/>
+                        <ColumnDefinition Width="24"/>
+                        <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="{app:T monitor.topCpu}" FontWeight="SemiBold" Margin="0,0,0,4"/>
@@ -42,8 +44,20 @@
                         <TextBlock Text="{app:T monitor.topMemory}" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <ItemsControl ItemsSource="{Binding TopMemory}" ItemTemplate="{StaticResource Consumer}" IsTabStop="False"/>
                     </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="{app:T monitor.topIo}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <ItemsControl ItemsSource="{Binding TopIo}" ItemTemplate="{StaticResource Consumer}" IsTabStop="False"/>
+                    </StackPanel>
                 </Grid>
                 <TextBlock Text="{app:T monitor.diskNote}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,8,0,0"/>
+                <TextBlock Text="{app:T monitor.ioNote}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,4,0,0"/>
+                <TextBlock Text="{app:T monitor.recent}" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                <ItemsControl ItemsSource="{Binding RecentAlerts, Mode=OneWay}" IsTabStop="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding RecentNote, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
             </StackPanel>
         </Expander>
         <Expander Header="{app:T monitor.settings}" Margin="0,0,8,16">

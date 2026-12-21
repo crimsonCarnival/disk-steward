@@ -88,6 +88,20 @@ public static class NativeFile
     }
 
     /// <summary>Logical size of a file, or of a folder's files without following links.</summary>
+    /// <summary>
+    /// Bytes the file occupies after NTFS compression or sparse ranges, from GetCompressedFileSizeW; this reads
+    /// metadata only. Null when Windows does not say. Equal to the size for an ordinary file.
+    /// </summary>
+    public static long? OnDisk(string path)
+    {
+        var low = GetCompressedFileSizeW(path, out var high);
+        if (low == uint.MaxValue && Marshal.GetLastWin32Error() != 0) return null;
+        return ((long)high << 32) | low;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetCompressedFileSizeW(string path, out uint high);
+
     public static long SizeOf(string path) =>
         File.Exists(path)
             ? new FileInfo(path).Length

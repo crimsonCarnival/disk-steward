@@ -151,3 +151,42 @@ public sealed class GameStore(string directory)
         File.WriteAllText(Path.Combine(directory, name), JsonSerializer.Serialize(items));
     }
 }
+
+/// <summary>A measure over a set of runs: the median and the range from the lowest to the highest run.</summary>
+public sealed record SetSummary(int Runs, double Median, double Min, double Max)
+{
+    public bool Overlaps(SetSummary other) => Min <= other.Max && other.Min <= Max;
+}
+
+/// <summary>TooFewRuns and WithinNoise mean the runs cannot tell a real difference from normal variation.</summary>
+public enum SetVerdict { TooFewRuns, WithinNoise, Better, Worse }
+
+/// <summary>
+/// Compares sets of captures (GAME-03). A difference counts as real only with at least three runs on each
+/// side whose ranges do not overlap; one run each says nothing about how much runs vary on their own.
+/// </summary>
+public static class CaptureSets
+{
+    public const int MinimumRuns = 3;
+
+    public static SetSummary Summarize(IReadOnlyList<double> values)
+    {
+        var sorted = values.Order().ToList();
+        var middle = sorted.Count / 2;
+        var median = sorted.Count == 0 ? 0 : sorted.Count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+        return new(sorted.Count, median, sorted.FirstOrDefault(), sorted.LastOrDefault());
+    }
+
+    public static SetVerdict Judge(SetSummary before, SetSummary after, bool higherIsBetter) =>
+        before.Runs < MinimumRuns || after.Runs < MinimumRuns ? SetVerdict.TooFewRuns
+        : before.Overlaps(after) ? SetVerdict.WithinNoise
+        : after.Median > before.Median == higherIsBetter ? SetVerdict.Better
+        : SetVerdict.Worse;
+
+    /// <summary>Every capture is checked against the first one before the change, so all of them match.</summary>
+    public static IReadOnlyList<CaptureProblem> Problems(IReadOnlyList<Capture> before, IReadOnlyList<Capture> after)
+    {
+        if (before.Count == 0 || after.Count == 0) return [];
+        return before.Skip(1).Concat(after).SelectMany(c => Capture.Problems(before[0], c)).Distinct().Order().ToList();
+    }
+}

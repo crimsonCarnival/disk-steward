@@ -30,6 +30,23 @@ public sealed class InsightTests : IDisposable
     }
 
     [Fact]
+    public void Pruning_keeps_the_newest_scans_of_a_location_and_its_first_one()
+    {
+        var store = new SnapshotStore(Path.Combine(_tree.Root, "scans"), minimumBytes: 10);
+        var saved = new List<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            saved.Add(store.Save(Scan((@"D:\big", 100))).Id);
+            Thread.Sleep(2); // Distinct times, so newest and oldest are clear.
+        }
+        var other = store.Save(new ScanResult(new FolderNode(@"E:\", @"E:\") { Bytes = 100 }, [], [], false, TimeSpan.Zero)).Id;
+
+        store.Prune(@"D:\", keep: 2);
+
+        Assert.Equal(new[] { saved[0], saved[3], saved[4], other }.Order(), store.Load().Select(s => s.Id).Order());
+    }
+
+    [Fact]
     public void Comparing_two_scans_shows_what_grew_shrank_appeared_and_disappeared()
     {
         var store = new SnapshotStore(Path.Combine(_tree.Root, "scans"), minimumBytes: 1);

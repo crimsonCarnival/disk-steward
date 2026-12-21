@@ -36,6 +36,9 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
     private const string AdvertisingPolicy = @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo";
     private const string CollectionPolicy = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
     private const int MaxMinutes = 24 * 60;
+    private const string Hibernate = "power.hibernate";
+    // HiberFileType: 1 reduced, 2 full. Not documented; seen on Windows 11 and checked again after every change.
+    private const string PowerKey = @"SYSTEM\CurrentControlSet\Control\Power";
 
     private static readonly Dictionary<string, (string Group, string Setting, int Index, string Change)> Timeouts = new()
     {
@@ -47,14 +50,20 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
 
     public static IReadOnlyList<string> Keys { get; } =
     [
-        "power.plan", "power.screen.ac", "power.screen.dc", "power.sleep.ac", "power.sleep.dc",
+        "power.plan", "power.screen.ac", "power.screen.dc", "power.sleep.ac", "power.sleep.dc", "power.hibernate",
         "effects.animations", "effects.minimize", "effects.transparency",
         "privacy.advertisingId", "privacy.tailored", "privacy.diagnostics",
     ];
 
     public static SystemSettings ForThisPc() => new(new ProcessToolRunner(),
         Path.Combine(Environment.SystemDirectory, "powercfg.exe"), Registry.CurrentUser, Registry.LocalMachine,
-        new WindowsEffects());
+        new WindowsEffects()) { Elevated = IsAdministrator() };
+
+    /// <summary>powercfg changes the hibernation file only for an administrator.</summary>
+    public bool Elevated { get; init; }
+
+    private static bool IsAdministrator() => new System.Security.Principal.WindowsPrincipal(
+        System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
 
     public SettingInfo Describe(string key)
     {
@@ -62,13 +71,21 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
         if (key == "power.plan")
         {
             var plans = Plans();
-            return new(key, plans.FirstOrDefault(p => p.Active).Id, !managed && plans.Count > 1, managed, true, true,
+            // This app puts power values back itself, so they need no restore point (REC-02).
+            return new(key, plans.FirstOrDefault(p => p.Active).Id, !managed && plans.Count > 1, managed, true, false,
                 plans.Select(p => new SettingChoice(p.Id, p.Name)).ToList());
         }
         if (Timeouts.ContainsKey(key))
         {
             var value = Read(key);
-            return new(key, value, !managed && value is not null, managed, true, true);
+            return new(key, value, !managed && value is not null, managed, true, false);
+        }
+        if (key == Hibernate)
+        {
+            // Reduced keeps fast startup but removes Hibernate from the power menu; full brings both back.
+            var value = Read(key);
+            return new(key, value, Elevated && value is "reduced" or "full", false, true, false,
+                [new("reduced", "reduced"), new("full", "full")]);
         }
         var readOnly = key is "privacy.tailored" or "privacy.diagnostics";
         return new(key, Read(key), !managed && !readOnly, managed, key == "privacy.diagnostics", false);
@@ -77,6 +94,9 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
     public string? Read(string key)
     {
         if (key == "power.plan") return Plans().FirstOrDefault(p => p.Active).Id;
+        if (key == Hibernate)
+            return Number(machine, PowerKey, "HibernateEnabled") == 0 ? "off"
+                : Number(machine, PowerKey, "HiberFileType") switch { 1 => "reduced", 2 => "full", _ => null };
         if (Timeouts.TryGetValue(key, out var timeout))
         {
             var result = Run("/query", "SCHEME_CURRENT", timeout.Group, timeout.Setting);
@@ -100,6 +120,8 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
     public bool Write(string key, string value)
     {
         if (IsManaged(key)) return false;
+        if (key == Hibernate)
+            return value is "reduced" or "full" && Run("/hibernate", "/type", value) is { ExitCode: 0 };
         if (key == "power.plan")
             return Plans().Any(p => p.Id == value) && Run("/setactive", value) is { ExitCode: 0 };
         if (Timeouts.TryGetValue(key, out var timeout))

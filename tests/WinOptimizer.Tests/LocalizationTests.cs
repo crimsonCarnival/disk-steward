@@ -61,6 +61,14 @@ public partial class LocalizationTests
         used.UnionWith(Names<RestorePointOutcome>("restore."));
         used.UnionWith(Names<AlertKind>("alert."));
         used.UnionWith(Names<CaptureProblem>("games.problem."));
+        used.UnionWith(Names<SetVerdict>("games.verdict."));
+        used.UnionWith(Names<WindowsSpaceKind>("windows."));
+        used.UnionWith(Names<FreeSourceKind>("free."));
+        used.UnionWith(Names<RecoveryClass>("free.recovery."));
+        used.UnionWith(Names<WindowsSpaceKind>("windows.").Select(k => k + ".how"));
+        used.UnionWith(Names<SkipReason>("skip."));
+        used.UnionWith(Names<DriveArea>("area."));
+        used.UnionWith(Names<DriveArea>("area.hint."));
         foreach (var suffix in new[] { ".what", ".risk", ".restore" })
             used.UnionWith(Names<ItemKind>("explain.").Select(k => k + suffix));
         foreach (var suffix in new[] { ".name", ".reason", ".manual" })
@@ -84,6 +92,6 @@ public partial class LocalizationTests
     }
 
     // {app:T key}, Loc.T("key"), Loc.F("key", ...), SetStatus("key"), quoted column and reason keys.
-    [GeneratedRegex("""(?:\{app:T |Loc\.[TF]\("|SetStatus\("|ShowMessage\("|")(?<key>(?:dashboard|review|app|nav|language|storage|drive|column|optimization|cleanup|dialog|recovery|elevation|history|reason|move|bin|dev|sense|scan|ai|unused|tasks|map|area|risk|explain|system|setting|value|restore|monitor|alert|widget|games)\.[A-Za-z.]*[A-Za-z])(?=["}])""")]
+    [GeneratedRegex("""(?:\{app:T |Loc\.[TF]\("|SetStatus\("|ShowMessage\("|")(?<key>(?:dashboard|review|app|nav|language|storage|drive|column|optimization|cleanup|dialog|recovery|elevation|history|reason|move|bin|dev|sense|scan|ai|unused|tasks|map|area|risk|explain|system|setting|value|restore|monitor|alert|widget|games|windows|crash|free)\.[A-Za-z.]*[A-Za-z])(?=["}])""")]
     private static partial Regex KeyUse();
 }

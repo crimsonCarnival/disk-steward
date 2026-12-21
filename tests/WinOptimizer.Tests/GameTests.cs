@@ -107,6 +107,37 @@ public sealed class GameTests : IDisposable
             Capture.Problems(before, before with { Game = "Other", Scenario = "Menu", Method = "PresentMon", Stats = stats with { Seconds = 5, Frames = 500 } }));
     }
 
+    [Theory]
+    [InlineData(new[] { 60.0, 61, 59 }, new[] { 70.0, 72, 71 }, SetVerdict.Better)]
+    [InlineData(new[] { 60.0, 61, 59 }, new[] { 50.0, 52, 51 }, SetVerdict.Worse)]
+    [InlineData(new[] { 60.0, 66, 59 }, new[] { 62.0, 64, 70 }, SetVerdict.WithinNoise)] // Ranges overlap.
+    [InlineData(new[] { 60.0 }, new[] { 90.0 }, SetVerdict.TooFewRuns)] // One run each says nothing about noise.
+    [InlineData(new[] { 60.0, 61, 59 }, new[] { 70.0, 72 }, SetVerdict.TooFewRuns)]
+    public void Sets_of_runs_count_as_different_only_when_their_ranges_do_not_overlap(double[] before, double[] after,
+        SetVerdict expected) =>
+        Assert.Equal(expected, CaptureSets.Judge(CaptureSets.Summarize(before), CaptureSets.Summarize(after), higherIsBetter: true));
+
+    [Fact]
+    public void A_set_reports_its_median_and_range_and_lower_frame_times_are_better()
+    {
+        var even = CaptureSets.Summarize([4.0, 1, 3, 2]);
+        var slow = CaptureSets.Summarize([20.0, 21, 22]);
+        var fast = CaptureSets.Summarize([10.0, 11, 12]);
+
+        Assert.Equal((4, 2.5, 1.0, 4.0), (even.Runs, even.Median, even.Min, even.Max));
+        Assert.Equal(SetVerdict.Better, CaptureSets.Judge(slow, fast, higherIsBetter: false));
+    }
+
+    [Fact]
+    public void Every_capture_in_both_sets_is_checked_against_the_first()
+    {
+        var stats = FrameStats.FromCsv(Csv(Enumerable.Repeat(10.0, 6000), column: "FrameTime"), "game.exe")!;
+        var first = new Capture(Guid.NewGuid(), DateTime.UtcNow, "Game", "Level 1", "CSV", stats);
+
+        Assert.Empty(CaptureSets.Problems([first, first with { Id = Guid.NewGuid() }], [first with { Id = Guid.NewGuid() }]));
+        Assert.Equal([CaptureProblem.Scenario], CaptureSets.Problems([first, first with { Scenario = "Menu" }], [first]));
+    }
+
     [Fact]
     public void Profiles_and_captures_are_kept()
     {

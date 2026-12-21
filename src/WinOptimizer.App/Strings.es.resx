@@ -56,12 +56,12 @@
   <data name="recovery.none" xml:space="preserve"><value>No recuperable desde aquí</value></data>
   <data name="recovery.interrupted" xml:space="preserve"><value>Operaciones interrumpidas comprobadas con el disco: {0}. No se repitió nada. Consulta el Historial.</value></data>
   <data name="recovery.restorePoint.unavailable" xml:space="preserve"><value>No se pudo crear un punto de restauración.</value></data>
-  <data name="elevation.limited" xml:space="preserve"><value>Ejecutando sin permisos de administrador. Algunas ubicaciones no se pueden leer ni limpiar.</value></data>
+  <data name="elevation.limited" xml:space="preserve"><value>Se ejecuta con tus propios permisos. Limpiar la carpeta temporal de Windows, cambiar entradas de inicio de todos los usuarios, el análisis rápido, los puntos de restauración y la limpieza de Windows necesitan permisos de administrador.</value></data>
   <data name="app.alreadyRunning" xml:space="preserve"><value>Stewardex ya se está ejecutando.</value></data>
   <data name="history.undo.action" xml:space="preserve"><value>Deshacer cambio</value></data>
   <data name="history.undo.run" xml:space="preserve"><value>Deshacer los cambios reversibles</value></data>
   <data name="history.clear" xml:space="preserve"><value>Borrar historial</value></data>
-  <data name="history.clear.warning" xml:space="preserve"><value>Se borran los registros y esos cambios ya no podrán deshacerse desde esta aplicación. No se modifica ni restaura ningún archivo del disco.</value></data>
+  <data name="history.clear.warning" xml:space="preserve"><value>Se borran los registros y esos cambios ya no podrán deshacerse desde esta aplicación. No se modifica ni restaura ningún archivo del disco. También se borra el registro de errores.</value></data>
   <data name="history.empty" xml:space="preserve"><value>No hay operaciones registradas.</value></data>
   <data name="reason.UserTemp" xml:space="preserve"><value>Archivo temporal antiguo</value></data>
   <data name="reason.WindowsTemp" xml:space="preserve"><value>Archivo temporal antiguo de Windows</value></data>
@@ -140,7 +140,7 @@
   <data name="detail.NotRecognized" xml:space="preserve"><value>(no es una carpeta de proyecto reconocida, no se tocó)</value></data>
   <data name="nav.bin" xml:space="preserve"><value>Papelera</value></data>
   <data name="nav.developer" xml:space="preserve"><value>Desarrollo</value></data>
-  <data name="nav.sense" xml:space="preserve"><value>Sensor</value></data>
+  <data name="nav.sense" xml:space="preserve"><value>Espacio de Windows</value></data>
   <data name="move.title" xml:space="preserve"><value>Mover archivos a otra unidad</value></data>
   <data name="move.explain" xml:space="preserve"><value>Cada archivo se copia y se compara con el original. Solo entonces se quita el original. No se sobrescribe nada.</value></data>
   <data name="move.open" xml:space="preserve"><value>Mover a otra unidad...</value></data>
@@ -264,7 +264,6 @@
   <data name="scan.rest" xml:space="preserve"><value>Todo lo demás</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Elige una carpeta, o suéltala aquí, para ver qué ocupa su espacio.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} en {1} archivos</value></data>
-  <data name="scan.partial" xml:space="preserve"><value>Los totales son parciales. Ubicaciones no contadas, como vínculos y carpetas protegidas: {0}.</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Analizando. Archivos encontrados: {0}. {1}</value></data>
   <data name="ai.refresh" xml:space="preserve"><value>Actualizar</value></data>
   <data name="ai.addFolder" xml:space="preserve"><value>Añadir carpeta de proyectos...</value></data>
@@ -349,7 +348,7 @@
   <data name="tasks.startup.source.CommonFolder" xml:space="preserve"><value>Carpeta Inicio, todos los usuarios</value></data>
   <data name="tasks.startup.windows" xml:space="preserve"><value>{0} se desactivó en el Administrador de tareas. Vuelve a activarlo allí.</value></data>
   <data name="tasks.startup.outcome.Done" xml:space="preserve"><value>Se cambió {0}. Se aplicará en el próximo inicio de sesión.</value></data>
-  <data name="tasks.startup.outcome.NeedsAdministrator" xml:space="preserve"><value>{0} afecta a todos los usuarios. Ejecuta la aplicación como administrador para cambiarlo.</value></data>
+  <data name="tasks.startup.outcome.NeedsAdministrator" xml:space="preserve"><value>{0} afecta a todos los usuarios. Reinicia la aplicación como administrador para cambiarlo.</value></data>
   <data name="tasks.startup.outcome.Changed" xml:space="preserve"><value>{0} cambió fuera de la aplicación. Se volvió a leer la lista.</value></data>
   <data name="tasks.startup.outcome.Conflict" xml:space="preserve"><value>{0} ya tiene una entrada más reciente, así que no se restauró la guardada encima.</value></data>
   <data name="tasks.startup.outcome.Failed" xml:space="preserve"><value>No se pudo cambiar {0}.</value></data>
@@ -587,4 +586,135 @@
   <data name="games.problem.Duration" xml:space="preserve"><value>las duraciones difieren más de un 20 %</value></data>
   <data name="games.problem.TooShort" xml:space="preserve"><value>una medición dura menos de 30 segundos</value></data>
   <data name="history.clear.session" xml:space="preserve"><value>Termina antes la sesión de juego: sus ajustes se restauran desde este historial.</value></data>
+  <data name="elevation.otherAccount" xml:space="preserve"><value>La aplicación se ejecuta como administrador con la cuenta {0}, no con la tuya. Los archivos temporales, el historial y la Papelera de reciclaje que se muestran pertenecen a {0}.</value></data>
+  <data name="elevation.restart" xml:space="preserve"><value>Reiniciar como administrador</value></data>
+  <data name="elevation.restart.warning" xml:space="preserve"><value>La aplicación se cierra y se abre de nuevo con permisos de administrador. No se conservan los resultados de análisis ni las listas abiertas. Windows pedirá permiso.</value></data>
+  <data name="elevation.busy" xml:space="preserve"><value>Espera a que termine la operación o la sesión de juego actual y luego reinicia como administrador.</value></data>
+  <data name="elevation.declined" xml:space="preserve"><value>No se concedieron permisos de administrador. La aplicación sigue con tus propios permisos.</value></data>
+  <data name="storage.fast.admin" xml:space="preserve"><value>El análisis rápido necesita permisos de administrador.</value></data>
+  <data name="crash.message" xml:space="preserve"><value>Algo salió mal. La aplicación sigue en marcha; los detalles se guardaron en {0}.</value></data>
+  <data name="crash.lastTime" xml:space="preserve"><value>La aplicación se cerró de forma inesperada la última vez. No se repite nada; el registro de errores explica lo ocurrido.</value></data>
+  <data name="crash.openLog" xml:space="preserve"><value>Abrir registro de errores</value></data>
+  <data name="crash.dismiss" xml:space="preserve"><value>Descartar</value></data>
+  <data name="history.run" xml:space="preserve"><value>Operación del {0}: {1} elementos</value></data>
+  <data name="history.filter" xml:space="preserve"><value>Filtrar</value></data>
+  <data name="history.noMatch" xml:space="preserve"><value>Ningún registro coincide con el filtro.</value></data>
+  <data name="history.undo.result" xml:space="preserve"><value>Deshacer terminado: {0} restaurados, {1} sin restaurar.</value></data>
+  <data name="history.undo.notRestored" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="detail.InUse" xml:space="preserve"><value>Otro programa lo está usando.</value></data>
+  <data name="detail.BinPurged" xml:space="preserve"><value>Windows ya lo quitó de la Papelera de reciclaje.</value></data>
+  <data name="detail.PathOccupied" xml:space="preserve"><value>Ahora hay otro elemento en la ubicación original.</value></data>
+  <data name="detail.ChangedSince" xml:space="preserve"><value>Cambió después de que esta aplicación actuara sobre él.</value></data>
+  <data name="detail.NotOwnEntry" xml:space="preserve"><value>La entrada de la Papelera de reciclaje no la creó esta aplicación para tu cuenta.</value></data>
+  <data name="detail.NeedsAdministrator" xml:space="preserve"><value>Necesita permisos de administrador.</value></data>
+  <data name="detail.ToolFailed" xml:space="preserve"><value>La herramienta de Windows informó de un error.</value></data>
+  <data name="kind.Maintenance" xml:space="preserve"><value>Limpieza de Windows</value></data>
+  <data name="optimization.freed.measured" xml:space="preserve"><value>El espacio libre en {0} pasó de {1} a {2}: se liberaron {3}.</value></data>
+  <data name="optimization.freed.inBin" xml:space="preserve"><value>{0} está en la Papelera de reciclaje y sigue ocupando espacio hasta que la vacíes.</value></data>
+  <data name="optimization.freed.approximate" xml:space="preserve"><value>Otros programas cambiaron el espacio libre durante la operación, así que esta cifra es aproximada.</value></data>
+  <data name="review.bin.overflow" xml:space="preserve"><value>La Papelera de reciclaje de {0} tiene espacio para {1}. Enviar {2} puede hacer que Windows elimine definitivamente elementos más antiguos.</value></data>
+  <data name="storage.scan.links" xml:space="preserve"><value>No se siguieron {0} vínculos y uniones. Es lo esperado.</value></data>
+  <data name="storage.scan.unreadable" xml:space="preserve"><value>No se pudieron leer {0} ubicaciones, así que los totales son menores que el tamaño real.</value></data>
+  <data name="storage.scan.cloudLocal" xml:space="preserve"><value>Archivos en la nube guardados en este equipo: {0}.</value></data>
+  <data name="storage.scan.cloudOnline" xml:space="preserve"><value>{0} archivos solo en línea no ocupan espacio aquí.</value></data>
+  <data name="skip.CloudOnline" xml:space="preserve"><value>Solo en línea</value></data>
+  <data name="storage.onDisk" xml:space="preserve"><value>En disco: {0}</value></data>
+  <data name="review.cloud" xml:space="preserve"><value>Se sincroniza con la nube: quitarlo aquí también quita la copia en la nube.</value></data>
+  <data name="area.Cloud" xml:space="preserve"><value>Nube</value></data>
+  <data name="area.hint.Cloud" xml:space="preserve"><value>Archivos de OneDrive guardados en este equipo</value></data>
+  <data name="sense.title" xml:space="preserve"><value>Sensor de almacenamiento</value></data>
+  <data name="windows.title" xml:space="preserve"><value>Gestionado por Windows</value></data>
+  <data name="windows.explain" xml:space="preserve"><value>Se mide aquí y solo se limpia con las herramientas de Windows. No cambia nada hasta que confirmes.</value></data>
+  <data name="windows.needsAdmin" xml:space="preserve"><value>Reinicia la aplicación como administrador para medir o limpiar esto.</value></data>
+  <data name="windows.notPresent" xml:space="preserve"><value>No está en este equipo.</value></data>
+  <data name="windows.unknown" xml:space="preserve"><value>sin medir</value></data>
+  <data name="windows.analyze" xml:space="preserve"><value>Analizar</value></data>
+  <data name="windows.analyzing" xml:space="preserve"><value>Windows está analizando el almacén de componentes. Puede tardar varios minutos.</value></data>
+  <data name="windows.analyzed" xml:space="preserve"><value>{0}: análisis terminado.</value></data>
+  <data name="windows.store.report" xml:space="preserve"><value>Tamaño {0}. Copias de seguridad y características deshabilitadas: {1}. Paquetes de actualización que se pueden quitar: {2}.</value></data>
+  <data name="windows.store.recommended" xml:space="preserve"><value>Windows recomienda una limpieza.</value></data>
+  <data name="windows.store.notRecommended" xml:space="preserve"><value>Windows no recomienda una limpieza ahora.</value></data>
+  <data name="windows.clean" xml:space="preserve"><value>Limpiar con Windows</value></data>
+  <data name="windows.clean.warning" xml:space="preserve"><value>{0}: se ejecuta la limpieza propia de Windows. No se puede deshacer y puede tardar mucho. Deja la aplicación abierta hasta que termine.</value></data>
+  <data name="windows.cleaning" xml:space="preserve"><value>Windows está limpiando {0}. Deja la aplicación abierta.</value></data>
+  <data name="windows.cleaned" xml:space="preserve"><value>{0}: limpieza terminada.</value></data>
+  <data name="windows.failed" xml:space="preserve"><value>{0}: Windows informó de un error, así que puede que no haya terminado.</value></data>
+  <data name="windows.review" xml:space="preserve"><value>Revisar archivos</value></data>
+  <data name="windows.openSettings" xml:space="preserve"><value>Abrir en Configuración de Windows</value></data>
+  <data name="windows.hibernate.reduce" xml:space="preserve"><value>Usar el archivo reducido</value></data>
+  <data name="windows.hibernate.full" xml:space="preserve"><value>Usar el archivo completo</value></data>
+  <data name="windows.hibernate.off" xml:space="preserve"><value>La hibernación está desactivada, así que no hay archivo.</value></data>
+  <data name="windows.hibernate.warning" xml:space="preserve"><value>El archivo reducido mantiene el inicio rápido, pero quita Hibernar del menú de apagado. Puedes volver desde aquí o deshacerlo en el Historial.</value></data>
+  <data name="windows.ComponentStore" xml:space="preserve"><value>Almacén de componentes de Windows</value></data>
+  <data name="windows.ComponentStore.how" xml:space="preserve"><value>Versiones anteriores de componentes de Windows que quedan tras las actualizaciones. La limpieza propia de Windows (DISM) quita las que ya no se necesitan, y Windows también lo hace por su cuenta. Las versiones quitadas no se pueden recuperar.</value></data>
+  <data name="windows.DeliveryOptimization" xml:space="preserve"><value>Caché de Optimización de distribución</value></data>
+  <data name="windows.DeliveryOptimization.how" xml:space="preserve"><value>Archivos de actualización que Windows guarda para compartir con otros equipos. El comando propio de Windows la vacía y Windows los vuelve a descargar si hace falta. No se puede deshacer.</value></data>
+  <data name="windows.PreviousWindows" xml:space="preserve"><value>Instalación anterior de Windows</value></data>
+  <data name="windows.PreviousWindows.how" xml:space="preserve"><value>Permite volver a la versión anterior de Windows, y Windows la quita por su cuenta pasados unos días. Quítala en Configuración de Windows, en Archivos temporales; después ya no podrás volver.</value></data>
+  <data name="windows.Hibernation" xml:space="preserve"><value>Archivo de hibernación</value></data>
+  <data name="windows.Hibernation.how" xml:space="preserve"><value>El archivo reducido mantiene el inicio rápido, pero quita Hibernar del menú de apagado. Puedes volver al archivo completo cuando quieras.</value></data>
+  <data name="windows.ShaderCache" xml:space="preserve"><value>Cachés de sombreadores gráficos</value></data>
+  <data name="windows.ShaderCache.how" xml:space="preserve"><value>Los controladores gráficos las vuelven a crear cuando un juego o aplicación las necesita, así que el próximo inicio de un juego puede ser más lento. Revisar las envía a la Papelera de reciclaje.</value></data>
+  <data name="reason.maintenance" xml:space="preserve"><value>Mantenimiento de Windows</value></data>
+  <data name="reason.shaderCache" xml:space="preserve"><value>Caché de sombreadores gráficos: se vuelve a crear cuando hace falta</value></data>
+  <data name="setting.power.hibernate" xml:space="preserve"><value>Archivo de hibernación</value></data>
+  <data name="value.reduced" xml:space="preserve"><value>Reducido</value></data>
+  <data name="value.full" xml:space="preserve"><value>Completo</value></data>
+  <data name="free.title" xml:space="preserve"><value>Dónde puedes liberar espacio</value></data>
+  <data name="free.explain" xml:space="preserve"><value>Cada origen abre la página donde lo revisas. Los orígenes se solapan, así que sus tamaños no se suman. Desde aquí no cambia nada.</value></data>
+  <data name="free.open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="free.unmeasured" xml:space="preserve"><value>Aún sin medir</value></data>
+  <data name="free.Recommendations" xml:space="preserve"><value>Limpieza sugerida del último análisis</value></data>
+  <data name="free.LargeFiles" xml:space="preserve"><value>Archivos grandes del último análisis</value></data>
+  <data name="free.Duplicates" xml:space="preserve"><value>Copias de más de archivos duplicados</value></data>
+  <data name="free.Downloads" xml:space="preserve"><value>Carpeta Descargas</value></data>
+  <data name="free.Developer" xml:space="preserve"><value>Cachés de desarrollo y Docker</value></data>
+  <data name="free.RecycleBin" xml:space="preserve"><value>Papelera de reciclaje</value></data>
+  <data name="free.Windows" xml:space="preserve"><value>Espacio que gestiona Windows</value></data>
+  <data name="free.recovery.RecycleBin" xml:space="preserve"><value>Va a la Papelera de reciclaje, así que se puede restaurar</value></data>
+  <data name="free.recovery.Permanent" xml:space="preserve"><value>Vaciarla es permanente</value></data>
+  <data name="free.recovery.WindowsTool" xml:space="preserve"><value>Se limpia con las herramientas de Windows; casi nada se puede deshacer</value></data>
+  <data name="tasks.startup.state.ReAdded" xml:space="preserve"><value>Copia guardada: el programa volvió a añadir su entrada</value></data>
+  <data name="tasks.startup.store" xml:space="preserve"><value>Las aplicaciones de Store que se inician al entrar se gestionan en Configuración de Windows.</value></data>
+  <data name="tasks.startup.openStore" xml:space="preserve"><value>Abrir Aplicaciones de inicio</value></data>
+  <data name="tasks.startup.signIn" xml:space="preserve"><value>Tareas programadas que se inician al entrar o al arrancar</value></data>
+  <data name="tasks.startup.discard.warning" xml:space="preserve"><value>{0} se desactivó aquí y el programa volvió a añadir su entrada. ¿Conservar la entrada del programa y descartar la copia que guardó esta aplicación? La copia guardada no se puede recuperar.</value></data>
+  <data name="tasks.boot.seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="tasks.boot.needsAdmin" xml:space="preserve"><value>Reinicia la aplicación como administrador para leer cuánto tardaron los últimos arranques.</value></data>
+  <data name="tasks.boot.none" xml:space="preserve"><value>Windows no ha registrado duraciones de arranque que se puedan leer.</value></data>
+  <data name="tasks.boot.recent" xml:space="preserve"><value>Los últimos arranques tardaron: {0}.</value></data>
+  <data name="tasks.boot.compare" xml:space="preserve"><value>Mediana antes del último cambio de inicio hecho aquí: {0} ({2} arranques); después: {1} ({3} arranques). Las actualizaciones y los controladores también cambian el tiempo de arranque.</value></data>
+  <data name="tasks.boot.tooFew" xml:space="preserve"><value>Para comparar hacen falta al menos {0} arranques a cada lado del último cambio; hay {1} antes y {2} después.</value></data>
+  <data name="monitor.topIo" xml:space="preserve"><value>E/S total</value></data>
+  <data name="monitor.perSecond" xml:space="preserve"><value>{0}/s</value></data>
+  <data name="monitor.ioNote" xml:space="preserve"><value>La E/S total cuenta juntas las lecturas y escrituras de disco, red y dispositivos, así que no es solo uso de disco.</value></data>
+  <data name="monitor.recent" xml:space="preserve"><value>Alertas recientes</value></data>
+  <data name="monitor.recent.none" xml:space="preserve"><value>Sin alertas desde que se inició la aplicación.</value></data>
+  <data name="alert.busiest" xml:space="preserve"><value>Más activos: {0}.</value></data>
+  <data name="restore.NeedsAdministrator" xml:space="preserve"><value>Solo un administrador puede crear un punto de restauración. Reinicia la aplicación como administrador para crear uno antes.</value></data>
+  <data name="restore.newest" xml:space="preserve"><value>El punto de restauración más reciente es del {0}.</value></data>
+  <data name="games.plan.single" xml:space="preserve"><value>Windows ofrece aquí un solo plan de energía, así que un perfil no puede cambiarlo.</value></data>
+  <data name="games.sets" xml:space="preserve"><value>Selecciona varias capturas a cada lado para comparar conjuntos de ejecuciones. Una diferencia solo cuenta con al menos 3 ejecuciones por lado cuyos rangos no se solapen.</value></data>
+  <data name="games.range" xml:space="preserve"><value>{0} (de {1} a {2}, {3} ejecuciones)</value></data>
+  <data name="games.verdict.TooFewRuns" xml:space="preserve"><value>Pocas ejecuciones para saberlo</value></data>
+  <data name="games.verdict.WithinNoise" xml:space="preserve"><value>Dentro de la variación normal</value></data>
+  <data name="games.verdict.Better" xml:space="preserve"><value>Mejor</value></data>
+  <data name="games.verdict.Worse" xml:space="preserve"><value>Peor</value></data>
+  <data name="games.compare.fewRuns" xml:space="preserve"><value>Las capturas coinciden, pero una o dos ejecuciones por lado no separan un cambio de la variación normal. Haz al menos 3 a cada lado.</value></data>
+  <data name="games.background.title" xml:space="preserve"><value>Sesión de juego en curso</value></data>
+  <data name="games.background.ask" xml:space="preserve"><value>El perfil de juego sigue aplicado. ¿Mantener la aplicación vigilando en segundo plano, sin ventana, para que restaure la configuración cuando se cierre el juego? Si no, se restaura la próxima vez que se inicie la aplicación.</value></data>
+  <data name="games.background.keep" xml:space="preserve"><value>Seguir vigilando</value></data>
+  <data name="unused.apps.store" xml:space="preserve"><value>Aplicación de Store</value></data>
+  <data name="unused.apps.reported" xml:space="preserve"><value>Indica {0}</value></data>
+  <data name="unused.apps.measured" xml:space="preserve"><value>Medido {0}</value></data>
+  <data name="storage.large.limit" xml:space="preserve"><value>Al menos</value></data>
+  <data name="storage.duplicates.limit" xml:space="preserve"><value>Archivos de al menos</value></data>
+  <data name="windows.row.needsAdmin" xml:space="preserve"><value>Requiere administrador</value></data>
+  <data name="tasks.col.name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="tasks.col.id" xml:space="preserve"><value>PID</value></data>
+  <data name="games.profiles.empty" xml:space="preserve"><value>Elige un juego abajo para crear un perfil. Un perfil cambia solo lo que marques, y al terminar la sesión lo deja como estaba.</value></data>
+  <data name="tasks.col.io" xml:space="preserve"><value>E/S</value></data>
+  <data name="tasks.services" xml:space="preserve"><value>{0} servicios: {1}…</value></data>
+  <data name="tasks.search" xml:space="preserve"><value>Buscar</value></data>
+  <data name="tasks.search.hint" xml:space="preserve"><value>Las palabras se buscan en todas las columnas y pestañas. O indica un campo: pid:1234, publisher:microsoft, window:factura, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Empieza una palabra con - para excluirla.</value></data>
 </root>

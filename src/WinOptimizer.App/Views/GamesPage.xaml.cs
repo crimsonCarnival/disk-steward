@@ -44,7 +44,7 @@ public partial class GamesPage : UserControl
     }
 
     private void OnCompare(object sender, SelectionChangedEventArgs e) =>
-        Model.Compare(Before.SelectedItem as CaptureRow, After.SelectedItem as CaptureRow);
+        Model.Compare(Before.SelectedItems.Cast<CaptureRow>().ToList(), After.SelectedItems.Cast<CaptureRow>().ToList());
 
     private void OnGameMode(object sender, RoutedEventArgs e) =>
         Shell.Settings("ms-settings:gaming-gamemode");

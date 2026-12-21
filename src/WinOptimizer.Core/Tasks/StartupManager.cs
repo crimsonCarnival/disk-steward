@@ -4,7 +4,8 @@ using Microsoft.Win32;
 namespace WinOptimizer.Core;
 
 public enum StartupSource { UserRun, MachineRun, MachineRun32, UserFolder, CommonFolder }
-public enum StartupState { On, Off, OffByWindows }
+/// <summary>ReAdded: a copy this app saved when it turned the entry off, while the program has put its own entry back.</summary>
+public enum StartupState { On, Off, OffByWindows, ReAdded }
 public enum StartupOutcome { Done, NeedsAdministrator, Changed, Conflict, Failed }
 public sealed record StartupEntry(StartupSource Source, string Name, string Command, StartupState State);
 
@@ -32,17 +33,21 @@ public sealed class StartupManager(RegistryKey user, RegistryKey machine, string
                 StartupSource.UserFolder or StartupSource.CommonFolder => "StartupFolder",
                 _ => "Run",
             });
+            var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var (name, command) in Active(source))
+            {
+                active.Add(name);
                 entries.Add(new StartupEntry(source, name, command,
                     // Task Manager marks a disabled entry with an odd first byte.
                     approved?.GetValue(name) is byte[] { Length: > 0 } data && (data[0] & 1) == 1
                         ? StartupState.OffByWindows : StartupState.On));
+            }
 
             using var backup = Hive(source).OpenSubKey(Backup + source);
             foreach (var name in backup?.GetValueNames() ?? [])
                 entries.Add(new StartupEntry(source, name,
                     backup!.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? "",
-                    StartupState.Off));
+                    active.Contains(name) ? StartupState.ReAdded : StartupState.Off));
         }
         return entries;
     }
@@ -93,6 +98,16 @@ public sealed class StartupManager(RegistryKey user, RegistryKey machine, string
         backup!.DeleteValue(entry.Name);
         return StartupOutcome.Done;
     });
+
+    /// <summary>Keeps the program's own entry and drops the copy this app saved (SYS-01).</summary>
+    public StartupOutcome DiscardSaved(StartupEntry entry) => entry.State != StartupState.ReAdded ? StartupOutcome.Changed
+        : Change(entry, () =>
+        {
+            using var backup = Hive(entry.Source).OpenSubKey(Backup + entry.Source, writable: true);
+            if (backup?.GetValue(entry.Name) is null) return StartupOutcome.Changed;
+            backup.DeleteValue(entry.Name);
+            return StartupOutcome.Done;
+        });
 
     private StartupOutcome Change(StartupEntry entry, Func<StartupOutcome> work)
     {

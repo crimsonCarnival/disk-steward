@@ -14,7 +14,8 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,8">
                         <WrapPanel>
-                            <Button Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0"/>
+                            <Button Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0"
+                                    Style="{DynamicResource AccentButtonStyle}"/>
                             <ComboBox SelectedIndex="{Binding AgeIndex}" MinWidth="220"
                                       AutomationProperties.Name="{app:T unused.files.age}">
                                 <ComboBoxItem Content="{app:T unused.files.age6}"/>
@@ -59,6 +60,8 @@
                                 <DockPanel Margin="0,4">
                                     <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
                                         <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding Measured, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                                   FontSize="12" HorizontalAlignment="Right"/>
                                         <TextBlock Text="{Binding Installed, Mode=OneWay}" Style="{StaticResource Secondary}"
                                                    FontSize="12" HorizontalAlignment="Right"/>
                                     </StackPanel>

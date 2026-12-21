@@ -3,13 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:WinOptimizer.App"
         Width="460" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        AutomationProperties.HelpText="{Binding Text, ElementName=Message}">
     <StackPanel Margin="16">
-        <TextBlock x:Name="Message" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Message" TextWrapping="Wrap" Focusable="True"
+                   AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}"/>
         <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
             <!-- Enter and Escape both cancel: confirming takes a deliberate choice. -->
-            <Button Content="{app:T dialog.cancel}" IsCancel="True" IsDefault="True"/>
-            <Button x:Name="Accept" Click="OnAccept" Margin="0,4,0,4"/>
+            <Button x:Name="Cancel" Content="{app:T dialog.cancel}" IsCancel="True" IsDefault="True"
+                    AutomationProperties.Name="{app:T dialog.cancel}"/>
+            <Button x:Name="Accept" Click="OnAccept" Margin="0,4,0,4"
+                    AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"/>
         </WrapPanel>
     </StackPanel>
 </Window>

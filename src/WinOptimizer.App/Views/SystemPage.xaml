@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:WinOptimizer.App"
              Loaded="OnLoaded">
-    <DockPanel Margin="28,20">
+    <DockPanel Margin="24,14,24,10">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.system}" Style="{StaticResource PageTitle}"/>
         <TextBlock DockPanel.Dock="Top" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8"
                    AutomationProperties.LiveSetting="Polite"/>

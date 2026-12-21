@@ -34,7 +34,11 @@ public partial class TasksPage : UserControl
     private async void OnTab(object sender, SelectionChangedEventArgs e)
     {
         if (e.OriginalSource != Tabs || DataContext is null) return;
-        if (Tabs.SelectedIndex == 1) Model.LoadStartup();
+        if (Tabs.SelectedIndex == 1)
+        {
+            Model.LoadStartup();
+            await Task.WhenAll(Model.LoadScheduledAsync(), Model.LoadBootAsync());
+        }
         else if (Tabs.SelectedIndex == 2) await Model.LoadScheduledAsync();
     }
 
@@ -45,17 +49,32 @@ public partial class TasksPage : UserControl
             await Model.EndAsync(row);
     }
 
+    // One selection across both lists, so the button acts on what the user picked last.
+    private void OnPick(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.AddedItems.Count == 0) return;
+        (sender == StartupList ? SignInList : StartupList).SelectedItem = null;
+    }
+
+    // No restore point: this app keeps its own copy of every entry it turns off and undoes it from History (REC-02).
     private async void OnToggleStartup(object sender, RoutedEventArgs e)
     {
-        if (StartupList.SelectedItem is StartupRow row
-            && ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), Loc.F("tasks.toggle.warning", row.Name, row.State)))
+        if (SignInList.SelectedItem is ScheduledRow task)
         {
-            // Entries for every user call for a restore point before they are switched off.
-            if (row.Entry is { State: StartupState.On, Source: StartupSource.MachineRun or StartupSource.MachineRun32 or StartupSource.CommonFolder }
-                && !await RestorePrompt.AllowAsync()) return;
-            Model.Toggle(row);
+            if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), Loc.F("tasks.toggle.warning", task.Name, task.State)))
+                await Model.ToggleAsync(task);
+            return;
         }
+        if (StartupList.SelectedItem is not StartupRow row) return;
+        var warning = row.Entry.State == StartupState.ReAdded
+            ? Loc.F("tasks.startup.discard.warning", row.Name)
+            : Loc.F("tasks.toggle.warning", row.Name, row.State);
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), warning)) Model.Toggle(row);
     }
+
+    private void OnOpenStartupApps(object sender, RoutedEventArgs e) => Shell.Settings(TasksViewModel.StartupAppsPage);
+
+    private void OnRestartElevated(object sender, RoutedEventArgs e) => Elevation.Request(this);
 
     private async void OnToggleScheduled(object sender, RoutedEventArgs e)
     {

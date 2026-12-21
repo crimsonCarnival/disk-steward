@@ -8,6 +8,8 @@ namespace WinOptimizer.Tests;
 /// The machine has one volume, so the volume lookup is injected: anything under "other" counts as
 /// a second drive. Copy, verify and delete all run for real.
 /// </summary>
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class MoveTests : IDisposable
 {
     private readonly TempTree _tree = new();

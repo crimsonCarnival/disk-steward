@@ -3,6 +3,8 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.Tests;
 
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class ChangeTests : IDisposable
 {
     private static readonly HashSet<Guid> NoPermanent = [];
@@ -260,5 +262,69 @@ public sealed class ChangeTests : IDisposable
         Assert.Equal(ActionStatus.RecoveryNeeded, recovered.Actions[1].Status);
         Assert.True(File.Exists(untouched));
         Assert.Empty(_history.ReconcileInterrupted());
+    }
+
+    [Fact]
+    public void A_file_another_program_holds_is_reported_in_use_and_left_alone()
+    {
+        var busy = _tree.File("busy.tmp", 64);
+        using var holder = new FileStream(busy, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+
+        var action = Assert.Single(Executor(new NoRecycleBin()).Execute([Change(busy)], NoPermanent).Actions);
+
+        Assert.Equal(ActionStatus.Failed, action.Status);
+        Assert.Equal(ActionDetail.InUse, action.Detail);
+        Assert.True(File.Exists(busy));
+    }
+
+    [Fact]
+    public void A_refused_bin_is_still_reported_as_unavailable()
+    {
+        var free = _tree.File("free.tmp", 64);
+
+        var action = Assert.Single(Executor(new NoRecycleBin()).Execute([Change(free)], NoPermanent).Actions);
+
+        Assert.Equal(ActionDetail.RecycleUnavailable, action.Detail);
+    }
+
+    [Fact]
+    public void Undo_into_an_occupied_place_says_why_and_counts_it()
+    {
+        var path = _tree.File("place.bin", 32);
+        var run = Executor().Execute([Change(path)], NoPermanent);
+        _tree.File("place.bin", 8, fill: 9); // Something new took the name.
+
+        var summary = Undoer().UndoRun(run);
+
+        Assert.Equal(0, summary.Restored);
+        var failed = Assert.Single(summary.NotRestored);
+        Assert.Equal(ActionStatus.UndoConflict, failed.Status);
+        Assert.Equal(ActionDetail.PathOccupied, failed.Detail);
+        DeleteRecycled(run.Actions[0].RecycledPath!);
+    }
+
+    [Fact]
+    public void An_item_gone_from_the_bin_is_not_offered_for_undo_and_says_so()
+    {
+        var path = _tree.File("gone.bin", 32);
+        var run = Executor().Execute([Change(path)], NoPermanent);
+        var action = run.Actions[0];
+        Assert.True(UndoService.StillInBin(action));
+
+        DeleteRecycled(action.RecycledPath!);
+
+        Assert.False(UndoService.StillInBin(action));
+        Undoer().Undo(run, action);
+        Assert.Equal(ActionStatus.Unrecoverable, action.Status);
+        Assert.Equal(ActionDetail.BinPurged, action.Detail);
+    }
+
+    [Fact]
+    public void Old_history_numbers_still_mean_the_same_reasons()
+    {
+        // History is stored as numbers. New reasons must only ever be added at the end.
+        Assert.Equal(17, (int)ActionDetail.PartlyRemoved);
+        Assert.Equal(5, (int)ChangeKind.Setting);
+        Assert.Equal(9, (int)ActionStatus.Unrecoverable);
     }
 }

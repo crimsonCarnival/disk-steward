@@ -20,6 +20,8 @@ public sealed class MonitorViewModel : Observable, IDisposable
 
     private readonly ResourceReader _reader = new();
     private readonly AlertEvaluator _alerts = new();
+    private readonly SpikeRecorder _spikes = SpikeRecorder.TenMinutes();
+    private readonly List<(DateTime At, Alert Alert, IReadOnlyList<ProcessUse> Busiest)> _recent = [];
     private readonly MonitorStore _store;
     private readonly Func<bool> _mayNotify;
     private readonly DispatcherTimer _timer;
@@ -45,6 +47,11 @@ public sealed class MonitorViewModel : Observable, IDisposable
     public MonitorSettings Settings { get; private set; }
     public ObservableCollection<Consumer> TopCpu { get; } = [];
     public ObservableCollection<Consumer> TopMemory { get; } = [];
+    public ObservableCollection<Consumer> TopIo { get; } = [];
+    /// <summary>Alerts of this session, newest first, with the programs that were busiest.</summary>
+    public IReadOnlyList<string> RecentAlerts => _recent.Select(r => r.At.ToLocalTime().ToString("t", Loc.Instance.Culture)
+        + "  " + AlertText(r.Alert, r.Busiest)).ToList();
+    public string RecentNote => _recent.Count == 0 ? Loc.T("monitor.recent.none") : "";
     public bool ShowProcesses { get; set; }
 
     public Meter Cpu => Percent("monitor.cpu", _sample.CpuPercent);
@@ -103,9 +110,18 @@ public sealed class MonitorViewModel : Observable, IDisposable
             Settings = _store.Load();
             var (sample, drives) = await Task.Run(() => (_reader.Read(), Drives()));
             (_sample, _drives) = (sample, drives);
-            if (ShowProcesses) await SampleProcessesAsync();
+            var now = DateTime.UtcNow;
+            // Processes are listed while the page shows them, or while a value is over its limit so an alert can name them.
+            var uses = ShowProcesses || SpikeRecorder.Armed(sample, Settings) ? await SampleProcessesAsync() : [];
+            _spikes.Add(new SpikeFrame(now, sample, uses));
             if (_mayNotify())
-                foreach (var alert in _alerts.Evaluate(DateTime.UtcNow, sample, drives, Settings)) Show(alert);
+                foreach (var alert in _alerts.Evaluate(now, sample, drives, Settings))
+                {
+                    var busiest = _spikes.Busiest(alert.Kind, now - TimeSpan.FromSeconds(Settings.SustainedSeconds));
+                    _recent.Insert(0, (now, alert, busiest));
+                    if (_recent.Count > 10) _recent.RemoveAt(_recent.Count - 1);
+                    Show(alert, busiest);
+                }
             Notify(string.Empty);
             Ticked?.Invoke();
         }
@@ -136,19 +152,22 @@ public sealed class MonitorViewModel : Observable, IDisposable
         return drives;
     }
 
-    private async Task SampleProcessesAsync()
+    private async Task<IReadOnlyList<ProcessUse>> SampleProcessesAsync()
     {
         var samples = await Task.Run(Processes.Sample);
         var now = DateTime.UtcNow;
         var elapsed = now - _previousAt;
-        var cpu = samples.Select(s => (s.Name, Value: Processes.CpuPercent(_previous.GetValueOrDefault(s.Id), s, elapsed, Environment.ProcessorCount)))
-            .Where(s => s.Value >= 1).OrderByDescending(s => s.Value).Take(3)
-            .Select(s => new Consumer(s.Name, s.Value!.Value.ToString("N0", Loc.Instance.Culture) + " %"));
-        var memory = samples.Where(s => s.Memory is not null).OrderByDescending(s => s.Memory).Take(3)
-            .Select(s => new Consumer(s.Name, Loc.Size(s.Memory!.Value)));
-        Replace(TopCpu, cpu);
-        Replace(TopMemory, memory);
+        // After a pause the difference would average over minutes, so it is not shown as current use.
+        if (elapsed > Every * 3) _previous = [];
+        var uses = SpikeRecorder.Uses(_previous, samples, elapsed, Environment.ProcessorCount);
+        Replace(TopCpu, uses.Where(u => u.CpuPercent >= 1).OrderByDescending(u => u.CpuPercent).Take(3)
+            .Select(u => new Consumer(u.Name, u.CpuPercent!.Value.ToString("N0", Loc.Instance.Culture) + " %")));
+        Replace(TopMemory, uses.Where(u => u.Memory is not null).OrderByDescending(u => u.Memory).Take(3)
+            .Select(u => new Consumer(u.Name, Loc.Size(u.Memory!.Value))));
+        Replace(TopIo, uses.Where(u => u.IoBytesPerSecond >= 1024).OrderByDescending(u => u.IoBytesPerSecond).Take(3)
+            .Select(u => new Consumer(u.Name, Loc.F("monitor.perSecond", Loc.Size((long)u.IoBytesPerSecond!.Value)))));
         (_previous, _previousAt) = (samples.ToDictionary(s => s.Id), now);
+        return uses;
     }
 
     private static void Replace(ObservableCollection<Consumer> target, IEnumerable<Consumer> items)
@@ -167,7 +186,13 @@ public sealed class MonitorViewModel : Observable, IDisposable
         Ticked?.Invoke();
     }
 
-    private void Show(Alert alert)
+    private static string AlertText(Alert alert, IReadOnlyList<ProcessUse> busiest)
+    {
+        var text = Loc.F($"alert.{alert.Kind}", alert.Percent.ToString("N0", Loc.Instance.Culture), alert.Drive ?? "");
+        return busiest.Count == 0 ? text : text + " " + Loc.F("alert.busiest", string.Join(", ", busiest.Select(b => b.Name)));
+    }
+
+    private void Show(Alert alert, IReadOnlyList<ProcessUse> busiest)
     {
         _tray ??= new Forms.NotifyIcon
         {
@@ -175,8 +200,6 @@ public sealed class MonitorViewModel : Observable, IDisposable
             Text = Loc.T("app.title"),
         };
         _tray.Visible = true;
-        var percent = alert.Percent.ToString("N0", Loc.Instance.Culture);
-        _tray.ShowBalloonTip(10_000, Loc.T("app.title"), Loc.F($"alert.{alert.Kind}", percent, alert.Drive ?? ""),
-            Forms.ToolTipIcon.Warning);
+        _tray.ShowBalloonTip(10_000, Loc.T("app.title"), AlertText(alert, busiest), Forms.ToolTipIcon.Warning);
     }
 }

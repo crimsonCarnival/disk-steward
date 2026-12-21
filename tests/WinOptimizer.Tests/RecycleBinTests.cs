@@ -7,6 +7,8 @@ namespace WinOptimizer.Tests;
 /// Emptying the whole bin is only ever tested against a fake: the real call would destroy the
 /// developer's own Recycle Bin.
 /// </summary>
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class RecycleBinTests : IDisposable
 {
     private readonly TempTree _tree = new();

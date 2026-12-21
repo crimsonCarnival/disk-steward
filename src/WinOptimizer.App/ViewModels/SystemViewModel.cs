@@ -20,6 +20,7 @@ public static class SettingText
     {
         if (value is null) return Loc.T("value.unknown");
         if (value is "on" or "off") return Loc.T($"value.{value}");
+        if (key == "power.hibernate") return Loc.T($"value.{value}");
         if (key == "power.plan")
         {
             _plans ??= SystemSettings.ForThisPc().Describe(key).Choices;
@@ -41,7 +42,7 @@ public sealed record SystemSettingRow(SettingInfo Info)
     public bool CanChange => Info.CanChange;
     public bool IsReadOnly => !Info.CanChange;
 
-    public IReadOnlyList<SettingChoice> Choices => Info.Choices
+    public IReadOnlyList<SettingChoice> Choices => Info.Choices?.Select(c => Info.Key == "power.plan" ? c : c with { Name = SettingText.Value(Info.Key, c.Value) }).ToList()
         ?? (Info.Key.StartsWith("power.", StringComparison.Ordinal)
             ? (Info.Value is { } v && !Minutes.Contains(v) ? Minutes.Prepend(v) : Minutes)
                 .Select(m => new SettingChoice(m, SettingText.Value(Info.Key, m))).ToList()

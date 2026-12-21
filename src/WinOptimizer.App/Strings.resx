@@ -56,12 +56,12 @@
   <data name="recovery.none" xml:space="preserve"><value>Not recoverable here</value></data>
   <data name="recovery.interrupted" xml:space="preserve"><value>Interrupted operations checked against the disk: {0}. Nothing was repeated. See History.</value></data>
   <data name="recovery.restorePoint.unavailable" xml:space="preserve"><value>A restore point could not be created.</value></data>
-  <data name="elevation.limited" xml:space="preserve"><value>Running without administrator access. Some locations cannot be read or cleaned.</value></data>
+  <data name="elevation.limited" xml:space="preserve"><value>Running with your own rights. Cleaning Windows' temporary folder, changing startup entries for all users, the fast scan, restore points and Windows cleanup need administrator access.</value></data>
   <data name="app.alreadyRunning" xml:space="preserve"><value>Stewardex is already running.</value></data>
   <data name="history.undo.action" xml:space="preserve"><value>Undo change</value></data>
   <data name="history.undo.run" xml:space="preserve"><value>Undo reversible changes</value></data>
   <data name="history.clear" xml:space="preserve"><value>Clear history</value></data>
-  <data name="history.clear.warning" xml:space="preserve"><value>The records are deleted and those changes can no longer be undone from this app. No file on disk is changed or restored.</value></data>
+  <data name="history.clear.warning" xml:space="preserve"><value>The records are deleted and those changes can no longer be undone from this app. No file on disk is changed or restored. The error log is deleted too.</value></data>
   <data name="history.empty" xml:space="preserve"><value>No operations recorded.</value></data>
   <data name="reason.UserTemp" xml:space="preserve"><value>Old temporary file</value></data>
   <data name="reason.WindowsTemp" xml:space="preserve"><value>Old Windows temporary file</value></data>
@@ -140,7 +140,7 @@
   <data name="detail.NotRecognized" xml:space="preserve"><value>(not a recognized project folder, left untouched)</value></data>
   <data name="nav.bin" xml:space="preserve"><value>Recycle Bin</value></data>
   <data name="nav.developer" xml:space="preserve"><value>Developer</value></data>
-  <data name="nav.sense" xml:space="preserve"><value>Storage Sense</value></data>
+  <data name="nav.sense" xml:space="preserve"><value>Windows space</value></data>
   <data name="move.title" xml:space="preserve"><value>Move files to another drive</value></data>
   <data name="move.explain" xml:space="preserve"><value>Each file is copied and checked against the original. Only then is the original removed. Nothing is overwritten.</value></data>
   <data name="move.open" xml:space="preserve"><value>Move to another drive...</value></data>
@@ -264,7 +264,6 @@
   <data name="scan.rest" xml:space="preserve"><value>Everything else</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Choose a folder, or drop one here, to see what takes up its space.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} in {1} files</value></data>
-  <data name="scan.partial" xml:space="preserve"><value>Totals are partial. Locations not counted, such as links and protected folders: {0}.</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Scanning. Files found: {0}. {1}</value></data>
   <data name="ai.refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="ai.addFolder" xml:space="preserve"><value>Add projects folder...</value></data>
@@ -349,7 +348,7 @@
   <data name="tasks.startup.source.CommonFolder" xml:space="preserve"><value>Startup folder, all users</value></data>
   <data name="tasks.startup.windows" xml:space="preserve"><value>{0} was turned off in Task Manager. Turn it back on there.</value></data>
   <data name="tasks.startup.outcome.Done" xml:space="preserve"><value>{0} was changed. It takes effect at the next sign-in.</value></data>
-  <data name="tasks.startup.outcome.NeedsAdministrator" xml:space="preserve"><value>{0} applies to all users. Run the app as administrator to change it.</value></data>
+  <data name="tasks.startup.outcome.NeedsAdministrator" xml:space="preserve"><value>{0} applies to all users. Restart the app as administrator to change it.</value></data>
   <data name="tasks.startup.outcome.Changed" xml:space="preserve"><value>{0} changed outside the app. The list was read again.</value></data>
   <data name="tasks.startup.outcome.Conflict" xml:space="preserve"><value>{0} already has a newer entry, so the saved one was not restored over it.</value></data>
   <data name="tasks.startup.outcome.Failed" xml:space="preserve"><value>{0} could not be changed.</value></data>
@@ -587,4 +586,135 @@
   <data name="games.problem.Duration" xml:space="preserve"><value>durations differ by more than 20 %</value></data>
   <data name="games.problem.TooShort" xml:space="preserve"><value>a run is shorter than 30 seconds</value></data>
   <data name="history.clear.session" xml:space="preserve"><value>End the game session first: its settings are restored from this history.</value></data>
+  <data name="elevation.otherAccount" xml:space="preserve"><value>The app runs as administrator under the account {0}, not yours. Temporary files, history and the Recycle Bin shown here belong to {0}.</value></data>
+  <data name="elevation.restart" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="elevation.restart.warning" xml:space="preserve"><value>The app closes and opens again with administrator access. Scan results and open lists are not kept. Windows asks for permission.</value></data>
+  <data name="elevation.busy" xml:space="preserve"><value>Wait until the current operation or game session ends, then restart as administrator.</value></data>
+  <data name="elevation.declined" xml:space="preserve"><value>Administrator access was not granted. The app keeps running with your own rights.</value></data>
+  <data name="storage.fast.admin" xml:space="preserve"><value>The fast scan needs administrator access.</value></data>
+  <data name="crash.message" xml:space="preserve"><value>Something went wrong. The app keeps running; details were written to {0}.</value></data>
+  <data name="crash.lastTime" xml:space="preserve"><value>The app closed unexpectedly last time. Nothing is repeated; the error log says what happened.</value></data>
+  <data name="crash.openLog" xml:space="preserve"><value>Open error log</value></data>
+  <data name="crash.dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="history.run" xml:space="preserve"><value>Run of {0}: {1} items</value></data>
+  <data name="history.filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="history.noMatch" xml:space="preserve"><value>No records match the filter.</value></data>
+  <data name="history.undo.result" xml:space="preserve"><value>Undo finished: {0} restored, {1} not restored.</value></data>
+  <data name="history.undo.notRestored" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="detail.InUse" xml:space="preserve"><value>Another program is using it.</value></data>
+  <data name="detail.BinPurged" xml:space="preserve"><value>Windows already removed it from the Recycle Bin.</value></data>
+  <data name="detail.PathOccupied" xml:space="preserve"><value>Something else now exists at the original location.</value></data>
+  <data name="detail.ChangedSince" xml:space="preserve"><value>It changed after this app acted on it.</value></data>
+  <data name="detail.NotOwnEntry" xml:space="preserve"><value>The Recycle Bin entry is not one this app made for your account.</value></data>
+  <data name="detail.NeedsAdministrator" xml:space="preserve"><value>Needs administrator access.</value></data>
+  <data name="detail.ToolFailed" xml:space="preserve"><value>The Windows tool reported an error.</value></data>
+  <data name="kind.Maintenance" xml:space="preserve"><value>Windows cleanup</value></data>
+  <data name="optimization.freed.measured" xml:space="preserve"><value>Free space on {0} went from {1} to {2}: {3} freed.</value></data>
+  <data name="optimization.freed.inBin" xml:space="preserve"><value>{0} is in the Recycle Bin and still uses space until you empty it.</value></data>
+  <data name="optimization.freed.approximate" xml:space="preserve"><value>Other programs changed free space during the run, so this figure is approximate.</value></data>
+  <data name="review.bin.overflow" xml:space="preserve"><value>The Recycle Bin on {0} has room for {1}. Sending {2} there may make Windows permanently delete older items in it.</value></data>
+  <data name="storage.scan.links" xml:space="preserve"><value>{0} links and junctions were not followed. This is expected.</value></data>
+  <data name="storage.scan.unreadable" xml:space="preserve"><value>{0} locations could not be read, so totals are lower than the real size.</value></data>
+  <data name="storage.scan.cloudLocal" xml:space="preserve"><value>Cloud files stored on this PC: {0}.</value></data>
+  <data name="storage.scan.cloudOnline" xml:space="preserve"><value>{0} online-only cloud files use no space here.</value></data>
+  <data name="skip.CloudOnline" xml:space="preserve"><value>Online only</value></data>
+  <data name="storage.onDisk" xml:space="preserve"><value>On disk: {0}</value></data>
+  <data name="review.cloud" xml:space="preserve"><value>It is synced to the cloud: removing it here also removes the cloud copy.</value></data>
+  <data name="area.Cloud" xml:space="preserve"><value>Cloud</value></data>
+  <data name="area.hint.Cloud" xml:space="preserve"><value>OneDrive files kept on this PC</value></data>
+  <data name="sense.title" xml:space="preserve"><value>Storage Sense</value></data>
+  <data name="windows.title" xml:space="preserve"><value>Managed by Windows</value></data>
+  <data name="windows.explain" xml:space="preserve"><value>Measured here and cleaned only with Windows' own tools. Nothing changes until you confirm.</value></data>
+  <data name="windows.needsAdmin" xml:space="preserve"><value>Restart the app as administrator to measure or clean this.</value></data>
+  <data name="windows.notPresent" xml:space="preserve"><value>Not on this PC.</value></data>
+  <data name="windows.unknown" xml:space="preserve"><value>not measured</value></data>
+  <data name="windows.analyze" xml:space="preserve"><value>Analyze</value></data>
+  <data name="windows.analyzing" xml:space="preserve"><value>Windows is analyzing the component store. This can take several minutes.</value></data>
+  <data name="windows.analyzed" xml:space="preserve"><value>{0}: analysis finished.</value></data>
+  <data name="windows.store.report" xml:space="preserve"><value>Size {0}. Backups and disabled features: {1}. Removable update packages: {2}.</value></data>
+  <data name="windows.store.recommended" xml:space="preserve"><value>Windows recommends a cleanup.</value></data>
+  <data name="windows.store.notRecommended" xml:space="preserve"><value>Windows does not recommend a cleanup now.</value></data>
+  <data name="windows.clean" xml:space="preserve"><value>Clean up with Windows</value></data>
+  <data name="windows.clean.warning" xml:space="preserve"><value>{0}: this runs Windows' own cleanup. It cannot be undone, and it can take a long time. Leave the app open until it finishes.</value></data>
+  <data name="windows.cleaning" xml:space="preserve"><value>Windows is cleaning up {0}. Leave the app open.</value></data>
+  <data name="windows.cleaned" xml:space="preserve"><value>{0}: cleanup finished.</value></data>
+  <data name="windows.failed" xml:space="preserve"><value>{0}: Windows reported an error, so it may not have finished.</value></data>
+  <data name="windows.review" xml:space="preserve"><value>Review files</value></data>
+  <data name="windows.openSettings" xml:space="preserve"><value>Open in Windows Settings</value></data>
+  <data name="windows.hibernate.reduce" xml:space="preserve"><value>Use the reduced file</value></data>
+  <data name="windows.hibernate.full" xml:space="preserve"><value>Use the full file</value></data>
+  <data name="windows.hibernate.off" xml:space="preserve"><value>Hibernation is off, so there is no file.</value></data>
+  <data name="windows.hibernate.warning" xml:space="preserve"><value>The reduced file keeps fast startup but removes Hibernate from the power menu. You can switch back from here or undo it in History.</value></data>
+  <data name="windows.ComponentStore" xml:space="preserve"><value>Windows component store</value></data>
+  <data name="windows.ComponentStore.how" xml:space="preserve"><value>Older versions of Windows components kept after updates. Windows' own cleanup (DISM) removes those no longer needed, and Windows also does this on its own schedule. Removed versions cannot be brought back.</value></data>
+  <data name="windows.DeliveryOptimization" xml:space="preserve"><value>Delivery Optimization cache</value></data>
+  <data name="windows.DeliveryOptimization.how" xml:space="preserve"><value>Update files Windows keeps to share with other PCs. Windows' own command empties it, and Windows downloads them again if needed. It cannot be undone.</value></data>
+  <data name="windows.PreviousWindows" xml:space="preserve"><value>Previous Windows installation</value></data>
+  <data name="windows.PreviousWindows.how" xml:space="preserve"><value>Lets you go back to the earlier version of Windows, and Windows removes it on its own after some days. Remove it in Windows Settings, under Temporary files; after that you cannot go back.</value></data>
+  <data name="windows.Hibernation" xml:space="preserve"><value>Hibernation file</value></data>
+  <data name="windows.Hibernation.how" xml:space="preserve"><value>The reduced file keeps fast startup but removes Hibernate from the power menu. You can switch back to the full file at any time.</value></data>
+  <data name="windows.ShaderCache" xml:space="preserve"><value>Graphics shader caches</value></data>
+  <data name="windows.ShaderCache.how" xml:space="preserve"><value>Graphics drivers rebuild these when a game or app needs them, so the next start of a game may be slower. Review sends them to the Recycle Bin.</value></data>
+  <data name="reason.maintenance" xml:space="preserve"><value>Windows maintenance</value></data>
+  <data name="reason.shaderCache" xml:space="preserve"><value>Graphics shader cache: rebuilt when needed</value></data>
+  <data name="setting.power.hibernate" xml:space="preserve"><value>Hibernation file</value></data>
+  <data name="value.reduced" xml:space="preserve"><value>Reduced</value></data>
+  <data name="value.full" xml:space="preserve"><value>Full</value></data>
+  <data name="free.title" xml:space="preserve"><value>Where you can free space</value></data>
+  <data name="free.explain" xml:space="preserve"><value>Each source opens the page where you review it. Sources overlap, so their sizes are not added up. Nothing changes from here.</value></data>
+  <data name="free.open" xml:space="preserve"><value>Open</value></data>
+  <data name="free.unmeasured" xml:space="preserve"><value>Not measured yet</value></data>
+  <data name="free.Recommendations" xml:space="preserve"><value>Suggested cleanup from the last scan</value></data>
+  <data name="free.LargeFiles" xml:space="preserve"><value>Large files listed by the last scan</value></data>
+  <data name="free.Duplicates" xml:space="preserve"><value>Extra copies of duplicate files</value></data>
+  <data name="free.Downloads" xml:space="preserve"><value>Downloads folder</value></data>
+  <data name="free.Developer" xml:space="preserve"><value>Developer caches and Docker</value></data>
+  <data name="free.RecycleBin" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="free.Windows" xml:space="preserve"><value>Space Windows manages</value></data>
+  <data name="free.recovery.RecycleBin" xml:space="preserve"><value>Goes to the Recycle Bin, so it can be restored</value></data>
+  <data name="free.recovery.Permanent" xml:space="preserve"><value>Emptying it is permanent</value></data>
+  <data name="free.recovery.WindowsTool" xml:space="preserve"><value>Cleaned with Windows' own tools; most of it cannot be undone</value></data>
+  <data name="tasks.startup.state.ReAdded" xml:space="preserve"><value>Saved copy: the program added its entry back</value></data>
+  <data name="tasks.startup.store" xml:space="preserve"><value>Store apps that start at sign-in are managed in Windows Settings.</value></data>
+  <data name="tasks.startup.openStore" xml:space="preserve"><value>Open Startup apps</value></data>
+  <data name="tasks.startup.signIn" xml:space="preserve"><value>Scheduled tasks that start at sign-in or startup</value></data>
+  <data name="tasks.startup.discard.warning" xml:space="preserve"><value>{0} was turned off here, and the program has added its entry back. Keep the program's entry and discard the copy this app saved? The saved copy cannot be restored.</value></data>
+  <data name="tasks.boot.seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="tasks.boot.needsAdmin" xml:space="preserve"><value>Restart the app as administrator to read how long recent startups took.</value></data>
+  <data name="tasks.boot.none" xml:space="preserve"><value>Windows has not recorded any startup durations that can be read.</value></data>
+  <data name="tasks.boot.recent" xml:space="preserve"><value>Recent startups took: {0}.</value></data>
+  <data name="tasks.boot.compare" xml:space="preserve"><value>Median before the last startup change made here: {0} ({2} startups); after: {1} ({3} startups). Updates and drivers also change startup time.</value></data>
+  <data name="tasks.boot.tooFew" xml:space="preserve"><value>Comparing needs at least {0} startups on each side of the last change; there are {1} before and {2} after.</value></data>
+  <data name="monitor.topIo" xml:space="preserve"><value>All I/O</value></data>
+  <data name="monitor.perSecond" xml:space="preserve"><value>{0}/s</value></data>
+  <data name="monitor.ioNote" xml:space="preserve"><value>All I/O counts disk, network and device reads and writes together, so it is not disk use alone.</value></data>
+  <data name="monitor.recent" xml:space="preserve"><value>Recent alerts</value></data>
+  <data name="monitor.recent.none" xml:space="preserve"><value>No alerts since the app started.</value></data>
+  <data name="alert.busiest" xml:space="preserve"><value>Busiest: {0}.</value></data>
+  <data name="restore.NeedsAdministrator" xml:space="preserve"><value>Only an administrator can create a restore point. Restart the app as administrator to have one made first.</value></data>
+  <data name="restore.newest" xml:space="preserve"><value>The newest restore point is from {0}.</value></data>
+  <data name="games.plan.single" xml:space="preserve"><value>Windows offers only one power plan here, so a profile cannot change it.</value></data>
+  <data name="games.sets" xml:space="preserve"><value>Select several captures on each side to compare sets of runs. A difference counts only with at least 3 runs per side whose ranges do not overlap.</value></data>
+  <data name="games.range" xml:space="preserve"><value>{0} ({1} to {2}, {3} runs)</value></data>
+  <data name="games.verdict.TooFewRuns" xml:space="preserve"><value>Too few runs to tell</value></data>
+  <data name="games.verdict.WithinNoise" xml:space="preserve"><value>Within normal variation</value></data>
+  <data name="games.verdict.Better" xml:space="preserve"><value>Better</value></data>
+  <data name="games.verdict.Worse" xml:space="preserve"><value>Worse</value></data>
+  <data name="games.compare.fewRuns" xml:space="preserve"><value>The captures match, but one or two runs per side cannot separate a change from normal variation. Take at least 3 on each side.</value></data>
+  <data name="games.background.title" xml:space="preserve"><value>Game session in progress</value></data>
+  <data name="games.background.ask" xml:space="preserve"><value>The game profile is still applied. Keep the app watching in the background, without a window, so it puts the settings back when the game exits? Otherwise they are put back the next time the app starts.</value></data>
+  <data name="games.background.keep" xml:space="preserve"><value>Keep watching</value></data>
+  <data name="unused.apps.store" xml:space="preserve"><value>Store app</value></data>
+  <data name="unused.apps.reported" xml:space="preserve"><value>Reported {0}</value></data>
+  <data name="unused.apps.measured" xml:space="preserve"><value>Measured {0}</value></data>
+  <data name="storage.large.limit" xml:space="preserve"><value>At least</value></data>
+  <data name="storage.duplicates.limit" xml:space="preserve"><value>Files of at least</value></data>
+  <data name="windows.row.needsAdmin" xml:space="preserve"><value>Needs administrator</value></data>
+  <data name="tasks.col.name" xml:space="preserve"><value>Name</value></data>
+  <data name="tasks.col.id" xml:space="preserve"><value>PID</value></data>
+  <data name="games.profiles.empty" xml:space="preserve"><value>Choose a game below to make a profile. A profile changes only what you tick, and ending the session puts it back.</value></data>
+  <data name="tasks.col.io" xml:space="preserve"><value>I/O</value></data>
+  <data name="tasks.services" xml:space="preserve"><value>{0} services: {1}…</value></data>
+  <data name="tasks.search" xml:space="preserve"><value>Search</value></data>
+  <data name="tasks.search.hint" xml:space="preserve"><value>Words match any column, on every tab. Or name a field: pid:1234, publisher:microsoft, window:invoice, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Start a word with - to leave it out.</value></data>
 </root>

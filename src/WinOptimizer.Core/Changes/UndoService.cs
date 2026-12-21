@@ -2,10 +2,14 @@ using System.ComponentModel;
 
 namespace WinOptimizer.Core;
 
+/// <summary>How an undo of several actions went (REC-03).</summary>
+public sealed record UndoSummary(int Restored, IReadOnlyList<ActionRecord> NotRestored);
+
 /// <summary>
 /// Restores recycled files. History is a file any process of this user can edit, and the app may
 /// be elevated, so nothing read from it is trusted: the source must be a $R file in this user's
 /// Recycle Bin and the destination must be unprotected, unlinked and free.
+/// Every undo that does not succeed says why in <see cref="ActionRecord.Detail"/>.
 /// </summary>
 public sealed class UndoService(PathGuard guard, HistoryStore history, string userSid, FileMover? mover = null,
     ISettingStore? settings = null)
@@ -16,16 +20,32 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
             || action.Kind == ChangeKind.Setting && action.OldValue is not null)
         && action.Status is ActionStatus.Succeeded or ActionStatus.UndoConflict or ActionStatus.RecoveryNeeded;
 
-    public void UndoRun(RunRecord run)
+    /// <summary>
+    /// False when a recycled item is no longer in the bin: emptied, purged by Windows to make room, or
+    /// restored outside the app. Undo would then fail, so it is not offered.
+    /// </summary>
+    public static bool StillInBin(ActionRecord action) =>
+        action.Kind is not (ChangeKind.Recycle or ChangeKind.RecycleFolder) || action.RecycledPath is not { } path
+        || (action.Kind == ChangeKind.RecycleFolder ? Directory.Exists(path) : File.Exists(path));
+
+    public UndoSummary UndoRun(RunRecord run)
     {
-        foreach (var action in run.Actions.Where(CanUndo).ToList()) Undo(run, action);
+        var restored = 0;
+        var failed = new List<ActionRecord>();
+        foreach (var action in run.Actions.Where(CanUndo).ToList())
+        {
+            Undo(run, action);
+            if (action.Status == ActionStatus.Undone) restored++;
+            else failed.Add(action);
+        }
+        return new UndoSummary(restored, failed);
     }
 
     public void Undo(RunRecord run, ActionRecord action)
     {
         if (!CanUndo(action)) return;
         if (action.Kind == ChangeKind.Setting && settings is null) return;
-        action.Status = action.Kind switch
+        (action.Status, action.Detail) = action.Kind switch
         {
             ChangeKind.Setting => PutBack(action),
             ChangeKind.Move => MoveBack(action),
@@ -36,60 +56,67 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
 
     private readonly FileMover _mover = mover ?? new FileMover(new StreamCopier());
 
+    private static (ActionStatus, ActionDetail) Done => (ActionStatus.Undone, ActionDetail.None);
+    private static (ActionStatus, ActionDetail) Conflict(ActionDetail why) => (ActionStatus.UndoConflict, why);
+
     /// <summary>Only a value still equal to the one this app set is put back.</summary>
-    private ActionStatus PutBack(ActionRecord action)
+    private (ActionStatus, ActionDetail) PutBack(ActionRecord action)
     {
         var current = settings!.Read(action.Path);
-        if (current == action.OldValue) return ActionStatus.Undone;
-        if (current != action.NewValue) return ActionStatus.UndoConflict;
+        if (current == action.OldValue) return Done;
+        if (current != action.NewValue) return Conflict(ActionDetail.ChangedSince);
         return settings.Write(action.Path, action.OldValue!) && settings.Read(action.Path) == action.OldValue
-            ? ActionStatus.Undone : ActionStatus.UndoConflict;
+            ? Done : Conflict(ActionDetail.AccessFailed);
     }
 
-    private ActionStatus MoveBack(ActionRecord action)
+    private (ActionStatus, ActionDetail) MoveBack(ActionRecord action)
     {
         var current = NativeFile.TryGetSnapshot(action.Destination!);
-        if (current is null) return File.Exists(action.Destination) ? ActionStatus.UndoConflict : ActionStatus.Unrecoverable;
-        if (!current.SameContentAs(action.Moved!) || File.Exists(action.Path)) return ActionStatus.UndoConflict;
+        if (current is null)
+            return File.Exists(action.Destination) ? Conflict(ActionDetail.AccessFailed)
+                : (ActionStatus.Unrecoverable, ActionDetail.Missing);
+        if (!current.SameContentAs(action.Moved!)) return Conflict(ActionDetail.ChangedSince);
+        if (File.Exists(action.Path)) return Conflict(ActionDetail.PathOccupied);
 
         try
         {
             var result = _mover.Move(action.Destination!, action.Path, action.Moved!, guard, CancellationToken.None);
-            return result.Status == ActionStatus.Succeeded ? ActionStatus.Undone : ActionStatus.UndoConflict;
+            return result.Status == ActionStatus.Succeeded ? Done : Conflict(result.Detail);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return ActionStatus.UndoConflict;
+            return Conflict(ActionDetail.AccessFailed);
         }
     }
 
-    private ActionStatus Restore(ActionRecord action)
+    private (ActionStatus, ActionDetail) Restore(ActionRecord action)
     {
         var source = action.RecycledPath!;
-        if (!RecycleBinService.IsOwnEntry(source, action.Path, userSid) || guard.IsProtected(action.Path)) return ActionStatus.UndoConflict;
+        if (!RecycleBinService.IsOwnEntry(source, action.Path, userSid)) return Conflict(ActionDetail.NotOwnEntry);
+        if (guard.IsProtected(action.Path)) return Conflict(ActionDetail.Protected);
         var isFolder = action.Kind == ChangeKind.RecycleFolder;
-        if (!(isFolder ? Directory.Exists(source) : File.Exists(source))) return ActionStatus.Unrecoverable;
-        if (File.Exists(action.Path) || Directory.Exists(action.Path)) return ActionStatus.UndoConflict;
+        if (!(isFolder ? Directory.Exists(source) : File.Exists(source))) return (ActionStatus.Unrecoverable, ActionDetail.BinPurged);
+        if (File.Exists(action.Path) || Directory.Exists(action.Path)) return Conflict(ActionDetail.PathOccupied);
 
         try
         {
             var current = NativeFile.TryGetSnapshot(source);
             if (current?.Identity != action.Expected.Identity || !isFolder && current.Length != action.Expected.Length)
-                return ActionStatus.UndoConflict;
+                return Conflict(ActionDetail.ChangedSince);
 
             var parent = Path.GetDirectoryName(action.Path)!;
-            if (!NativeFile.ResolvesToItself(parent)) return ActionStatus.UndoConflict;
+            if (!NativeFile.ResolvesToItself(parent)) return Conflict(ActionDetail.LinkedPath);
             Directory.CreateDirectory(parent);
             if (isFolder) Directory.Move(source, action.Path);
             else File.Move(source, action.Path, overwrite: false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return ActionStatus.UndoConflict;
+            return Conflict(ActionDetail.AccessFailed);
         }
 
         DeleteIndexEntry(source);
-        return ActionStatus.Undone;
+        return Done;
     }
 
     /// <summary>The $I file is the bin's index entry for the $R file we just moved out.</summary>

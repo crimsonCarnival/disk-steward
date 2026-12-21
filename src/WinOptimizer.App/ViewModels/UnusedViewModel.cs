@@ -7,12 +7,17 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.App.ViewModels;
 
-public sealed class AppRow(InstalledApp app, DateTime? lastRun)
+public sealed class AppRow(InstalledApp app, DateTime? lastRun, long? measured = null)
 {
     public InstalledApp App => app;
     public string Name => app.Name;
-    public string Detail => string.Join("  ", new[] { app.Publisher, app.Version }.Where(s => s.Length > 0));
-    public string Size => app.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("unused.apps.noSize");
+    public string Detail => string.Join("  ", new[] { app.Store ? Loc.T("unused.apps.store") : "", app.Publisher, app.Version }
+        .Where(s => s.Length > 0));
+    // What the app reports and what the last scan measured can differ a lot, so both are shown when known (SYS-03).
+    public string Size => app.Bytes is { } bytes ? Loc.F("unused.apps.reported", Loc.Size(bytes))
+        : measured is { } m ? Loc.F("unused.apps.measured", Loc.Size(m)) : Loc.T("unused.apps.noSize");
+    public string Measured => app.Bytes is not null && measured is { } m ? Loc.F("unused.apps.measured", Loc.Size(m)) : "";
+    public long? Bytes => app.Bytes ?? measured;
     public string Installed => app.Installed is { } date ? Loc.F("unused.apps.installed", date.ToString("d", Loc.Instance.Culture)) : "";
 
     // Only a trace says anything. Its absence is not evidence that the app is unused.
@@ -33,6 +38,9 @@ public sealed class UnusedViewModel : Observable
     private (string Key, object[] Args)? _message;
 
     public UnusedViewModel(bool elevated) => _elevated = elevated;
+
+    /// <summary>The last drive scan, for the measured size of each app's folder.</summary>
+    public Func<ScanResult?>? LastScan { get; init; }
 
     public ObservableCollection<FileRow> Files { get; } = [];
     public ObservableCollection<AppRow> Apps { get; } = [];
@@ -90,6 +98,7 @@ public sealed class UnusedViewModel : Observable
         {
             var traces = UsageTraces.Read(Registry.CurrentUser);
             return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine)
+                .Concat(StoreApps.Read(new ProcessToolRunner(TimeSpan.FromMinutes(1)), Environment.SystemDirectory))
                 .Select(app => (app, UsageTraces.ForApp(app, traces)))
                 .ToList();
         });
@@ -166,13 +175,14 @@ public sealed class UnusedViewModel : Observable
     private void ShowApps()
     {
         Apps.Clear();
+        var scan = LastScan?.Invoke();
         var sorted = SortIndex switch
         {
             1 => _apps.OrderBy(a => a.App.Name, StringComparer.CurrentCultureIgnoreCase),
             2 => _apps.OrderBy(a => a.LastRun is null).ThenBy(a => a.LastRun),
-            _ => _apps.OrderByDescending(a => a.App.Bytes ?? -1),
+            _ => _apps.OrderByDescending(a => a.App.Bytes ?? MeasuredSize.Of(scan, a.App.InstallFolder) ?? -1),
         };
-        foreach (var (app, lastRun) in sorted) Apps.Add(new AppRow(app, lastRun));
+        foreach (var (app, lastRun) in sorted) Apps.Add(new AppRow(app, lastRun, MeasuredSize.Of(scan, app.InstallFolder)));
     }
 
     private void Say(string key, params object[] args)

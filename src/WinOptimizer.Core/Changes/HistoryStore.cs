@@ -55,7 +55,7 @@ public sealed class HistoryStore(string directory)
         {
             foreach (var action in run.Actions.Where(a => a.Status == ActionStatus.Pending))
             {
-                if (action.Kind == ChangeKind.Setting)
+                if (action.Kind is ChangeKind.Setting or ChangeKind.Maintenance)
                 {
                     action.Status = ActionStatus.RecoveryNeeded; // Undo compares with the current value.
                     Update(run.Id, action);

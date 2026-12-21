@@ -5,6 +5,7 @@
              AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Background="Transparent">
     <UserControl.Resources>
         <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
         <!-- A treemap tile: the colour is a soft wash so text stays readable in light and dark. -->
         <Style x:Key="Tile" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
@@ -35,12 +36,13 @@
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}"
+                        Style="{DynamicResource AccentButtonStyle}"
                         VerticalAlignment="Top"/>
                 <Button DockPanel.Dock="Right" Content="{app:T scan.cancel}" Click="OnCancel" Margin="0,0,8,0"
                         VerticalAlignment="Top" IsEnabled="{Binding IsBusy}"/>
                 <TextBlock Text="{app:T nav.folders}" Style="{StaticResource PageTitle}"/>
             </DockPanel>
-            <DockPanel Margin="0,0,0,8">
+            <DockPanel Margin="0,0,0,8" Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Button DockPanel.Dock="Left" Content="{app:T scan.up}" Click="OnUp" Margin="0,0,8,0"
                         IsEnabled="{Binding CanGoUp, Mode=OneWay}"/>
                 <ItemsControl ItemsSource="{Binding Crumbs}" IsTabStop="False" VerticalAlignment="Center">
@@ -76,10 +78,13 @@
                 <RowDefinition Height="8"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <Canvas x:Name="Map" SizeChanged="OnMapResized" ClipToBounds="True"/>
+            <Canvas x:Name="Map" SizeChanged="OnMapResized" ClipToBounds="True"
+                    Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}"/>
             <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"
+                          Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}"
                           AutomationProperties.Name="{app:T scan.resize}"/>
-            <ListBox x:Name="List" Grid.Row="2" ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource PathRow}"
+            <ListBox x:Name="List" Grid.Row="2" ItemsSource="{Binding Rows}"
+                     Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}" ItemContainerStyle="{StaticResource PathRow}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
                      MouseDoubleClick="OnListDoubleClick" KeyDown="OnListKey" SelectionChanged="OnSelected" AutomationProperties.Name="{app:T nav.folders}">
                 <ListBox.ItemTemplate>

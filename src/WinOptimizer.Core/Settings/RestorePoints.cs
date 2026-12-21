@@ -2,23 +2,36 @@ using System.Runtime.InteropServices;
 
 namespace WinOptimizer.Core;
 
-public enum RestorePointOutcome { Created, NotCreated, Unavailable }
+public enum RestorePointOutcome { Created, NotCreated, Unavailable, NeedsAdministrator }
 
 /// <summary>
 /// Asks Windows for a restore point and believes it only when a new one is listed: Windows reports
-/// success but skips the point if one was made within the last day (REC-02).
+/// success but skips the point if one was made within the last day (REC-02). Only an administrator can
+/// create one, so without that right nothing is asked of Windows.
 /// </summary>
-public sealed class RestorePoints(Func<string, bool> request, Func<long?> newest)
+public sealed class RestorePoints(Func<string, bool> request, Func<long?> newest, bool elevated = true,
+    Func<DateTime?>? newestDate = null)
 {
+    /// <summary>When the newest listed restore point was made, so the user can judge whether it is recent enough.</summary>
+    public DateTime? NewestDate() => newestDate?.Invoke();
+
     public RestorePointOutcome Create(string description)
     {
+        if (!elevated) return RestorePointOutcome.NeedsAdministrator;
         var before = newest();
         if (!request(description)) return RestorePointOutcome.Unavailable;
         var after = newest();
         return after is not null && (before is null || after > before) ? RestorePointOutcome.Created : RestorePointOutcome.NotCreated;
     }
 
-    public static RestorePoints ForThisPc() => new(Request, Newest);
+    public static RestorePoints ForThisPc() => new(Request, Newest,
+        new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator), ReadNewestDate);
+
+    // PowerShell prints a date cast to text in the invariant culture.
+    private static DateTime? ReadNewestDate() => Wmi.Query(@"root\default", "SystemRestore", "CreationTime")
+        ?.Select(f => DateTime.TryParse(f[0], System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeLocal, out var at) ? at : (DateTime?)null).Max();
 
     private static long? Newest() => Wmi.Query(@"root\default", "SystemRestore", "SequenceNumber")
         ?.Select(f => long.TryParse(f[0], out var number) ? number : (long?)null).Max();

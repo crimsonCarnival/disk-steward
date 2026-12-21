@@ -53,9 +53,8 @@ public sealed class FolderScanViewModel : Observable
         ? Loc.F("scan.summary", Loc.Size(folder.Bytes), folder.FileCount.ToString("N0", Loc.Instance.Culture))
         : "";
 
-    public string Warning => _scan is { IsPartial: true }
-        ? Loc.F("scan.partial", _scan.Skipped.Count.ToString("N0", Loc.Instance.Culture))
-        : "";
+    public string Warning => string.Join(" ",
+        new[] { ScanNotes.Warning(_scan), ScanNotes.Facts(_scan) }.Where(s => s.Length > 0));
 
     public async Task ScanAsync(string path)
     {

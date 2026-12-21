@@ -17,9 +17,35 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _model = model;
+        Loaded += (_, _) => _model.RefreshOverview();
     }
 
     private WidgetWindow? _widget;
+
+    /// <summary>Restarts the app elevated; false when the UAC prompt was declined.</summary>
+    internal Func<bool>? RestartAsAdministrator { get; init; }
+
+    /// <summary>Asks first, because the restart drops scan results and open lists (QR-03).</summary>
+    internal void RequestElevation()
+    {
+        if (RestartAsAdministrator is null || _model.IsElevated) return;
+        if (_model.IsBusy || _model.Games.InSession)
+        {
+            _model.ShowMessage("elevation.busy");
+            return;
+        }
+        if (!ConfirmDialog.Ask(this, Loc.T("elevation.restart"), Loc.T("elevation.restart.warning"), Loc.T("elevation.restart"))) return;
+        if (!RestartAsAdministrator()) _model.ShowMessage("elevation.declined");
+    }
+
+    private void OnRestartElevated(object sender, RoutedEventArgs e) => RequestElevation();
+
+    private void OnOpenLog(object sender, RoutedEventArgs e)
+    {
+        if (_model.Log is { HasEntries: true } log) Shell.Open(log.CurrentFile);
+    }
+
+    private void OnDismissCrash(object sender, RoutedEventArgs e) => _model.CrashedLastTime = false;
 
     /// <summary>Set when this process may show the widget: no other process is already showing it.</summary>
     internal bool OwnsWidget { get; set; }
@@ -49,14 +75,29 @@ public partial class MainWindow : Window
         if (preview && IsEnabled && !_model.IsBusy) await ReviewAsync(await _model.OptimizeAsync());
     }
 
-    /// <summary>While the widget is showing, closing the window only hides it.</summary>
+    /// <summary>
+    /// While the widget is showing, closing the window only hides it. During a game session the user may keep
+    /// the app watching, hidden, so the profile is put back when the game exits rather than at the next start.
+    /// </summary>
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_widget is null) return;
+        if (_widget is not null)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        if (_watchingHidden || !_model.Games.InSession) return;
+        if (!ConfirmDialog.Ask(this, Loc.T("games.background.title"), Loc.T("games.background.ask"), Loc.T("games.background.keep")))
+            return;
         e.Cancel = true;
+        _watchingHidden = true;
+        _model.Games.SessionEnded += () => Dispatcher.BeginInvoke(Close);
         Hide();
     }
+
+    private bool _watchingHidden;
 
     protected override void OnClosed(EventArgs e)
     {
@@ -99,7 +140,33 @@ public partial class MainWindow : Window
         // Lists and tabs inside a page raise the same event.
         if (e.OriginalSource == Nav && _model is not null)
             _model.Monitor.ShowProcesses = Nav.SelectedIndex == 0 || Nav.SelectedItem == GamesTab;
+        if (e.OriginalSource == Nav && Nav.SelectedIndex == 0) _model?.RefreshOverview();
         if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
+    }
+
+    /// <summary>Each source opens the page that reviews it; the overview itself changes nothing (STO-18).</summary>
+    private void OnFreeSource(object sender, RoutedEventArgs e)
+    {
+        var kind = ((FreeSourceRow)((FrameworkElement)sender).DataContext).Source.Kind;
+        switch (kind)
+        {
+            case FreeSourceKind.Recommendations or FreeSourceKind.LargeFiles or FreeSourceKind.Duplicates:
+                Nav.SelectedItem = StorageTab;
+                StorageTabs.SelectedIndex = kind switch
+                {
+                    FreeSourceKind.LargeFiles => 1,
+                    FreeSourceKind.Duplicates => 2,
+                    _ => 3,
+                };
+                break;
+            case FreeSourceKind.Downloads:
+                Nav.SelectedItem = FolderTab;
+                _ = _model.FolderScan.ScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
+                break;
+            case FreeSourceKind.Developer: Nav.SelectedItem = DeveloperTab; break;
+            case FreeSourceKind.RecycleBin: Nav.SelectedItem = BinTab; break;
+            case FreeSourceKind.Windows: Nav.SelectedItem = WindowsTab; break;
+        }
     }
 
     private async void OnScan(object sender, RoutedEventArgs e) => await _model.ScanAsync();
@@ -147,6 +214,10 @@ public partial class MainWindow : Window
             case DriveArea.Downloads:
                 Nav.SelectedItem = FolderTab;
                 await _model.FolderScan.ScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
+                break;
+            case DriveArea.Cloud when AreaRoots.CloudFolders() is [var cloud, ..]:
+                Nav.SelectedItem = FolderTab;
+                await _model.FolderScan.ScanAsync(cloud);
                 break;
         }
     }
@@ -210,6 +281,10 @@ public partial class MainWindow : Window
             return;
         }
         if (ConfirmDialog.Ask(this, Loc.T("history.clear"), Loc.T("history.clear.warning")))
+        {
             _model.History.Clear();
+            _model.Log?.Clear(); // It can name paths the user worked on (QR-05, QR-08).
+            _model.CrashedLastTime = false;
+        }
     }
 }

@@ -3,7 +3,7 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.App.ViewModels;
 
-public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool isProtected) : Observable
+public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool isProtected, bool inCloud = false) : Observable
 {
     private bool _isSelected = candidate.Preselected && change is not null && !isProtected;
     private ActionStatus? _status = change is null ? ActionStatus.Stale : isProtected ? ActionStatus.Skipped : null;
@@ -16,7 +16,8 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool 
     public string Name => System.IO.Path.GetFileName(candidate.Path);
     public string Folder => System.IO.Path.GetDirectoryName(candidate.Path) ?? "";
     public string Size => Loc.Size(candidate.Bytes);
-    public string Reason => Loc.T(candidate.ReasonKey);
+    // Removing a synced file here also removes it from the cloud copy (STO-16).
+    public string Reason => Loc.T(candidate.ReasonKey) + (inCloud ? " " + Loc.T("review.cloud") : "");
 
     public bool CanSelect => change is not null && !isProtected && _status != ActionStatus.Succeeded;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
@@ -44,7 +45,25 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); } }
     public bool IsIdle => !IsRunning;
 
-    public string Summary => Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)));
+    public string Summary => Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)))
+        + Overflow();
+
+    // Asked once per preview: a registry read and a bin query per drive.
+    private readonly Dictionary<string, long?> _room = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Windows makes room in a full bin by deleting its oldest items for good (STO-15).</summary>
+    private string Overflow()
+    {
+        var byVolume = Selected.GroupBy(r => SpaceAccounting.RootOf(r.Path), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Bytes), StringComparer.OrdinalIgnoreCase);
+        var over = SpaceAccounting.Overflows(byVolume, root =>
+        {
+            if (!_room.TryGetValue(root, out var room)) _room[root] = room = ShellRecycler.BinRoom(root);
+            return room;
+        });
+        return string.Concat(over.Select(o =>
+            Environment.NewLine + Loc.F("review.bin.overflow", o.Root, Loc.Size(o.Room), Loc.Size(o.Selected))));
+    }
 
     private string _result = "";
     public string Result { get => _result; private set => Set(ref _result, value); }
@@ -54,13 +73,15 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     /// <summary>Records what each file looks like now. Execution refuses anything that differs later.</summary>
     public async Task LoadAsync(IReadOnlyList<Candidate> candidates)
     {
+        var clouds = AreaRoots.CloudFolders();
         var rows = await Task.Run(() => candidates.Select(c =>
         {
             var keeper = c.Keeper is null ? null : KeeperRef.TryCreate(c.Keeper);
             var change = c.Keeper is not null && keeper is null
                 ? null
                 : ProposedChange.TryCreate(c.Path, c.Kind, c.ReasonKey, keeper);
-            return new ReviewRow(c, change, guard.IsProtected(c.Path));
+            var inCloud = clouds.Any(root => c.Path.Replace(@"\\?\", "").StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase));
+            return new ReviewRow(c, change, guard.IsProtected(c.Path), inCloud);
         }).ToList());
 
         foreach (var row in rows)
@@ -84,6 +105,11 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
     public void Cancel() => _run?.Cancel();
 
+    /// <summary>Folders have their own kinds, so "permanent" maps a folder recycle to a folder delete.</summary>
+    internal static IReadOnlyList<ProposedChange> ForButton(IEnumerable<ProposedChange> changes, ChangeKind kind) =>
+        changes.Select(c => c.Kind != ChangeKind.RecycleFolder ? c with { Kind = kind }
+            : kind == ChangeKind.PermanentDelete ? c with { Kind = ChangeKind.DeleteFolder } : c).ToList();
+
     public async Task ApplyAsync(ChangeKind kind)
     {
         var rows = Selected.ToDictionary(r => r.Change!.Id);
@@ -93,9 +119,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         using var source = _run = new CancellationTokenSource();
         try
         {
-            // Folders have their own kinds, so "permanent" maps a folder recycle to a folder delete.
-            var changes = rows.Values.Select(r => r.Change!.Kind != ChangeKind.RecycleFolder ? r.Change with { Kind = kind }
-                : kind == ChangeKind.PermanentDelete ? r.Change with { Kind = ChangeKind.DeleteFolder } : r.Change).ToList();
+            var changes = ForButton(rows.Values.Select(r => r.Change!), kind);
             // Only the permanent-delete button, after its own confirmation, fills this set.
             HashSet<Guid> approved = kind == ChangeKind.PermanentDelete ? [.. rows.Keys] : [];
             var applied = 0;
@@ -104,13 +128,17 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
                 rows[a.Id].Report(a);
                 if (IsRunning) Result = Loc.F("optimization.progress", ++applied, rows.Count);
             });
+            var volumes = SpaceAccounting.Volumes(changes);
+            var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
             var run = await Sta.Run(() =>
                 new CleanupExecutor(guard, history, new ShellRecycler()).Execute(changes, approved, source.Token, progress));
+            var after = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
 
             foreach (var action in run.Actions) rows[action.Id].Report(action);
             var done = run.Actions.Where(a => a.Status == ActionStatus.Succeeded).ToList();
             Result = Loc.F("optimization.result", done.Count, run.Actions.Count - done.Count,
-                Loc.Size(done.Sum(a => rows[a.Id].Bytes)));
+                Loc.Size(done.Sum(a => rows[a.Id].Bytes)))
+                + SpaceText.Describe(SpaceAccounting.Account(run, before, after, id => rows[id].Bytes));
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {

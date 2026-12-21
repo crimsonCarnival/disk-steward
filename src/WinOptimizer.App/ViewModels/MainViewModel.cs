@@ -6,8 +6,8 @@ namespace WinOptimizer.App.ViewModels;
 
 public sealed class MainViewModel : Observable
 {
-    private const long LargeFileBytes = 100L * 1024 * 1024;
-    private const long MinDuplicateBytes = 1024 * 1024;
+    private const long Mb = 1024 * 1024;
+    private long _largeMb = 100, _duplicateMb = 1;
     private const int MaxRows = 500;
 
     private readonly bool _elevated;
@@ -25,13 +25,14 @@ public sealed class MainViewModel : Observable
         Action<string> saveLanguage, SnapshotStore? snapshots = null, MonitorViewModel? monitor = null, GameStore? games = null)
     {
         Guard = guard;
-        History = new HistoryViewModel(guard, history);
+        History = new HistoryViewModel(guard, history, elevated);
         Monitor = monitor ?? new MonitorViewModel(new MonitorStore(MonitorStore.DefaultFile));
         Games = new GamesViewModel(games ?? new GameStore(GameStore.DefaultDirectory), history, guard, Monitor, History.Reload);
         Tuning = new SystemViewModel(history, History.Reload);
         RecycleBin = new RecycleBinViewModel(history, History.Reload);
         Developer = new DeveloperViewModel(guard, elevated);
-        Unused = new UnusedViewModel(elevated);
+        WindowsSpace = new WindowsSpaceViewModel(history, elevated, History.Reload);
+        Unused = new UnusedViewModel(elevated) { LastScan = () => _scan };
         Tasks = new TasksViewModel(elevated, history, History.Reload);
         Store = history;
         Changes = new ChangesViewModel(snapshots ?? new SnapshotStore(SnapshotStore.DefaultDirectory));
@@ -65,6 +66,7 @@ public sealed class MainViewModel : Observable
     public RecycleBinViewModel RecycleBin { get; }
     public DeveloperViewModel Developer { get; }
     public StorageSenseViewModel StorageSense { get; } = new();
+    public WindowsSpaceViewModel WindowsSpace { get; }
     public FolderScanViewModel FolderScan { get; } = new();
     public AiViewModel Ai { get; } = new();
     public UnusedViewModel Unused { get; }
@@ -77,6 +79,34 @@ public sealed class MainViewModel : Observable
     public ObservableCollection<FileRow> LargeFiles { get; } = [];
     public ObservableCollection<FileRow> Duplicates { get; } = [];
     public ObservableCollection<RecommendationRow> Recommendations { get; } = [];
+    public ObservableCollection<FreeSourceRow> FreeSources { get; } = [];
+
+    /// <summary>Size limits the user picks for this session; the defaults are the ones the app always used.</summary>
+    public IReadOnlyList<Option> LargeSizes => SizeOptions(50, 100, 500, 1024);
+    public IReadOnlyList<Option> DuplicateSizes => SizeOptions(1, 10, 100);
+    public int LargeMb
+    {
+        get => (int)_largeMb;
+        set { if (_largeMb == value) return; _largeMb = value; Notify(nameof(LargeMb)); _ = ShowLargeAsync(); }
+    }
+    public int DuplicateMb { get => (int)_duplicateMb; set { _duplicateMb = value; Notify(nameof(DuplicateMb)); } }
+
+    private static IReadOnlyList<Option> SizeOptions(params int[] mb) => mb.Select(m => new Option(m, Loc.Size(m * Mb))).ToList();
+
+    private async Task ShowLargeAsync()
+    {
+        LargeFiles.Clear();
+        if (_scan is not { } scan) return;
+        var limit = _largeMb * Mb;
+        // One query per listed file only: asking for every file of a drive would cost a handle each.
+        var large = await Task.Run(() => scan.Files.Where(f => f.Length >= limit)
+            .OrderByDescending(f => f.Length).Take(MaxRows)
+            .Select(f => new FileRow(f.Path, f.Length, f.LastWriteUtc) { OnDiskBytes = NativeFile.OnDisk(f.Path) })
+            .ToList(), CancellationToken.None);
+        LargeFiles.Clear();
+        foreach (var row in large) LargeFiles.Add(row);
+        RefreshOverview();
+    }
     public ObservableCollection<SkippedRow> Skipped { get; } = [];
 
     private string _scanPath = "";
@@ -90,9 +120,10 @@ public sealed class MainViewModel : Observable
         ? Loc.F(s.Key, s.Args.Select(a => a is Bytes b ? Loc.Size(b.Value) : a).ToArray())
         : "";
 
-    public string PartialWarning => _scan is { IsPartial: true }
-        ? Loc.T(_scan.Canceled ? "storage.scan.canceled" : "storage.scan.partial")
-        : "";
+    public string PartialWarning => ScanNotes.Warning(_scan);
+
+    /// <summary>Links and cloud files: expected, so stated as facts, not a warning (STO-16).</summary>
+    public string ScanFacts => ScanNotes.Facts(_scan);
 
     public string VolumeNote { get; private set; } = "";
 
@@ -102,9 +133,28 @@ public sealed class MainViewModel : Observable
         _scan.Files.Count.ToString("N0", Loc.Instance.Culture),
         _scan.Duration.TotalSeconds.ToString("N1", Loc.Instance.Culture));
 
+    public bool IsElevated => _elevated;
+    public bool CanElevate => !_elevated;
+
+    /// <summary>Set when UAC signed in as another administrator: temp, history and the bin are then that account's.</summary>
+    public bool OtherAccount { get; init; }
+
+    public string ElevationNote => _elevated ? "" : Loc.T("elevation.limited");
+
+    public LocalLog? Log { get; init; }
+
+    private bool _crashedLastTime;
+    /// <summary>The previous run ended without closing normally and left an error in the log.</summary>
+    public bool CrashedLastTime
+    {
+        get => _crashedLastTime;
+        set { Set(ref _crashedLastTime, value); Notify(nameof(Banner)); }
+    }
+
     public string Banner => string.Join(Environment.NewLine, new[]
     {
-        _elevated ? "" : Loc.T("elevation.limited"),
+        CrashedLastTime ? Loc.T("crash.lastTime") : "",
+        OtherAccount ? Loc.F("elevation.otherAccount", Environment.UserName) : "",
         _interrupted == 0 ? "" : Loc.F("recovery.interrupted", _interrupted),
     }.Where(s => s.Length > 0));
 
@@ -254,11 +304,34 @@ public sealed class MainViewModel : Observable
         About = null;
         if (!scan.Canceled) Changes.Save(scan);
 
-        LargeFiles.Clear();
-        foreach (var file in scan.Files.Where(f => f.Length >= LargeFileBytes).OrderByDescending(f => f.Length).Take(MaxRows))
-            LargeFiles.Add(new FileRow(file.Path, file.Length, file.LastWriteUtc));
+        await ShowLargeAsync();
         ShowScanText();
     });
+
+    /// <summary>Gathers what other pages already measured; it measures nothing itself except the bin.</summary>
+    public void RefreshOverview()
+    {
+        long? Sum(IEnumerable<long> values) => values.ToList() is { Count: > 0 } list ? list.Sum() : null;
+        long? bin;
+        try { bin = new ShellRecycleBin().Query().Bytes; }
+        catch (Exception e) when (e is System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { bin = null; }
+        var windows = WindowsSpace.Rows.Where(r => r.Kind != WindowsSpaceKind.Hibernation)
+            .Select(r => r.Kind == WindowsSpaceKind.ComponentStore ? r.Report?.BackupsBytes : r.Item.Bytes)
+            .OfType<long>();
+        var sizes = new Dictionary<FreeSourceKind, long?>
+        {
+            [FreeSourceKind.Recommendations] = _scan is null ? null : Recommendations.Sum(r => r.Recommendation.EstimatedBytes),
+            [FreeSourceKind.LargeFiles] = _scan is null ? null : LargeFiles.Sum(f => f.Bytes),
+            [FreeSourceKind.Duplicates] = Duplicates.Count == 0 ? null
+                : Duplicates.GroupBy(r => r.Group).Sum(g => (g.Select(r => r.Copy).Distinct().Count() - 1) * g.First().Bytes),
+            [FreeSourceKind.Downloads] = Sum(_maps.Values.Select(m => m.Totals.GetValueOrDefault(DriveArea.Downloads))),
+            [FreeSourceKind.Developer] = Sum(Developer.Caches.Concat(Developer.Docker).Where(c => c.Bytes >= 0).Select(c => c.Bytes)),
+            [FreeSourceKind.RecycleBin] = bin,
+            [FreeSourceKind.Windows] = WindowsSpace.Rows.Count == 0 ? null : windows.Sum(),
+        };
+        FreeSources.Clear();
+        foreach (var source in FreeSpaceOverview.Build(sizes)) FreeSources.Add(new FreeSourceRow(source));
+    }
 
     private void ShowScanText()
     {
@@ -274,7 +347,7 @@ public sealed class MainViewModel : Observable
                     Loc.F("storage.recommendations.files", total.Files.ToString("N0", Loc.Instance.Culture)),
                     Loc.Size(total.Bytes), scan.Root.Bytes == 0 ? 0 : (double)total.Bytes / scan.Root.Bytes));
             // Unreadable locations first: links are expected, denied folders are what the user may care about.
-            foreach (var skip in scan.Skipped.OrderBy(s => s.Reason == SkipReason.ReparsePoint).Take(MaxRows))
+            foreach (var skip in scan.Skipped.OrderBy(s => !s.Unreadable).Take(MaxRows))
                 Skipped.Add(new SkippedRow(skip.Path, Loc.T($"skip.{skip.Reason}")));
 
             if (string.Equals(Path.GetPathRoot(scan.Root.Path), scan.Root.Path, StringComparison.OrdinalIgnoreCase))
@@ -286,16 +359,18 @@ public sealed class MainViewModel : Observable
         }
         Notify(nameof(VolumeNote));
         Notify(nameof(PartialWarning));
+        Notify(nameof(ScanFacts));
         Notify(nameof(HasScan));
         Notify(nameof(ScanSize));
         Notify(nameof(ScanDetail));
+        RefreshOverview();
     }
 
     public Task FindDuplicatesAsync() => RunAsync(async ct =>
     {
         if (_scan is not { } scan) return;
         SetStatus("storage.duplicates.searching");
-        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, MinDuplicateBytes, ct), CancellationToken.None);
+        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, _duplicateMb * Mb, ct), CancellationToken.None);
 
         Duplicates.Clear();
         var group = 0;
@@ -322,10 +397,16 @@ public sealed class MainViewModel : Observable
         LargeFiles.Where(f => f.IsSelected).Select(f => new Candidate(f.Path, f.Bytes, "reason.large")).ToList();
 
     /// <summary>Null when some group has no copy left to keep.</summary>
-    public IReadOnlyList<Candidate>? SelectedDuplicates()
+    public IReadOnlyList<Candidate>? SelectedDuplicates() => DuplicateCandidates(Duplicates);
+
+    /// <summary>
+    /// Each selected copy needs an unselected copy with a different file identity to keep, or nothing is
+    /// offered (null): removing every copy, or a hard link to the kept one, would lose the data.
+    /// </summary>
+    internal static IReadOnlyList<Candidate>? DuplicateCandidates(IEnumerable<FileRow> duplicates)
     {
         var candidates = new List<Candidate>();
-        foreach (var group in Duplicates.GroupBy(f => f.Group))
+        foreach (var group in duplicates.GroupBy(f => f.Group))
         {
             var selected = group.Where(f => f.IsSelected).ToList();
             if (selected.Count == 0) continue;
@@ -381,6 +462,7 @@ public sealed class MainViewModel : Observable
         Ai.AfterChanges();
         Unused.AfterChanges();
         _ = RecycleBin.ReloadAsync();
+        RefreshOverview();
     }
 
     private void RefreshText()
@@ -395,6 +477,8 @@ public sealed class MainViewModel : Observable
         Changes.Refresh();
         Explain(About?.Path);
         StorageSense.Refresh();
+        WindowsSpace.Refresh();
+        RefreshOverview();
         FolderScan.Refresh();
         Ai.Refresh();
         Unused.Refresh();
@@ -404,5 +488,6 @@ public sealed class MainViewModel : Observable
         Games.Refresh();
         Notify(nameof(Status));
         Notify(nameof(Banner));
+        Notify(nameof(ElevationNote));
     }
 }

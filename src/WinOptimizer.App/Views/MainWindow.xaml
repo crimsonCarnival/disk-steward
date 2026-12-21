@@ -39,9 +39,21 @@
         <TabItem Style="{StaticResource RailItem}" Tag="&#xE80F;" Header="{app:T nav.dashboard}"
                  AutomationProperties.Name="{app:T nav.dashboard}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="28,20" MaxWidth="820" HorizontalAlignment="Stretch">
+                <StackPanel Margin="24,14,24,10" MaxWidth="820" HorizontalAlignment="Left">
                     <TextBlock Text="{app:T nav.dashboard}" Style="{StaticResource PageTitle}"/>
                     <ContentControl Style="{StaticResource Notice}" Content="{Binding Banner, Mode=OneWay}"/>
+                    <WrapPanel Margin="0,-4,0,12" Visibility="{Binding CrashedLastTime, Converter={StaticResource Visible}, Mode=OneWay}">
+                        <Button Content="{app:T crash.openLog}" Click="OnOpenLog"/>
+                        <Button Content="{app:T crash.dismiss}" Click="OnDismissCrash" Margin="8,0,0,0"/>
+                    </WrapPanel>
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,12"
+                            Visibility="{Binding CanElevate, Converter={StaticResource Visible}, Mode=OneWay}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{app:T elevation.restart}" Click="OnRestartElevated"
+                                    VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <TextBlock Text="{Binding ElevationNote, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
 
                     <ItemsControl ItemsSource="{Binding Drives}" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
@@ -163,12 +175,36 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{app:T free.title}" Style="{StaticResource Strong}" FontSize="16"
+                                       AutomationProperties.HeadingLevel="Level2"/>
+                            <TextBlock Text="{app:T free.explain}" Style="{StaticResource Secondary}" Margin="0,4,0,8"/>
+                            <ItemsControl ItemsSource="{Binding FreeSources}" IsTabStop="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <Button DockPanel.Dock="Right" Content="{app:T free.open}" Click="OnFreeSource"
+                                                    MinWidth="90" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                    AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" VerticalAlignment="Center"
+                                                       Margin="12,0,0,0"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                                                <TextBlock Text="{Binding Recovery, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
 
         <!-- Storage -->
-        <TabItem Style="{StaticResource RailItem}" Tag="&#xEDA2;" Header="{app:T nav.storage}"
+        <TabItem x:Name="StorageTab" Style="{StaticResource RailItem}" Tag="&#xEDA2;" Header="{app:T nav.storage}"
                  AutomationProperties.Name="{app:T nav.storage}">
             <DockPanel Margin="24,14,24,10">
                 <StackPanel DockPanel.Dock="Top">
@@ -184,7 +220,13 @@
                     </DockPanel>
                     <CheckBox IsChecked="{Binding UseFastScan}" Content="{app:T storage.fast}" ToolTip="{app:T storage.fast.note}"
                               Visibility="{Binding CanFastScan, Converter={StaticResource Visible}}" Margin="0,-6,0,8"/>
+                    <WrapPanel Visibility="{Binding CanElevate, Converter={StaticResource Visible}}" Margin="0,-6,0,8">
+                        <TextBlock Text="{app:T storage.fast.admin}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                        <Button Content="{app:T elevation.restart}" Click="OnRestartElevated" Margin="8,0,0,0"/>
+                    </WrapPanel>
                     <ContentControl Style="{StaticResource Notice}" Content="{Binding PartialWarning, Mode=OneWay}"/>
+                    <TextBlock Text="{Binding ScanFacts, Mode=OneWay}" Style="{StaticResource Secondary}" TextWrapping="Wrap"
+                               Margin="0,0,0,8"/>
 
                     <!-- The space map: what the scanned location is made of. -->
                     <Border Style="{StaticResource Card}" Padding="16,12">
@@ -292,6 +334,12 @@
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Click="OnReviewLarge"
                                     Content="{app:T storage.review.selected}" IsEnabled="{Binding IsIdle}"/>
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0">
+                                <Label Content="{app:T storage.large.limit}" Target="{Binding ElementName=LargeLimit}" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="LargeLimit" ItemsSource="{Binding LargeSizes, Mode=OneWay}" SelectedValuePath="Value"
+                                          SelectedValue="{Binding LargeMb}" MinWidth="100" IsEnabled="{Binding IsIdle}"
+                                          AutomationProperties.Name="{app:T storage.large.limit}"/>
+                            </StackPanel>
                             <Button HorizontalAlignment="Left" Content="{app:T move.open}" Click="OnMoveLarge"
                                     IsEnabled="{Binding IsIdle}"/>
                             </DockPanel>
@@ -322,8 +370,14 @@
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                                 <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}"
                                         Click="OnReviewDuplicates" IsEnabled="{Binding IsIdle}"/>
-                                <Button HorizontalAlignment="Left" Content="{app:T storage.duplicates.find}"
-                                        Click="OnFindDuplicates" IsEnabled="{Binding IsIdle}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{app:T storage.duplicates.find}" Click="OnFindDuplicates" IsEnabled="{Binding IsIdle}"/>
+                                    <Label Content="{app:T storage.duplicates.limit}" Target="{Binding ElementName=DuplicateLimit}"
+                                           VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    <ComboBox x:Name="DuplicateLimit" ItemsSource="{Binding DuplicateSizes, Mode=OneWay}" SelectedValuePath="Value"
+                                              SelectedValue="{Binding DuplicateMb}" MinWidth="100" IsEnabled="{Binding IsIdle}"
+                                              AutomationProperties.Name="{app:T storage.duplicates.limit}"/>
+                                </StackPanel>
                             </DockPanel>
                             <Grid>
                                 <ListBox x:Name="DuplicateList" ItemsSource="{Binding Duplicates}" ItemTemplate="{StaticResource FileItem}"
@@ -503,9 +557,15 @@
             <views:TasksPage DataContext="{Binding Tasks}"/>
         </TabItem>
 
-        <TabItem Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
+        <TabItem x:Name="WindowsTab" Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
                  AutomationProperties.Name="{app:T nav.sense}">
-            <views:StorageSensePage DataContext="{Binding StorageSense}"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="24,14,24,10" MaxWidth="820" HorizontalAlignment="Left">
+                    <TextBlock Text="{app:T nav.sense}" Style="{StaticResource PageTitle}"/>
+                    <views:WindowsSpacePage DataContext="{Binding WindowsSpace}"/>
+                    <views:StorageSensePage DataContext="{Binding StorageSense}"/>
+                </StackPanel>
+            </ScrollViewer>
         </TabItem>
 
         <!-- Temporary game profiles and measurements -->
@@ -523,8 +583,15 @@
         <!-- History -->
         <TabItem Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
                  AutomationProperties.Name="{app:T nav.history}">
-            <DockPanel Margin="28,20">
+            <DockPanel Margin="24,14,24,10">
                 <TextBlock DockPanel.Dock="Top" Text="{app:T nav.history}" Style="{StaticResource PageTitle}"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Left" Text="{app:T history.filter}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox Text="{Binding History.Filter, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{app:T history.filter}"/>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding History.Result, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           AutomationProperties.LiveSetting="Polite"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                     <Button DockPanel.Dock="Right" Content="{app:T history.clear}" Click="OnClearHistory"/>
                     <WrapPanel>
@@ -535,9 +602,20 @@
                     </WrapPanel>
                 </DockPanel>
                 <Grid>
-                    <ListBox x:Name="HistoryList" ItemsSource="{Binding History.Rows}" ItemContainerStyle="{StaticResource PathRow}"
+                    <ListBox x:Name="HistoryList" ItemsSource="{Binding History.View}" ItemContainerStyle="{StaticResource PathRow}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                              AutomationProperties.Name="{app:T nav.history}">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Items[0].RunTitle, Mode=OneWay}" Style="{StaticResource Strong}"
+                                                   Margin="0,12,0,2"/>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,6">

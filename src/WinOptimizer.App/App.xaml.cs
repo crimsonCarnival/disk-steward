@@ -19,9 +19,32 @@ public partial class App : Application
     private static string LanguageFile => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "stewardex", "language.txt");
 
+    /// <summary>Unexpected errors go here (QR-08). History protects files; this explains what went wrong.</summary>
+    internal static LocalLog Log { get; } = new(LocalLog.DefaultDirectory);
+
+    private bool _tracksRun;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log.Error("interface", args.Exception);
+            // The change code catches its own failures and journals intent first, so the window can stay open.
+            args.Handled = true;
+            MessageBox.Show(Loc.F("crash.message", Log.CurrentFile), Loc.T("app.title"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception error) Log.Error("process", error);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error("background", args.Exception);
+            args.SetObserved();
+        };
+
         Loc.Instance.Use(File.Exists(LanguageFile)
             ? File.ReadAllText(LanguageFile).Trim()
             : CultureInfo.InstalledUICulture.TwoLetterISOLanguageName);
@@ -33,12 +56,12 @@ public partial class App : Application
             return;
         }
 
-        var elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
-        if (!elevated && !e.Args.Contains("--no-elevate") && TryRelaunchElevated(e.Args))
-        {
-            Shutdown();
-            return;
-        }
+        // The app runs with the user's own rights. Features that need more offer a restart as administrator (QR-03).
+        // "--no-elevate" is still accepted from older shortcuts and changes nothing.
+        var identity = WindowsIdentity.GetCurrent();
+        var elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        var startedBy = Array.IndexOf(e.Args, "--for-user") is var at and >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null;
+        var otherAccount = elevated && startedBy is not null && startedBy != identity.User!.Value;
 
         if (e.Args is ["--compare-scans", var drive])
         {
@@ -59,11 +82,13 @@ public partial class App : Application
             return;
         }
 
+        _tracksRun = true;
+        var crashed = Log.Started();
         var history = new HistoryStore(HistoryStore.DefaultDirectory);
         var interrupted = history.ReconcileInterrupted();
         var viewModel = new MainViewModel(PathGuard.ForCurrentUser(), history, elevated,
-            interrupted.Count, SaveLanguage);
-        var window = new MainWindow(viewModel);
+            interrupted.Count, SaveLanguage) { OtherAccount = otherAccount, Log = Log, CrashedLastTime = crashed && Log.HasEntries };
+        var window = new MainWindow(viewModel) { RestartAsAdministrator = RestartElevated };
         _widgetMutex = new Mutex(initiallyOwned: true, WidgetMutex, out var ownsWidget);
         window.OwnsWidget = ownsWidget;
         viewModel.Monitor.Ticked += window.SyncWidget;
@@ -74,6 +99,12 @@ public partial class App : Application
         viewModel.Monitor.ShowProcesses = true;
         viewModel.Monitor.Start();
         if (preview) _ = window.OpenFromWidgetAsync(preview: true);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (_tracksRun) Log.Stopped();
+        base.OnExit(e);
     }
 
     private void Listen(EventWaitHandle signal, Func<Task> action) => ThreadPool.RegisterWaitForSingleObject(
@@ -106,18 +137,34 @@ public partial class App : Application
         monitor.Start();
     }
 
-    /// <summary>False when the user declines the UAC prompt; the app then continues with limited access.</summary>
-    private static bool TryRelaunchElevated(string[] args)
+    /// <summary>
+    /// Starts an elevated copy and closes this one. The single-instance lock is released first, or the new
+    /// copy would hand over to this one and exit. False when the user declines the UAC prompt; this copy then
+    /// keeps running with the user's rights.
+    /// </summary>
+    private bool RestartElevated()
     {
+        _singleInstance?.Dispose();
+        _widgetMutex?.Dispose();
+        // This copy ends normally; its marker must be gone before the new copy looks for it.
+        Log.Stopped();
+        _tracksRun = false;
         try
         {
             var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" };
-            foreach (var arg in args) start.ArgumentList.Add(arg);
+            // The elevated copy compares this with its own account: UAC may sign in as another administrator.
+            start.ArgumentList.Add("--for-user");
+            start.ArgumentList.Add(WindowsIdentity.GetCurrent().User!.Value);
             Process.Start(start);
+            Shutdown();
             return true;
         }
         catch (Win32Exception e) when (e.NativeErrorCode == ElevationDeclined)
         {
+            _singleInstance = new Mutex(initiallyOwned: true, AppMutex, out _);
+            _widgetMutex = new Mutex(initiallyOwned: true, WidgetMutex, out _);
+            Log.Started();
+            _tracksRun = true;
             return false;
         }
     }

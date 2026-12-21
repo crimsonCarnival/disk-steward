@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Security.Principal;
+using System.Windows.Data;
 using WinOptimizer.Core;
 
 namespace WinOptimizer.App.ViewModels;
@@ -7,32 +9,83 @@ namespace WinOptimizer.App.ViewModels;
 public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
 {
     public string Date => Run.StartedUtc.ToLocalTime().ToString("g", Loc.Instance.Culture);
+    /// <summary>The heading the list groups by: one per run (REC-03).</summary>
+    public string RunTitle => Loc.F("history.run", Date, Run.Actions.Count);
+    public Guid RunKey => Run.Id;
     public string Kind => Loc.T($"kind.{Action.Kind}");
     private bool IsSetting => Action.Kind == ChangeKind.Setting;
+    private bool IsMaintenance => Action.Kind == ChangeKind.Maintenance;
     public string Path => Action.Path;
-    public string Name => IsSetting ? SettingText.Name(Action.Path) : System.IO.Path.GetFileName(Action.Path);
+    public string Name => IsSetting ? SettingText.Name(Action.Path)
+        : IsMaintenance ? Loc.T($"windows.{Action.Path}") : System.IO.Path.GetFileName(Action.Path);
     public string Folder => IsSetting
         ? SettingText.Value(Action.Path, Action.OldValue) + " → " + SettingText.Value(Action.Path, Action.NewValue)
+        : IsMaintenance ? ""
         : System.IO.Path.GetDirectoryName(Action.Path)
         + (Action.Destination is { } to ? " → " + System.IO.Path.GetDirectoryName(to) : "");
     public string Outcome => $"{Loc.T($"status.{Action.Status}")} {Loc.T($"detail.{Action.Detail}")}".Trim();
+
+    // Checked when the list is built: Windows may have emptied or purged the bin since.
+    private readonly bool _inBin = UndoService.StillInBin(Action);
+
     // Only an applied change has anything to recover.
     public string Recovery => CanUndo
         ? Loc.T(IsSetting ? "recovery.setting" : Action.Kind == ChangeKind.Move ? "recovery.moveBack" : "recovery.recyclable")
+        : UndoService.CanUndo(Action) && !_inBin ? Loc.T("detail.BinPurged")
         : Action.Detail == ActionDetail.SourceNotRemoved ? Loc.F("history.bothCopies", Action.Destination!)
         : Action.Status is ActionStatus.Succeeded or ActionStatus.RecoveryNeeded ? Loc.T("recovery.none") : "";
-    public bool CanUndo => UndoService.CanUndo(Action);
+    public bool CanUndo => UndoService.CanUndo(Action) && _inBin;
+
+    public bool Matches(string filter) => filter.Length == 0
+        || Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || Outcome.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || Kind.Contains(filter, StringComparison.OrdinalIgnoreCase);
 }
 
-public sealed class HistoryViewModel(PathGuard guard, HistoryStore history) : Observable
+public sealed class HistoryViewModel : Observable
 {
+    private readonly PathGuard _guard;
+    private readonly HistoryStore _history;
+    private readonly bool _elevated;
+
+    public HistoryViewModel(PathGuard guard, HistoryStore history, bool elevated = false)
+    {
+        _guard = guard;
+        _history = history;
+        _elevated = elevated;
+        View = CollectionViewSource.GetDefaultView(Rows);
+        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(HistoryRow.RunKey)));
+        View.Filter = row => ((HistoryRow)row).Matches(_filter.Trim());
+    }
+
     public ObservableCollection<HistoryRow> Rows { get; } = [];
-    public string Empty => Rows.Count == 0 ? Loc.T("history.empty") : "";
+
+    /// <summary>The rows as shown: grouped by run, filtered by <see cref="Filter"/>.</summary>
+    public ICollectionView View { get; }
+
+    public string Empty => Rows.Count == 0 ? Loc.T("history.empty") : View.IsEmpty ? Loc.T("history.noMatch") : "";
+
+    private string _filter = "";
+    public string Filter
+    {
+        get => _filter;
+        set
+        {
+            Set(ref _filter, value);
+            View.Refresh();
+            Notify(nameof(Empty));
+        }
+    }
+
+    private string _result = "";
+    /// <summary>What the last undo did, so a failed restore is never silent.</summary>
+    public string Result { get => _result; private set => Set(ref _result, value); }
 
     public void Reload()
     {
         Rows.Clear();
-        foreach (var run in history.Load())
+        foreach (var run in _history.Load())
             foreach (var action in run.Actions)
                 Rows.Add(new HistoryRow(run, action));
         Notify(nameof(Empty));
@@ -40,19 +93,33 @@ public sealed class HistoryViewModel(PathGuard guard, HistoryStore history) : Ob
 
     public async Task UndoAsync(HistoryRow row, bool wholeRun)
     {
-        var settings = new AppSettings(SystemSettings.ForThisPc(), StartupFactory.ForThisPc(elevated: true));
-        var undo = new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value, settings: settings);
-        await Task.Run(() =>
+        var settings = new AppSettings(SystemSettings.ForThisPc(), StartupFactory.ForThisPc(_elevated));
+        var undo = new UndoService(_guard, _history, WindowsIdentity.GetCurrent().User!.Value, settings: settings);
+        var summary = await Task.Run(() =>
         {
-            if (wholeRun) undo.UndoRun(row.Run);
-            else undo.Undo(row.Run, row.Action);
+            if (wholeRun) return undo.UndoRun(row.Run);
+            undo.Undo(row.Run, row.Action);
+            return row.Action.Status == ActionStatus.Undone
+                ? new UndoSummary(1, [])
+                : new UndoSummary(0, [row.Action]);
         });
+        Result = Loc.F("history.undo.result", summary.Restored, summary.NotRestored.Count)
+            + string.Concat(summary.NotRestored.Take(5).Select(a =>
+                Environment.NewLine + Loc.F("history.undo.notRestored", System.IO.Path.GetFileName(a.Path),
+                    Loc.T($"detail.{a.Detail}"))));
         Reload();
     }
 
     public void Clear()
     {
-        history.Clear();
+        _history.Clear();
+        Result = "";
         Reload();
+    }
+
+    public void Refresh()
+    {
+        Reload();
+        Result = "";
     }
 }

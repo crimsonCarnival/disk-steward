@@ -45,7 +45,7 @@ public partial class SystemPage : UserControl
         button.IsEnabled = false;
         try
         {
-            if (!await RestorePrompt.AllowAsync()) return;
+            if (!await RestorePrompt.AllowAsync(Window.GetWindow(this))) return;
             using var window = Open(Path.Combine(Environment.SystemDirectory, "OptionalFeatures.exe"));
             if (window is null) return;
             await window.WaitForExitAsync();

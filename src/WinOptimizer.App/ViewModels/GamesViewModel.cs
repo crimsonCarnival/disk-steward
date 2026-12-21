@@ -20,7 +20,7 @@ public sealed record CaptureRow(Capture Capture)
     public string Name => $"{Capture.TakenUtc.ToLocalTime().ToString("g", Loc.Instance.Culture)}  {Capture.Game}  {Capture.Scenario}";
 }
 
-public sealed record Measure(string Name, string Before, string After);
+public sealed record Measure(string Name, string Before, string After, string Verdict = "");
 
 /// <summary>Game profiles that are undone afterwards, readiness, and before/after frame figures.</summary>
 public sealed class GamesViewModel : Observable
@@ -32,6 +32,7 @@ public sealed class GamesViewModel : Observable
     private (string Key, object[] Args)? _message;
     private bool _seenRunning;
     private string _gameMode = "", _plan = "", _executable = "";
+    private int? _plans;
 
     public GamesViewModel(GameStore store, HistoryStore history, PathGuard guard, MonitorViewModel monitor, Action changed)
     {
@@ -54,6 +55,11 @@ public sealed class GamesViewModel : Observable
     public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string GameMode => _gameMode;
     public string PowerPlan => _plan;
+    /// <summary>A profile cannot change the power plan when Windows offers only one (GAME-02).</summary>
+    public string PlanNote => _plans is <= 1 ? Loc.T("games.plan.single") : "";
+
+    /// <summary>Raised when a session ends and its settings were put back, so a hidden window can close.</summary>
+    public event Action? SessionEnded;
     public string ComparisonNote { get; private set; } = "";
 
     public bool InSession => _sessions.Active is not null;
@@ -72,6 +78,7 @@ public sealed class GamesViewModel : Observable
         Plans.Clear();
         Plans.Add(new SettingChoice("", Loc.T("games.plan.keep")));
         foreach (var plan in plans.Choices ?? []) Plans.Add(plan);
+        _plans = plans.Choices?.Count ?? 0;
         _plan = SettingText.Value("power.plan", plans.Value);
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\GameBar");
         // Windows treats a missing value as on.
@@ -114,6 +121,7 @@ public sealed class GamesViewModel : Observable
         if (kept.Count == 0) Say("games.session.restored");
         else Say("games.session.kept", string.Join(", ", kept.Select(SettingText.Name)));
         _changed();
+        SessionEnded?.Invoke();
     }
 
     /// <summary>At start and at exit: a session whose game is gone is put back.</summary>
@@ -151,26 +159,37 @@ public sealed class GamesViewModel : Observable
         }
     }
 
-    public void Compare(CaptureRow? before, CaptureRow? after)
+    /// <summary>Sets of runs before and after a change: median and range per measure, and whether it is more than noise.</summary>
+    public void Compare(IReadOnlyList<CaptureRow> before, IReadOnlyList<CaptureRow> after)
     {
         Measures.Clear();
         ComparisonNote = "";
-        if (before is not null && after is not null)
+        if (before.Count > 0 && after.Count > 0)
         {
-            var (a, b) = (before.Capture.Stats, after.Capture.Stats);
-            Add("games.fps", a.AverageFps, b.AverageFps);
-            Add("games.low", a.LowOnePercentFps, b.LowOnePercentFps);
-            Add("games.median", a.MedianMs, b.MedianMs);
-            Add("games.p99", a.P99Ms, b.P99Ms);
-            Add("games.duration", a.Seconds, b.Seconds);
-            var problems = Capture.Problems(before.Capture, after.Capture);
-            ComparisonNote = problems.Count == 0 ? Loc.T("games.compare.ok")
-                : Loc.F("games.compare.not", string.Join(", ", problems.Select(p => Loc.T($"games.problem.{p}"))));
+            var (a, b) = (before.Select(r => r.Capture.Stats).ToList(), after.Select(r => r.Capture.Stats).ToList());
+            Add("games.fps", s => s.AverageFps, true);
+            Add("games.low", s => s.LowOnePercentFps, true);
+            Add("games.median", s => s.MedianMs, false);
+            Add("games.p99", s => s.P99Ms, false);
+            Add("games.duration", s => s.Seconds, null);
+            var problems = CaptureSets.Problems(before.Select(r => r.Capture).ToList(), after.Select(r => r.Capture).ToList());
+            ComparisonNote = problems.Count > 0
+                ? Loc.F("games.compare.not", string.Join(", ", problems.Select(p => Loc.T($"games.problem.{p}"))))
+                : Loc.T(before.Count < CaptureSets.MinimumRuns || after.Count < CaptureSets.MinimumRuns
+                    ? "games.compare.fewRuns" : "games.compare.ok");
+
+            void Add(string key, Func<FrameStats, double> value, bool? higherIsBetter)
+            {
+                var (x, y) = (CaptureSets.Summarize(a.Select(value).ToList()), CaptureSets.Summarize(b.Select(value).ToList()));
+                Measures.Add(new Measure(Loc.T(key), Text(x), Text(y),
+                    higherIsBetter is { } better ? Loc.T($"games.verdict.{CaptureSets.Judge(x, y, better)}") : ""));
+            }
         }
         Notify(nameof(ComparisonNote));
 
-        void Add(string key, double x, double y) => Measures.Add(new Measure(Loc.T(key),
-            x.ToString("N1", Loc.Instance.Culture), y.ToString("N1", Loc.Instance.Culture)));
+        static string Text(SetSummary s) => s.Runs == 1 ? N(s.Median)
+            : Loc.F("games.range", N(s.Median), N(s.Min), N(s.Max), s.Runs);
+        static string N(double v) => v.ToString("N1", Loc.Instance.Culture);
     }
 
     public void Refresh()

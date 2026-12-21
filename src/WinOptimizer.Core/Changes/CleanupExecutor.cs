@@ -91,6 +91,24 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         }
     }
 
+    /// <summary>Asking for delete access is refused with a sharing violation while another program holds the file.</summary>
+    internal static bool IsInUse(string path)
+    {
+        try
+        {
+            using var _ = NativeFile.OpenForDelete(path);
+            return false;
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode is 32 or 33) // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+        {
+            return true;
+        }
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private bool IsRemovableFolder(string path) =>
         guard.IsKnownFolder(path)
             ? !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)
@@ -126,7 +144,10 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         }
 
         var result = recycler.Recycle(change.Path);
-        if (!result.Recycled) return (ActionStatus.Failed, ActionDetail.RecycleUnavailable);
+        // The shell gives the same failure for a file another program holds open as for a refused bin.
+        if (!result.Recycled)
+            return (ActionStatus.Failed, change.Kind == ChangeKind.Recycle && IsInUse(change.Path)
+                ? ActionDetail.InUse : ActionDetail.RecycleUnavailable);
         action.RecycledPath = result.RecycledPath;
         return (ActionStatus.Succeeded, ActionDetail.None);
     }

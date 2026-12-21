@@ -11,7 +11,7 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <DockPanel Margin="28,20">
+    <DockPanel Margin="24,14,24,10">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.games}" Style="{StaticResource PageTitle}"/>
         <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
             <StackPanel>
@@ -41,7 +41,7 @@
                                          AutomationProperties.Name="{app:T games.executable}"/>
                             </DockPanel>
                             <WrapPanel Margin="0,8,0,0">
-                                <Label Content="{app:T setting.power.plan}" VerticalAlignment="Center"/>
+                                <Label Content="{app:T setting.power.plan}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <ComboBox ItemsSource="{Binding Plans}" SelectedValue="{Binding NewPlan}" SelectedValuePath="Value"
                                           DisplayMemberPath="Name" MinWidth="170" Margin="0,0,16,0"
                                           AutomationProperties.Name="{app:T setting.power.plan}"/>
@@ -49,8 +49,10 @@
                                 <CheckBox Content="{app:T games.transparencyOff}" IsChecked="{Binding TransparencyOff}" Margin="0,0,16,0"/>
                                 <Button Content="{app:T games.add}" Click="OnAdd" IsEnabled="{Binding CanAdd, Mode=OneWay}"/>
                             </WrapPanel>
+                            <TextBlock Text="{Binding PlanNote, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
                         </StackPanel>
                     </Border>
+                    <Grid>
                     <ListBox ItemsSource="{Binding Profiles}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" ItemContainerStyle="{StaticResource PathRow}"
                              AutomationProperties.Name="{app:T games.profiles}">
@@ -68,6 +70,19 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <TextBlock Text="{app:T games.profiles.empty}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Profiles.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    </Grid>
                 </DockPanel>
             </TabItem>
             <TabItem Header="{app:T games.ready}">
@@ -112,26 +127,39 @@
                             <TextBox x:Name="Scenario" MinWidth="160" Margin="0,0,12,4" AutomationProperties.Name="{app:T games.scenario}"/>
                             <Button Content="{app:T games.import}" Click="OnImport" Margin="0,0,0,4"/>
                         </WrapPanel>
-                        <WrapPanel Margin="0,8,0,0">
-                            <Label Content="{app:T games.before}" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="Before" ItemsSource="{Binding Captures}" DisplayMemberPath="Name" MinWidth="240"
-                                      SelectionChanged="OnCompare" Margin="0,0,12,4" AutomationProperties.Name="{app:T games.before}"/>
-                            <Label Content="{app:T games.after}" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="After" ItemsSource="{Binding Captures}" DisplayMemberPath="Name" MinWidth="240"
-                                      SelectionChanged="OnCompare" Margin="0,0,0,4" AutomationProperties.Name="{app:T games.after}"/>
-                        </WrapPanel>
+                        <TextBlock Text="{app:T games.sets}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
+                                   Margin="0,8,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Label Content="{app:T games.before}" Target="{Binding ElementName=Before}"/>
+                                <ListBox x:Name="Before" ItemsSource="{Binding Captures}" DisplayMemberPath="Name" SelectionMode="Multiple"
+                                         Height="140" SelectionChanged="OnCompare" AutomationProperties.Name="{app:T games.before}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Label Content="{app:T games.after}" Target="{Binding ElementName=After}"/>
+                                <ListBox x:Name="After" ItemsSource="{Binding Captures}" DisplayMemberPath="Name" SelectionMode="Multiple"
+                                         Height="140" SelectionChanged="OnCompare" AutomationProperties.Name="{app:T games.after}"/>
+                            </StackPanel>
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding Measures}" IsTabStop="False" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2*"/>
-                                            <ColumnDefinition/>
-                                            <ColumnDefinition/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="2*"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Before, Mode=OneWay}"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding After, Mode=OneWay}"/>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Before, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding After, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding Verdict, Mode=OneWay}" TextWrapping="Wrap"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

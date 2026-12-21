@@ -1,7 +1,7 @@
 namespace WinOptimizer.Core;
 
 /// <summary>The kinds of change history records. Setting changes go through ISettingStore, the rest are files.</summary>
-public enum ChangeKind { Recycle, PermanentDelete, Move, RecycleFolder, DeleteFolder, Setting }
+public enum ChangeKind { Recycle, PermanentDelete, Move, RecycleFolder, DeleteFolder, Setting, Maintenance }
 
 public enum ActionStatus
 {
@@ -12,6 +12,8 @@ public enum ActionDetail
 {
     None, Protected, Missing, Changed, LinkedPath, RecycleUnavailable, KeeperInvalid, NotApproved, AccessFailed,
     SameVolume, DestinationExists, NoSpace, CopyFailed, VerifyFailed, SourceNotRemoved, Purged, NotRecognized, PartlyRemoved,
+    // History stores these as numbers: new reasons go at the end only (REC-03).
+    InUse, BinPurged, PathOccupied, ChangedSince, NotOwnEntry, NeedsAdministrator, ToolFailed,
 }
 
 /// <summary>The copy of a duplicate that must survive the change.</summary>

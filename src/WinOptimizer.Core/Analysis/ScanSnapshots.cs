@@ -31,6 +31,7 @@ public sealed class SnapshotStore(string directory, long minimumBytes = 10L * 10
         var snapshot = new ScanSnapshot(Guid.NewGuid(), DateTime.UtcNow, scan.Root.Path, scan.IsPartial, folders);
         Directory.CreateDirectory(directory);
         File.WriteAllText(FileOf(snapshot.Id), JsonSerializer.Serialize(snapshot));
+        Prune(snapshot.Root);
         return snapshot;
     }
 
@@ -51,6 +52,24 @@ public sealed class SnapshotStore(string directory, long minimumBytes = 10L * 10
     }
 
     public void Delete(Guid id) => File.Delete(FileOf(id));
+
+    /// <summary>Scans kept per location. Assumption: about a month of daily scans is enough to compare against.</summary>
+    public const int KeepPerRoot = 30;
+
+    /// <summary>
+    /// Keeps the newest scans of a location and its oldest one, so "since the first scan" stays possible
+    /// while the folder does not grow without end (audit G13).
+    /// </summary>
+    public void Prune(string root, int keep = KeepPerRoot)
+    {
+        var same = Load().Where(s => s.Root.Equals(root, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (same.Count <= keep + 1) return;
+        foreach (var old in same.Skip(keep).SkipLast(1))
+        {
+            try { Delete(old.Id); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
 
     /// <summary>Largest change first. Folders under the saving limit count as absent.</summary>
     public static IReadOnlyList<FolderChange> Compare(ScanSnapshot before, ScanSnapshot after)

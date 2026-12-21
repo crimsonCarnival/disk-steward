@@ -2,8 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace WinOptimizer.Core;
 
+/// <summary>AtSignIn: a trigger starts it when someone signs in or the PC starts (SYS-01).</summary>
 public sealed record ScheduledTaskInfo(string Path, string Name, bool Enabled, DateTime? LastRun, DateTime? NextRun,
-    string Actions, string Author);
+    string Actions, string Author, bool AtSignIn = false);
 
 /// <summary>Through the documented Task Scheduler COM API. Tasks under \Microsoft\ are Windows' own and left alone.</summary>
 public static class ScheduledTasks
@@ -63,6 +64,7 @@ public static class ScheduledTasks
     {
         var actions = new List<string>();
         var author = "";
+        var atSignIn = false;
         try
         {
             var definition = task.Definition;
@@ -70,12 +72,14 @@ public static class ScheduledTasks
             foreach (var action in definition.Actions)
                 if ((int)action.Type == 0 /* run a program */)
                     actions.Add($"{(string?)action.Path} {(string?)action.Arguments}".Trim());
+            foreach (var trigger in definition.Triggers)
+                if ((int)trigger.Type is 8 or 9 /* TASK_TRIGGER_BOOT, TASK_TRIGGER_LOGON */) atSignIn = true;
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException) { }
 
         // A task that never ran reports a date in 1899.
         static DateTime? Date(DateTime value) => value.Year < 2000 ? null : value;
         return new ScheduledTaskInfo(path, (string)task.Name, (bool)task.Enabled,
-            Date((DateTime)task.LastRunTime), Date((DateTime)task.NextRunTime), string.Join("; ", actions), author);
+            Date((DateTime)task.LastRunTime), Date((DateTime)task.NextRunTime), string.Join("; ", actions), author, atSignIn);
     }
 }

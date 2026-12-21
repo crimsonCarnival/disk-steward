@@ -3,8 +3,9 @@ using Microsoft.Win32;
 
 namespace WinOptimizer.Core;
 
+/// <summary>Bytes is what the app reported to Windows. Store apps are removed in Windows Settings only.</summary>
 public sealed record InstalledApp(string Name, string Publisher, string Version, long? Bytes, DateTime? Installed,
-    string InstallFolder, string UninstallCommand, bool PerUser);
+    string InstallFolder, string UninstallCommand, bool PerUser, bool Store = false);
 
 /// <summary>Desktop apps as Windows' own uninstall list records them. Store apps are not included.</summary>
 public static class InstalledApps
@@ -147,4 +148,63 @@ public static class UsageTraces
                 : c is >= 'A' and <= 'Z' ? (char)('A' + (c - 'A' + 13) % 26) : c;
         }
     });
+}
+
+/// <summary>
+/// Store apps of this user, from Windows' own Appx module, which is loaded from the Windows folder only.
+/// Frameworks and apps Windows marks as not removable are left out (SYS-03).
+/// </summary>
+public static class StoreApps
+{
+    public static IReadOnlyList<InstalledApp> Read(IToolRunner runner, string system32)
+    {
+        const string script = "$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+            + @"Import-Module ""$PSHOME\Modules\Appx\Appx.psd1"";"
+            + "Appx\\Get-AppxPackage -PackageTypeFilter Main | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' }"
+            + " | ForEach-Object { $_.Name + [char]9 + $_.Publisher + [char]9 + $_.Version + [char]9 + $_.InstallLocation }";
+        try
+        {
+            var result = runner.Run(Path.Combine(system32, @"WindowsPowerShell\v1.0\powershell.exe"),
+                ["-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script))],
+                CancellationToken.None);
+            return result.ExitCode == 0 ? Parse(result.Output) : [];
+        }
+        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    public static IReadOnlyList<InstalledApp> Parse(string output) => output
+        .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        .Select(line => line.TrimEnd('\r').Split('\t'))
+        .Where(f => f.Length == 4 && f[0].Length > 0)
+        .Select(f => new InstalledApp(f[0], Publisher(f[1]), f[2], null, null, f[3], "", PerUser: true, Store: true))
+        .ToList();
+
+    // "CN=Microsoft Corporation, O=..., C=US" names the publisher in its first part.
+    private static string Publisher(string distinguished) =>
+        distinguished.Split(',')[0] is var first && first.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ? first[3..] : distinguished;
+}
+
+/// <summary>What a scan measured for a folder, which can differ from what an app reports about itself.</summary>
+public static class MeasuredSize
+{
+    /// <summary>Null when the scan did not cover the folder.</summary>
+    public static long? Of(ScanResult? scan, string folder)
+    {
+        if (scan is null || folder.Length == 0) return null;
+        folder = Path.TrimEndingDirectorySeparator(folder);
+        var node = scan.Root;
+        var root = Path.TrimEndingDirectorySeparator(node.Path);
+        if (string.Equals(root, folder, StringComparison.OrdinalIgnoreCase)) return node.Bytes;
+        var prefix = root.EndsWith('\\') ? root : root + '\\'; // A drive root keeps its separator.
+        if (!folder.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        foreach (var part in folder[prefix.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
+        {
+            node = node.Children.FirstOrDefault(c => c.Name.Equals(part, StringComparison.OrdinalIgnoreCase))!;
+            if (node is null) return null;
+        }
+        return node.Bytes;
+    }
 }

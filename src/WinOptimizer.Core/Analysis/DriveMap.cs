@@ -1,11 +1,24 @@
 namespace WinOptimizer.Core;
 
 /// <summary>What a file on the drive belongs to. The order is the order the drive map draws them.</summary>
-public enum DriveArea { Developer, Apps, AiFiles, Downloads, RecycleBin, Other }
+public enum DriveArea { Developer, Apps, AiFiles, Downloads, RecycleBin, Cloud, Other }
 
 public sealed record AreaRoots(IReadOnlyList<string> Developer, IReadOnlyList<string> Apps,
     IReadOnlyList<string> Ai, IReadOnlyList<string> Downloads)
 {
+    /// <summary>Folders a cloud service keeps in sync (OneDrive). Their local files count here (STO-16).</summary>
+    public IReadOnlyList<string> Cloud { get; init; } = [];
+
+    /// <summary>OneDrive sets these for each signed-in account (personal and work or school).</summary>
+    public static IReadOnlyList<string> CloudFolders() =>
+        new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }
+            .Select(Environment.GetEnvironmentVariable)
+            .OfType<string>()
+            .Where(p => p.Length > 0 && Path.IsPathFullyQualified(p))
+            .Select(p => Path.TrimEndingDirectorySeparator(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     public static AreaRoots ForCurrentUser()
     {
         static string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
@@ -30,7 +43,7 @@ public sealed record AreaRoots(IReadOnlyList<string> Developer, IReadOnlyList<st
                 Local("Programs"),
             ],
             Ai: AiFiles.Tools.Select(t => Home(t.Folder)).ToList(),
-            Downloads: [Home("Downloads")]);
+            Downloads: [Home("Downloads")]) { Cloud = CloudFolders() };
     }
 }
 
@@ -72,6 +85,7 @@ public sealed class AreaClassifier
             : Under(directory, _roots.Apps) ? DriveArea.Apps
             : Under(directory, _roots.Developer) || IsBuilt(directory) ? DriveArea.Developer
             : Under(directory, _roots.Downloads) ? DriveArea.Downloads
+            : Under(directory, _roots.Cloud) ? DriveArea.Cloud
             : DriveArea.Other;
         _known[directory] = area;
         return area;

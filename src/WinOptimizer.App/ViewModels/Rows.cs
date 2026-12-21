@@ -59,7 +59,12 @@ public sealed class FileRow(string path, long bytes, DateTime? modifiedUtc) : Ob
     public int Group { get; init; }
     public DuplicateCopy? Copy { get; init; }
     public string GroupLabel => Group == 0 ? "" : Loc.F("storage.duplicates.group", Group);
-    public string Note => Copy is { Paths.Count: > 1 } ? Loc.T("storage.duplicates.hardlink") : "";
+    /// <summary>What the file takes on disk, when compression or sparseness makes that differ from its size (STO-16).</summary>
+    public long? OnDiskBytes { get; init; }
+
+    public string Note => Copy is { Paths.Count: > 1 } ? Loc.T("storage.duplicates.hardlink")
+        : OnDiskBytes is { } disk && Math.Abs(disk - Bytes) > Bytes / 100 ? Loc.F("storage.onDisk", Loc.Size(disk))
+        : "";
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
     public void Refresh() => Notify(string.Empty);
@@ -86,3 +91,11 @@ public sealed class RecommendationRow(Recommendation recommendation) : Observabl
 /// <summary>What the user wants reviewed. The keeper is set for duplicates only.</summary>
 public sealed record Candidate(string Path, long Bytes, string ReasonKey, bool Preselected = true, string? Keeper = null,
     ChangeKind Kind = ChangeKind.Recycle);
+
+/// <summary>One line of the overview of where space can be freed (STO-18).</summary>
+public sealed record FreeSourceRow(FreeSource Source)
+{
+    public string Name => Loc.T($"free.{Source.Kind}");
+    public string Size => Source.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("free.unmeasured");
+    public string Recovery => Loc.T($"free.recovery.{Source.Recovery}");
+}

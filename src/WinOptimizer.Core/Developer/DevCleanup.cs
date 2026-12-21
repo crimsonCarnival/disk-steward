@@ -68,8 +68,8 @@ public interface IToolRunner
     ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct);
 }
 
-/// <summary>Runs one developer tool with fixed arguments.</summary>
-public sealed class ProcessToolRunner : IToolRunner
+/// <summary>Runs one tool with fixed arguments. It is stopped after the limit, 10 minutes unless given.</summary>
+public sealed class ProcessToolRunner(TimeSpan? limit = null) : IToolRunner
 {
     public ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
     {
@@ -86,13 +86,13 @@ public sealed class ProcessToolRunner : IToolRunner
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
 
         using var process = Process.Start(start)!;
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(TimeSpan.FromMinutes(10));
-        var output = process.StandardOutput.ReadToEndAsync(limit.Token);
-        var error = process.StandardError.ReadToEndAsync(limit.Token);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        stop.CancelAfter(limit ?? TimeSpan.FromMinutes(10));
+        var output = process.StandardOutput.ReadToEndAsync(stop.Token);
+        var error = process.StandardError.ReadToEndAsync(stop.Token);
         try
         {
-            process.WaitForExitAsync(limit.Token).GetAwaiter().GetResult();
+            process.WaitForExitAsync(stop.Token).GetAwaiter().GetResult();
             var text = output.GetAwaiter().GetResult();
             return new ToolResult(process.ExitCode, process.ExitCode == 0 ? text : error.GetAwaiter().GetResult());
         }

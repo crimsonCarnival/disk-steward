@@ -3,6 +3,8 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.Tests;
 
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class DeveloperCleanupTests : IDisposable
 {
     private readonly TempTree _tree = new();

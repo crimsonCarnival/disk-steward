@@ -4,6 +4,7 @@
              xmlns:app="clr-namespace:WinOptimizer.App"
              Loaded="OnLoaded" Unloaded="OnUnloaded">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown"/>
         <!-- A line with nothing to say takes no room. -->
         <Style x:Key="Optional" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="FontSize" Value="12"/>
@@ -28,6 +29,16 @@
 
     <DockPanel Margin="24,14,24,10">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.tasks}" Style="{StaticResource PageTitle}"/>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <DockPanel>
+                <Label DockPanel.Dock="Left" Content="{app:T tasks.search}" Target="{Binding ElementName=SearchBox}"
+                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                         AutomationProperties.Name="{app:T tasks.search}" AutomationProperties.HelpText="{app:T tasks.search.hint}"
+                         ToolTip="{app:T tasks.search.hint}"/>
+            </DockPanel>
+            <TextBlock Text="{app:T tasks.search.hint}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
                    AutomationProperties.LiveSetting="Polite"/>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
@@ -41,22 +52,44 @@
                     </ComboBox>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.end}" Click="OnEnd"
                             IsEnabled="{Binding SelectedItem.CanEnd, ElementName=ProcessList, FallbackValue=False}" Margin="0,8,0,0"/>
+                    <!-- Column names; the margins match the list rows' padding so they line up. -->
+                    <Grid DockPanel.Dock="Top" Margin="12,0,12,4" IsHitTestVisible="False">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="70"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="100"/>
+                            <ColumnDefinition Width="100"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{app:T tasks.col.name}" Style="{StaticResource Secondary}" FontSize="12"/>
+                        <TextBlock Grid.Column="1" Text="{app:T tasks.col.id}" Style="{StaticResource Secondary}" FontSize="12"/>
+                        <TextBlock Grid.Column="2" Text="{app:T monitor.cpu}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="3" Text="{app:T monitor.memory}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="4" Text="{app:T tasks.col.io}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"
+                                   ToolTip="{app:T monitor.ioNote}"/>
+                    </Grid>
                     <ListBox x:Name="ProcessList" ItemsSource="{Binding Processes}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="{app:T tasks.processes}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ToolTip="{Binding Path, Mode=OneWay}">
+                                <Grid ToolTip="{Binding Tip, Mode=OneWay}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/>
                                         <ColumnDefinition Width="70"/>
                                         <ColumnDefinition Width="90"/>
                                         <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding Memory, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Memory, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding IoText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -66,13 +99,35 @@
 
             <TabItem Header="{app:T tasks.startup}">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{app:T tasks.startup.note}" Style="{StaticResource Secondary}"
-                               FontSize="12" Margin="0,8"/>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,8">
+                        <TextBlock Text="{app:T tasks.startup.note}" Style="{StaticResource Secondary}" FontSize="12"/>
+                        <WrapPanel Margin="0,6,0,0">
+                            <TextBlock Text="{app:T tasks.startup.store}" Style="{StaticResource Secondary}" FontSize="12"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button Content="{app:T tasks.startup.openStore}" Click="OnOpenStartupApps"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                            <TextBlock Text="{Binding BootText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button Content="{app:T elevation.restart}" Click="OnRestartElevated"
+                                    Visibility="{Binding CanElevate, Converter={StaticResource Shown}}"/>
+                        </WrapPanel>
+                    </StackPanel>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.toggle}" Click="OnToggleStartup"
                             Margin="0,8,0,0"/>
-                    <ListBox x:Name="StartupList" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
-                             AutomationProperties.Name="{app:T tasks.startup}"/>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="2*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <ListBox x:Name="StartupList" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                                 AutomationProperties.Name="{app:T tasks.startup}"/>
+                        <TextBlock Grid.Row="1" Text="{app:T tasks.startup.signIn}" Style="{StaticResource Strong}" Margin="0,10,0,4"/>
+                        <ListBox Grid.Row="2" x:Name="SignInList" ItemsSource="{Binding SignInTasks}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                                 AutomationProperties.Name="{app:T tasks.startup.signIn}"/>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 

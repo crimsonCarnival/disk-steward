@@ -22,6 +22,14 @@ public sealed class ShellRecycleBin : IRecycleBin
         return new RecycleBinInfo(info.Items, info.Bytes);
     }
 
+    /// <summary>The bin of one drive only.</summary>
+    public static RecycleBinInfo QueryDrive(string root)
+    {
+        var info = new QueryInfo { Size = Marshal.SizeOf<QueryInfo>() };
+        Marshal.ThrowExceptionForHR(SHQueryRecycleBin(root, ref info));
+        return new RecycleBinInfo(info.Items, info.Bytes);
+    }
+
     public bool Empty() => Query().Items == 0 || SHEmptyRecycleBin(IntPtr.Zero, null, NoConfirmation) >= 0;
 
     [StructLayout(LayoutKind.Sequential)] // 64-bit layout, which is all this app targets.

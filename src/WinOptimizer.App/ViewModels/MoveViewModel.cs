@@ -141,12 +141,17 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
         try
         {
             var progress = new Progress<ActionRecord>(a => rows[a.Id].Report(a));
+            var volumes = SpaceAccounting.Volumes(changes);
+            var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
             var run = await Task.Run(() => new CleanupExecutor(guard, history, new ShellRecycler())
                 .Execute(changes, new HashSet<Guid>(), source.Token, progress));
+            var after = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
 
             foreach (var action in run.Actions) rows[action.Id].Report(action);
             var moved = run.Actions.Count(a => a.Status == ActionStatus.Succeeded);
-            Result = Loc.F("move.result", moved, run.Actions.Count - moved);
+            var sizes = changes.ToDictionary(c => c.Id, c => c.Expected.Length);
+            Result = Loc.F("move.result", moved, run.Actions.Count - moved)
+                + SpaceText.Describe(SpaceAccounting.Account(run, before, after, id => sizes[id]));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -3,6 +3,8 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.Tests;
 
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class SettingsTests : IDisposable
 {
     private const string Balanced = "381b4222-f694-41f0-9685-ff5bb260df2e";
@@ -143,7 +145,47 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(expected, restore.Create("stewardex"));
     }
 
+    [Fact]
+    public void Without_administrator_rights_windows_is_not_asked_for_a_restore_point()
+    {
+        var asked = false;
+        var restore = new RestorePoints(_ => asked = true, () => 1, elevated: false, () => new DateTime(2026, 12, 1));
+
+        Assert.Equal(RestorePointOutcome.NeedsAdministrator, restore.Create("stewardex"));
+        Assert.False(asked);
+        Assert.Equal(new DateTime(2026, 12, 1), restore.NewestDate());
+    }
+
     private UndoService Undo() => new(new PathGuard([], []), _history, "S-1-5-21-0", settings: _settings);
+
+    [Fact]
+    public void The_hibernation_file_changes_only_as_administrator_between_its_two_sizes()
+    {
+        const string power = @"SYSTEM\CurrentControlSet\Control\Power";
+        using (var key = _machine.CreateSubKey(power))
+        {
+            key.SetValue("HibernateEnabled", 1);
+            key.SetValue("HiberFileType", 2);
+        }
+        _power.OnHibernate = type =>
+        {
+            using var key = _machine.CreateSubKey(power);
+            key.SetValue("HiberFileType", type == "reduced" ? 1 : 2);
+        };
+        var admin = new SystemSettings(_power, "powercfg.exe", _user, _machine, _effects) { Elevated = true };
+
+        Assert.False(_settings.Describe("power.hibernate").CanChange);
+        Assert.True(admin.Describe("power.hibernate").CanChange);
+        var action = new SettingChanger(_history, admin).Apply("power.hibernate", "reduced");
+
+        Assert.Equal(ActionStatus.Succeeded, action.Status);
+        Assert.Equal("full", action.OldValue);
+        Assert.Contains("/hibernate /type reduced", _power.Changes);
+        Assert.False(admin.Write("power.hibernate", "off")); // Turning hibernation off is not offered.
+        using (var key = _machine.CreateSubKey(power)) key.SetValue("HibernateEnabled", 0);
+        Assert.Equal("off", admin.Read("power.hibernate"));
+        Assert.False(admin.Describe("power.hibernate").CanChange);
+    }
 
     private sealed class FakeEffects : IEffects
     {
@@ -165,6 +207,7 @@ public sealed class SettingsTests : IDisposable
         public int SleepAc = 30;
         public string Active = Balanced;
         public List<string> Changes { get; } = [];
+        public Action<string>? OnHibernate;
 
         public ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
         {
@@ -186,6 +229,7 @@ public sealed class SettingsTests : IDisposable
             }
             Changes.Add(string.Join(' ', arguments));
             if (arguments[0] == "/setactive") Active = arguments[1];
+            if (arguments is ["/hibernate", "/type", var type]) OnHibernate?.Invoke(type);
             if (arguments is ["/change", "standby-timeout-ac", var minutes]) SleepAc = int.Parse(minutes);
             return new(0, "");
         }

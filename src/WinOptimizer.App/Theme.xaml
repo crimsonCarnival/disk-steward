@@ -47,12 +47,19 @@
     <SolidColorBrush x:Key="Brush.Area.AiFiles" Color="#D4537E"/>
     <SolidColorBrush x:Key="Brush.Area.Downloads" Color="#D85A30"/>
     <SolidColorBrush x:Key="Brush.Area.RecycleBin" Color="#BA7517"/>
+    <SolidColorBrush x:Key="Brush.Area.Cloud" Color="#378ADD"/>
     <SolidColorBrush x:Key="Brush.Area.Other" Color="#85858F"/>
 
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,4,0,6"/>
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
     </Style>
     <Style x:Key="Figure" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24"/>
@@ -154,7 +161,7 @@
                 <ControlTemplate TargetType="TabControl">
                     <Grid KeyboardNavigation.TabNavigation="Local">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="196"/>
+                            <ColumnDefinition Width="212"/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <DockPanel Margin="8,16,8,12">
@@ -185,12 +192,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Back" CornerRadius="6" Background="Transparent" Padding="0,9" Margin="0,2">
+                    <Border x:Name="Back" CornerRadius="6" Background="Transparent" Padding="0,9" Margin="0,2"
+                            ToolTip="{TemplateBinding Header}">
                         <DockPanel>
                             <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" Margin="0,0,9,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>
                             <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Margin="0,0,12,0"/>
-                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -203,6 +215,28 @@
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Page tabs (not the rail): the default look barely marks the selected tab on a dark background. -->
+    <!-- Only the header text changes colour: a Foreground on the tab itself would be inherited by everything on the tab. -->
+    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+        <Setter Property="HeaderTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DataTemplate>
             </Setter.Value>
         </Setter>
     </Style>

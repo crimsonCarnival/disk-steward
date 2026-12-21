@@ -17,15 +17,25 @@ public sealed class FolderNode(string name, string path)
     public List<FolderNode> Children { get; } = [];
 }
 
-public enum SkipReason { AccessDenied, ReparsePoint, IoError }
+/// <summary>ReparsePoint means a link that is not followed. CloudOnline means a cloud file stored only online.</summary>
+public enum SkipReason { AccessDenied, ReparsePoint, IoError, CloudOnline }
 
-public sealed record SkippedPath(string Path, SkipReason Reason);
+public sealed record SkippedPath(string Path, SkipReason Reason)
+{
+    /// <summary>Only these leave real data uncounted. Links and online-only files are expected (STO-16).</summary>
+    public bool Unreadable => Reason is SkipReason.AccessDenied or SkipReason.IoError;
+}
 
 /// <summary>Totals are logical file sizes, counted once per path.</summary>
 public sealed record ScanResult(FolderNode Root, IReadOnlyList<ScannedFile> Files,
     IReadOnlyList<SkippedPath> Skipped, bool Canceled, TimeSpan Duration)
 {
-    public bool IsPartial => Canceled || Skipped.Count > 0;
+    public bool IsPartial => Canceled || Skipped.Any(s => s.Unreadable);
+
+    /// <summary>Of the counted bytes, those in cloud files whose data is on this PC.</summary>
+    public long CloudLocalBytes { get; init; }
+
+    public int Count(SkipReason reason) => Skipped.Count(s => s.Reason == reason);
 }
 
 public sealed record ScanProgress(int Files, long Bytes, string CurrentPath);
@@ -48,7 +58,7 @@ public static class DriveScanner
         var skipped = new List<SkippedPath>();
         var visited = new List<(FolderNode Node, FolderNode? Parent)> { (rootNode, null) };
         var pending = new Stack<FolderNode>([rootNode]);
-        long bytes = 0;
+        long bytes = 0, cloudLocal = 0;
 
         while (pending.Count > 0 && !ct.IsCancellationRequested)
         {
@@ -65,10 +75,15 @@ public static class DriveScanner
                 {
                     if (ct.IsCancellationRequested) break;
 
-                    // Junctions, symlinks, mount points and cloud placeholders are never followed.
-                    if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                    // Junctions, symlinks and mount points are never followed. Cloud folders are, and their
+                    // files count only when their data is on this PC; nothing is opened, so nothing downloads.
+                    var link = entry.Attributes.HasFlag(FileAttributes.ReparsePoint)
+                        ? CloudFiles.Classify(entry.FullName, entry.Attributes)
+                        : (LinkKind?)null;
+                    if (link is LinkKind.Link or LinkKind.CloudOnline)
                     {
-                        skipped.Add(new SkippedPath(entry.FullName, SkipReason.ReparsePoint));
+                        skipped.Add(new SkippedPath(entry.FullName,
+                            link == LinkKind.Link ? SkipReason.ReparsePoint : SkipReason.CloudOnline));
                     }
                     else if (entry is FileInfo file)
                     {
@@ -76,6 +91,7 @@ public static class DriveScanner
                         folder.Bytes += file.Length;
                         folder.FileCount++;
                         bytes += file.Length;
+                        if (link == LinkKind.CloudLocal) cloudLocal += file.Length;
                     }
                     else
                     {
@@ -104,6 +120,6 @@ public static class DriveScanner
             parent.FileCount += node.FileCount;
         }
 
-        return new ScanResult(rootNode, files, skipped, ct.IsCancellationRequested, clock.Elapsed);
+        return new ScanResult(rootNode, files, skipped, ct.IsCancellationRequested, clock.Elapsed) { CloudLocalBytes = cloudLocal };
     }
 }

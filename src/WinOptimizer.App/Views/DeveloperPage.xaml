@@ -72,6 +72,7 @@
                 <DockPanel>
                     <ContentControl DockPanel.Dock="Top" Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{app:T dev.measure}"
+                            Style="{DynamicResource AccentButtonStyle}"
                             Click="OnMeasure" IsEnabled="{Binding IsIdle}"/>
                     <Grid>
                         <ListBox ItemsSource="{Binding Caches}" ItemContainerStyle="{StaticResource PathRow}"

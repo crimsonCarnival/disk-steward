@@ -5,6 +5,8 @@ using WinOptimizer.Core;
 
 namespace WinOptimizer.Tests;
 
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
 public sealed class UnusedAndTaskTests : IDisposable
 {
     private readonly TempTree _tree = new();
@@ -222,10 +224,27 @@ public sealed class UnusedAndTaskTests : IDisposable
         var manager = Startup();
         manager.Disable(manager.List().Single());
         using (var key = _user.CreateSubKey(RunKey)) key.SetValue("Chat", "new.exe");
-        var off = manager.List().Single(e => e.State == StartupState.Off);
+        var saved = manager.List().Single(e => e.State == StartupState.ReAdded); // Shown beside the new entry.
 
-        Assert.Equal(StartupOutcome.Conflict, manager.Enable(off));
+        Assert.Equal(StartupOutcome.Conflict, manager.Enable(saved));
         Assert.Equal("new.exe", RunValue("Chat"));
+    }
+
+    [Fact]
+    public void A_re_added_entry_is_kept_and_only_the_saved_copy_is_discarded()
+    {
+        using (var key = _user.CreateSubKey(RunKey)) key.SetValue("Chat", "old.exe");
+        var manager = Startup();
+        manager.Disable(manager.List().Single());
+        using (var key = _user.CreateSubKey(RunKey)) key.SetValue("Chat", "new.exe");
+        var entries = manager.List();
+
+        Assert.Equal([StartupState.On, StartupState.ReAdded], entries.Select(e => e.State).Order());
+        Assert.Equal(StartupOutcome.Changed, manager.DiscardSaved(entries.Single(e => e.State == StartupState.On)));
+        Assert.Equal(StartupOutcome.Done, manager.DiscardSaved(entries.Single(e => e.State == StartupState.ReAdded)));
+
+        var left = Assert.Single(manager.List());
+        Assert.Equal((StartupState.On, "new.exe"), (left.State, left.Command));
     }
 
     [Fact]
@@ -263,5 +282,36 @@ public sealed class UnusedAndTaskTests : IDisposable
         Assert.True(ScheduledTasks.IsListed(@"\MyUpdater"));
         Assert.False(ScheduledTasks.SetEnabled(@"\Microsoft\Windows\Defrag\ScheduledDefrag", false));
         Assert.All(ScheduledTasks.List(), t => Assert.True(ScheduledTasks.IsListed(t.Path), t.Path));
+    }
+}
+
+public sealed class StoreAppTests
+{
+    [Fact]
+    public void Store_apps_are_read_from_appx_lines_and_go_to_settings_to_be_removed()
+    {
+        var apps = StoreApps.Parse("Microsoft.WindowsCalculator\tCN=Microsoft Corporation, O=Microsoft, C=US\t11.2\tC:\\Program Files\\WindowsApps\\calc\r\n"
+            + "broken line\r\n");
+
+        var calc = Assert.Single(apps);
+        Assert.Equal(("Microsoft.WindowsCalculator", "Microsoft Corporation", "11.2", true), (calc.Name, calc.Publisher, calc.Version, calc.Store));
+        Assert.Null(Uninstaller.Parse(calc.UninstallCommand, _ => true, @"C:\Windows\System32"));
+    }
+
+    [Fact]
+    public void The_measured_size_comes_from_the_scanned_folder_and_only_an_exact_match_counts()
+    {
+        var root = new FolderNode("C:", @"C:\") { Bytes = 1000 };
+        var programs = new FolderNode("Program Files", @"C:\Program Files") { Bytes = 600 };
+        var editor = new FolderNode("Editor", @"C:\Program Files\Editor") { Bytes = 250 };
+        programs.Children.Add(editor);
+        root.Children.Add(programs);
+        var scan = new ScanResult(root, [], [], false, TimeSpan.Zero);
+
+        Assert.Equal(250, MeasuredSize.Of(scan, @"C:\Program Files\Editor\"));
+        Assert.Equal(1000, MeasuredSize.Of(scan, @"C:\"));
+        Assert.Null(MeasuredSize.Of(scan, @"C:\Program Files\Edit"));
+        Assert.Null(MeasuredSize.Of(scan, @"D:\Program Files\Editor"));
+        Assert.Null(MeasuredSize.Of(null, @"C:\Program Files\Editor"));
     }
 }
