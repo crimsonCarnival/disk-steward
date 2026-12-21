@@ -12,7 +12,7 @@ public sealed record UndoSummary(int Restored, IReadOnlyList<ActionRecord> NotRe
 /// Every undo that does not succeed says why in <see cref="ActionRecord.Detail"/>.
 /// </summary>
 public sealed class UndoService(PathGuard guard, HistoryStore history, string userSid, FileMover? mover = null,
-    ISettingStore? settings = null)
+    ISettingStore? settings = null, bool elevated = false)
 {
     public static bool CanUndo(ActionRecord action) =>
         (action.Kind is ChangeKind.Recycle or ChangeKind.RecycleFolder && action.RecycledPath is not null
@@ -28,6 +28,9 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
         action.Kind is not (ChangeKind.Recycle or ChangeKind.RecycleFolder) || action.RecycledPath is not { } path
         || (action.Kind == ChangeKind.RecycleFolder ? Directory.Exists(path) : File.Exists(path));
 
+    public bool NeedsConfirmation(ActionRecord action) =>
+        elevated && action.Kind == ChangeKind.Setting && !history.WroteHere(action);
+
     public UndoSummary UndoRun(RunRecord run)
     {
         var restored = 0;
@@ -41,10 +44,21 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
         return new UndoSummary(restored, failed);
     }
 
-    public void Undo(RunRecord run, ActionRecord action)
+    /// <summary>
+    /// <paramref name="confirmed"/>: the user approved this one setting after seeing its name and value. Elevated, a
+    /// setting value this process did not record itself is written back only then, never from <see cref="UndoRun"/>,
+    /// because another program could have planted it in History to have it written with administrator rights.
+    /// </summary>
+    public void Undo(RunRecord run, ActionRecord action, bool confirmed = false)
     {
         if (!CanUndo(action)) return;
         if (action.Kind == ChangeKind.Setting && settings is null) return;
+        if (NeedsConfirmation(action) && !confirmed)
+        {
+            (action.Status, action.Detail) = Conflict(ActionDetail.Unverified);
+            history.Update(run.Id, action);
+            return;
+        }
         (action.Status, action.Detail) = action.Kind switch
         {
             ChangeKind.Setting => PutBack(action),

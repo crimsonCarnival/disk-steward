@@ -91,14 +91,19 @@ public sealed class HistoryViewModel : Observable
         Notify(nameof(Empty));
     }
 
-    public async Task UndoAsync(HistoryRow row, bool wholeRun)
+    private UndoService Undoer() => new(_guard, _history, WindowsIdentity.GetCurrent().User!.Value,
+        settings: new AppSettings(SystemSettings.ForThisPc(), StartupFactory.ForThisPc(_elevated)), elevated: _elevated);
+
+    /// <summary>True when undoing this row needs the user to approve the exact value first (elevated, not recorded here).</summary>
+    public bool NeedsConfirmation(HistoryRow row) => Undoer().NeedsConfirmation(row.Action);
+
+    public async Task UndoAsync(HistoryRow row, bool wholeRun, bool confirmed = false)
     {
-        var settings = new AppSettings(SystemSettings.ForThisPc(), StartupFactory.ForThisPc(_elevated));
-        var undo = new UndoService(_guard, _history, WindowsIdentity.GetCurrent().User!.Value, settings: settings);
+        var undo = Undoer();
         var summary = await Task.Run(() =>
         {
             if (wholeRun) return undo.UndoRun(row.Run);
-            undo.Undo(row.Run, row.Action);
+            undo.Undo(row.Run, row.Action, confirmed);
             return row.Action.Status == ActionStatus.Undone
                 ? new UndoSummary(1, [])
                 : new UndoSummary(0, [row.Action]);

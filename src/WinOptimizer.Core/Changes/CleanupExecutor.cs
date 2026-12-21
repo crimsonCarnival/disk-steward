@@ -143,12 +143,50 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
             return (moved.Status, moved.Detail);
         }
 
+        // The shell recycles by path, so the path must still lead to what was approved when it acts. The parent is
+        // pinned (no folder on the way can be swapped for a junction), the item is checked again under that pin, and
+        // what lands in the bin is compared with it afterwards.
+        using var parent = NativeFile.PinFolder(Path.GetDirectoryName(change.Path)!);
+        if (parent is null) return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+        using (var current = NativeFile.OpenForQuery(change.Path))
+        {
+            if (!string.Equals(NativeFile.FinalPath(current), change.Path, StringComparison.OrdinalIgnoreCase))
+                return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+            if (!NativeFile.Snapshot(current).SameContentAs(change.Expected))
+                return (ActionStatus.Stale, ActionDetail.Changed);
+        }
+
         var result = recycler.Recycle(change.Path);
         // The shell gives the same failure for a file another program holds open as for a refused bin.
         if (!result.Recycled)
             return (ActionStatus.Failed, change.Kind == ChangeKind.Recycle && IsInUse(change.Path)
                 ? ActionDetail.InUse : ActionDetail.RecycleUnavailable);
+        if (result.RecycledPath is { } landed && !IsSameItem(landed, change.Expected.Identity))
+            return PutBack(landed, change.Path);
         action.RecycledPath = result.RecycledPath;
         return (ActionStatus.Succeeded, ActionDetail.None);
+    }
+
+    /// <summary>A move within a volume keeps the file ID, so the item in the bin must have the approved one.</summary>
+    private static bool IsSameItem(string recycled, FileIdentity expected)
+    {
+        if (!File.Exists(recycled) && !Directory.Exists(recycled)) return true; // Nothing to compare with.
+        using var handle = NativeFile.OpenForQuery(recycled);
+        return NativeFile.Snapshot(handle).Identity == expected;
+    }
+
+    /// <summary>Something else was swapped in at the last moment and recycled: it goes back where it was.</summary>
+    private static (ActionStatus, ActionDetail) PutBack(string recycled, string original)
+    {
+        try
+        {
+            if (Directory.Exists(recycled)) Directory.Move(recycled, original);
+            else File.Move(recycled, original);
+            return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (ActionStatus.RecoveryNeeded, ActionDetail.LinkedPath); // Still in the Recycle Bin, restorable there.
+        }
     }
 }

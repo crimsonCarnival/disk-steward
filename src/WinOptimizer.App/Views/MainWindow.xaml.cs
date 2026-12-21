@@ -264,7 +264,12 @@ public partial class MainWindow : Window
 
     private async void OnUndoAction(object sender, RoutedEventArgs e)
     {
-        if (HistoryList.SelectedItem is HistoryRow row) await _model.History.UndoAsync(row, wholeRun: false);
+        if (HistoryList.SelectedItem is not HistoryRow row) return;
+        // Elevated, a setting this session did not record is shown raw so a planted value can be recognised.
+        var confirmed = _model.History.NeedsConfirmation(row);
+        if (confirmed && !ConfirmDialog.Ask(this, Loc.T("history.undo.action"),
+                Loc.F("history.undo.unverified", Environment.NewLine, row.Action.Path, row.Action.OldValue ?? ""))) return;
+        await _model.History.UndoAsync(row, wholeRun: false, confirmed);
     }
 
     private async void OnUndoRun(object sender, RoutedEventArgs e)

@@ -38,6 +38,24 @@ public static class NativeFile
 
     public static SafeFileHandle OpenForDelete(string path) => Open(path, GenericRead | Delete, FileShare.Read);
 
+    /// <summary>
+    /// Holds a folder in place. Opened without delete sharing, it cannot be renamed, moved or replaced by a link,
+    /// and neither can any folder above it, while the handle is open (checked in <c>CleanupExecutorTests</c>).
+    /// Null when the folder is a link or the path reaches it through one, so a caller never acts on a swapped path.
+    /// </summary>
+    public static SafeFileHandle? PinFolder(string path)
+    {
+        // Read (list) access, not attributes only: Windows enforces share modes only on handles with data access.
+        var handle = Open(path, GenericRead, FileShare.ReadWrite);
+        var expected = Path.TrimEndingDirectorySeparator(LongPath(Path.GetFullPath(path)));
+        if (GetFileInformationByHandle(handle, out var info)
+            && (info.Attributes & (uint)(FileAttributes.Directory | FileAttributes.ReparsePoint)) == (uint)FileAttributes.Directory
+            && string.Equals(Path.TrimEndingDirectorySeparator(FinalPath(handle)), expected, StringComparison.OrdinalIgnoreCase))
+            return handle;
+        handle.Dispose();
+        return null;
+    }
+
     public static FileSnapshot Snapshot(SafeFileHandle handle)
     {
         if (!GetFileInformationByHandleEx(handle, FileIdInfoClass, out FileIdInfo id, Marshal.SizeOf<FileIdInfo>()))

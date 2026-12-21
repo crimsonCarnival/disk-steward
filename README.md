@@ -69,6 +69,8 @@ dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false
 | Docker or Rust toolchain removal | Not undoable. |
 | Windows component cleanup or Delivery Optimization cache | Not undoable. Recorded in History as maintenance. |
 | Hibernation file reduced | Undo, or choose Full again. |
+| Setting undone while running as administrator | Restored at once only if this session recorded it; otherwise the exact value is shown and must be approved, because History is a file other programs can edit. "Undo all" skips such settings. |
+| Item swapped for another at the moment it is recycled | Detected after recycling; the other item is put back and nothing is reported as recycled. |
 | Saved copy of a re-added startup entry discarded | Not undoable and not recorded in History; confirmed first. |
 | Bin unavailable for a file | The file is left untouched and reported. |
 | App closed or crashed mid-run | At next launch the disk is checked and nothing is repeated. |
