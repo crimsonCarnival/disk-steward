@@ -1,0 +1,5 @@
+bin/
+obj/
+.remember/
+dist/
+TestResults/

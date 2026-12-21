@@ -1,0 +1,590 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="app.title" xml:space="preserve"><value>Stewardex</value></data>
+  <data name="nav.dashboard" xml:space="preserve"><value>Panel principal</value></data>
+  <data name="nav.storage" xml:space="preserve"><value>Almacenamiento</value></data>
+  <data name="nav.startup" xml:space="preserve"><value>Inicio de Windows</value></data>
+  <data name="nav.settings" xml:space="preserve"><value>Configuración de Windows</value></data>
+  <data name="nav.apps" xml:space="preserve"><value>Aplicaciones y características</value></data>
+  <data name="nav.monitor" xml:space="preserve"><value>Monitor de recursos</value></data>
+  <data name="nav.gaming" xml:space="preserve"><value>Juegos</value></data>
+  <data name="nav.history" xml:space="preserve"><value>Historial</value></data>
+  <data name="language.label" xml:space="preserve"><value>Idioma</value></data>
+  <data name="storage.scan.start" xml:space="preserve"><value>Analizar unidad</value></data>
+  <data name="storage.scan.cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="storage.scan.browse" xml:space="preserve"><value>Elegir carpeta...</value></data>
+  <data name="storage.scan.path" xml:space="preserve"><value>Ubicación que se va a analizar</value></data>
+  <data name="storage.scan.progress" xml:space="preserve"><value>Analizando: {0} archivos, {1}. {2}</value></data>
+  <data name="storage.scan.canceled" xml:space="preserve"><value>Análisis cancelado. Los resultados son parciales.</value></data>
+  <data name="storage.scan.partial" xml:space="preserve"><value>No se pudieron analizar algunas ubicaciones.</value></data>
+  <data name="storage.scan.invalid" xml:space="preserve"><value>Esa carpeta no existe.</value></data>
+  <data name="storage.scan.failed" xml:space="preserve"><value>La operación falló: {0}</value></data>
+  <data name="storage.totals.explain" xml:space="preserve"><value>Los totales son tamaños lógicos de archivo, contados una vez por ruta. No se siguen vínculos ni uniones.</value></data>
+  <data name="storage.totals.volume" xml:space="preserve"><value>El volumen indica {0} usados. La diferencia de {1} puede deberse a ubicaciones omitidas, metadatos del sistema de archivos, compresión, archivos dispersos o en la nube y vínculos físicos.</value></data>
+  <data name="storage.folders" xml:space="preserve"><value>Carpetas</value></data>
+  <data name="storage.categories" xml:space="preserve"><value>Categorías</value></data>
+  <data name="storage.files.large" xml:space="preserve"><value>Archivos grandes</value></data>
+  <data name="storage.files.duplicates" xml:space="preserve"><value>Archivos duplicados</value></data>
+  <data name="storage.recommendations" xml:space="preserve"><value>Recomendaciones</value></data>
+  <data name="storage.skipped" xml:space="preserve"><value>Ubicaciones omitidas</value></data>
+  <data name="storage.duplicates.find" xml:space="preserve"><value>Buscar duplicados</value></data>
+  <data name="storage.duplicates.searching" xml:space="preserve"><value>Comparando el contenido de los archivos...</value></data>
+  <data name="storage.duplicates.done" xml:space="preserve"><value>Grupos: {0}. Recuperable: hasta {1}.</value></data>
+  <data name="storage.duplicates.keepOne" xml:space="preserve"><value>Deja al menos una copia sin seleccionar en cada grupo.</value></data>
+  <data name="storage.duplicates.hardlink" xml:space="preserve"><value>Vínculo físico: quitar solo esta ruta no libera espacio.</value></data>
+  <data name="storage.review.selected" xml:space="preserve"><value>Revisar seleccionados</value></data>
+  <data name="storage.analyze" xml:space="preserve"><value>Analizar</value></data>
+  <data name="optimization.start" xml:space="preserve"><value>Optimizar</value></data>
+  <data name="optimization.explain" xml:space="preserve"><value>Busca archivos temporales antiguos y volcados de errores y muestra una vista previa. Nada cambia hasta que lo apruebes.</value></data>
+  <data name="optimization.nothing" xml:space="preserve"><value>No se encontró nada que limpiar.</value></data>
+  <data name="optimization.preview.title" xml:space="preserve"><value>Revisar cambios</value></data>
+  <data name="optimization.apply.selected" xml:space="preserve"><value>Aplicar cambios seleccionados</value></data>
+  <data name="optimization.summary" xml:space="preserve"><value>Seleccionados: {0}. Estimado: {1}. El espacio se libera solo al vaciar la Papelera de reciclaje.</value></data>
+  <data name="optimization.result" xml:space="preserve"><value>Completados: {0}. Sin aplicar: {1}. Movidos o eliminados: {2}.</value></data>
+  <data name="optimization.progress" xml:space="preserve"><value>Aplicando: {0} de {1}</value></data>
+  <data name="cleanup.recycle" xml:space="preserve"><value>Enviar a la Papelera de reciclaje</value></data>
+  <data name="cleanup.delete.confirm" xml:space="preserve"><value>Eliminar definitivamente los elementos seleccionados</value></data>
+  <data name="cleanup.delete.warning" xml:space="preserve"><value>Elementos que se eliminarán definitivamente: {0} ({1}). No van a la Papelera de reciclaje y esta aplicación no puede restaurarlos.</value></data>
+  <data name="dialog.confirm" xml:space="preserve"><value>Confirmar</value></data>
+  <data name="dialog.cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="dialog.close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="recovery.recyclable" xml:space="preserve"><value>Restaurable desde la Papelera de reciclaje</value></data>
+  <data name="recovery.none" xml:space="preserve"><value>No recuperable desde aquí</value></data>
+  <data name="recovery.interrupted" xml:space="preserve"><value>Operaciones interrumpidas comprobadas con el disco: {0}. No se repitió nada. Consulta el Historial.</value></data>
+  <data name="recovery.restorePoint.unavailable" xml:space="preserve"><value>No se pudo crear un punto de restauración.</value></data>
+  <data name="elevation.limited" xml:space="preserve"><value>Ejecutando sin permisos de administrador. Algunas ubicaciones no se pueden leer ni limpiar.</value></data>
+  <data name="app.alreadyRunning" xml:space="preserve"><value>Stewardex ya se está ejecutando.</value></data>
+  <data name="history.undo.action" xml:space="preserve"><value>Deshacer cambio</value></data>
+  <data name="history.undo.run" xml:space="preserve"><value>Deshacer los cambios reversibles</value></data>
+  <data name="history.clear" xml:space="preserve"><value>Borrar historial</value></data>
+  <data name="history.clear.warning" xml:space="preserve"><value>Se borran los registros y esos cambios ya no podrán deshacerse desde esta aplicación. No se modifica ni restaura ningún archivo del disco.</value></data>
+  <data name="history.empty" xml:space="preserve"><value>No hay operaciones registradas.</value></data>
+  <data name="reason.UserTemp" xml:space="preserve"><value>Archivo temporal antiguo</value></data>
+  <data name="reason.WindowsTemp" xml:space="preserve"><value>Archivo temporal antiguo de Windows</value></data>
+  <data name="reason.CrashDumps" xml:space="preserve"><value>Volcado de errores antiguo</value></data>
+  <data name="reason.OldInstallers" xml:space="preserve"><value>Instalador antiguo en Descargas</value></data>
+  <data name="reason.large" xml:space="preserve"><value>Archivo grande que seleccionaste</value></data>
+  <data name="reason.duplicate" xml:space="preserve"><value>Duplicado con contenido verificado</value></data>
+  <data name="rec.UserTemp.name" xml:space="preserve"><value>Tus archivos temporales</value></data>
+  <data name="rec.UserTemp.reason" xml:space="preserve"><value>Sin cambios desde hace 7 días o más. Normalmente los programas ya no los necesitan.</value></data>
+  <data name="rec.UserTemp.manual" xml:space="preserve"><value>Manual: Configuración, Sistema, Almacenamiento, Archivos temporales.</value></data>
+  <data name="rec.WindowsTemp.name" xml:space="preserve"><value>Archivos temporales de Windows</value></data>
+  <data name="rec.WindowsTemp.reason" xml:space="preserve"><value>Sin cambios desde hace 7 días o más. Algunos requieren permisos de administrador.</value></data>
+  <data name="rec.WindowsTemp.manual" xml:space="preserve"><value>Manual: ejecuta Liberador de espacio en disco y elige Limpiar archivos del sistema.</value></data>
+  <data name="rec.CrashDumps.name" xml:space="preserve"><value>Volcados de errores</value></data>
+  <data name="rec.CrashDumps.reason" xml:space="preserve"><value>Copias de diagnóstico de programas que fallaron, de 7 días o más.</value></data>
+  <data name="rec.CrashDumps.manual" xml:space="preserve"><value>Manual: elimínalos salvo que aún estés investigando un fallo.</value></data>
+  <data name="rec.OldInstallers.name" xml:space="preserve"><value>Instaladores antiguos</value></data>
+  <data name="rec.OldInstallers.reason" xml:space="preserve"><value>Instaladores en Descargas con más de 30 días. Son archivos tuyos, así que ninguno se selecciona por ti.</value></data>
+  <data name="rec.OldInstallers.manual" xml:space="preserve"><value>Manual: abre Descargas y conserva los instaladores que no puedas volver a descargar.</value></data>
+  <data name="category.Images" xml:space="preserve"><value>Imágenes</value></data>
+  <data name="category.Video" xml:space="preserve"><value>Vídeo</value></data>
+  <data name="category.Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="category.Documents" xml:space="preserve"><value>Documentos</value></data>
+  <data name="category.Archives" xml:space="preserve"><value>Archivos comprimidos</value></data>
+  <data name="category.Applications" xml:space="preserve"><value>Aplicaciones</value></data>
+  <data name="category.Other" xml:space="preserve"><value>Otros</value></data>
+  <data name="skip.AccessDenied" xml:space="preserve"><value>Acceso denegado</value></data>
+  <data name="skip.ReparsePoint" xml:space="preserve"><value>Vínculo, unión o archivo en la nube, no seguido</value></data>
+  <data name="skip.IoError" xml:space="preserve"><value>Error de lectura</value></data>
+  <data name="kind.Recycle" xml:space="preserve"><value>Reciclar</value></data>
+  <data name="kind.PermanentDelete" xml:space="preserve"><value>Eliminar definitivamente</value></data>
+  <data name="status.Pending" xml:space="preserve"><value>Pendiente</value></data>
+  <data name="status.Succeeded" xml:space="preserve"><value>Completado</value></data>
+  <data name="status.Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="status.Skipped" xml:space="preserve"><value>Omitido</value></data>
+  <data name="status.Stale" xml:space="preserve"><value>Cambió desde la vista previa</value></data>
+  <data name="status.Canceled" xml:space="preserve"><value>Cancelado, no aplicado</value></data>
+  <data name="status.RecoveryNeeded" xml:space="preserve"><value>Requiere revisión: comprueba dónde está el archivo</value></data>
+  <data name="status.Undone" xml:space="preserve"><value>Restaurado</value></data>
+  <data name="status.UndoConflict" xml:space="preserve"><value>No restaurado: entra en conflicto con el estado actual</value></data>
+  <data name="status.Unrecoverable" xml:space="preserve"><value>Irrecuperable</value></data>
+  <data name="detail.None" xml:space="preserve"><value></value></data>
+  <data name="detail.Protected" xml:space="preserve"><value>(ubicación protegida)</value></data>
+  <data name="detail.Missing" xml:space="preserve"><value>(el archivo ya no está)</value></data>
+  <data name="detail.Changed" xml:space="preserve"><value>(el archivo cambió)</value></data>
+  <data name="detail.LinkedPath" xml:space="preserve"><value>(se llega a través de un vínculo, no se tocó)</value></data>
+  <data name="detail.RecycleUnavailable" xml:space="preserve"><value>(no se puede reciclar, no se tocó)</value></data>
+  <data name="detail.KeeperInvalid" xml:space="preserve"><value>(no quedaría ninguna copia verificada)</value></data>
+  <data name="detail.NotApproved" xml:space="preserve"><value>(eliminación definitiva no aprobada)</value></data>
+  <data name="detail.AccessFailed" xml:space="preserve"><value>(en uso o acceso denegado)</value></data>
+  <data name="dashboard.drive.free" xml:space="preserve"><value>{0} libres</value></data>
+  <data name="dashboard.drive.detail" xml:space="preserve"><value>{0} usados de {1}</value></data>
+  <data name="dashboard.cleanup.title" xml:space="preserve"><value>Limpieza</value></data>
+  <data name="storage.summary.detail" xml:space="preserve"><value>{0} archivos, analizados en {1} s</value></data>
+  <data name="storage.summary.empty" xml:space="preserve"><value>Analiza una unidad o carpeta para ver qué ocupa el espacio.</value></data>
+  <data name="storage.totals.header" xml:space="preserve"><value>Sobre estos tamaños</value></data>
+  <data name="storage.large.empty" xml:space="preserve"><value>Aquí aparecen los archivos de 100 MB o más tras un análisis.</value></data>
+  <data name="storage.duplicates.empty" xml:space="preserve"><value>Analiza y después elige Buscar duplicados.</value></data>
+  <data name="storage.duplicates.group" xml:space="preserve"><value>Grupo {0}</value></data>
+  <data name="storage.recommendations.empty" xml:space="preserve"><value>Elige Analizar para buscar qué limpiar.</value></data>
+  <data name="storage.recommendations.files" xml:space="preserve"><value>{0} archivos</value></data>
+  <data name="storage.skipped.empty" xml:space="preserve"><value>Aquí aparecen las ubicaciones que el análisis no pudo leer.</value></data>
+  <data name="review.explain" xml:space="preserve"><value>Solo cambian los elementos marcados. Los enviados a la Papelera de reciclaje se pueden restaurar. Los eliminados definitivamente no.</value></data>
+  <data name="review.selectAll" xml:space="preserve"><value>Seleccionar todo</value></data>
+  <data name="review.selectNone" xml:space="preserve"><value>No seleccionar nada</value></data>
+  <data name="optimization.preparing" xml:space="preserve"><value>Preparando la vista previa...</value></data>
+  <data name="kind.Move" xml:space="preserve"><value>Mover</value></data>
+  <data name="detail.SameVolume" xml:space="preserve"><value>(el destino está en la misma unidad)</value></data>
+  <data name="detail.DestinationExists" xml:space="preserve"><value>(el destino ya existe)</value></data>
+  <data name="detail.NoSpace" xml:space="preserve"><value>(no hay espacio suficiente)</value></data>
+  <data name="detail.CopyFailed" xml:space="preserve"><value>(la copia falló, se conserva el original)</value></data>
+  <data name="detail.VerifyFailed" xml:space="preserve"><value>(la copia no coincidió, se conserva el original)</value></data>
+  <data name="detail.SourceNotRemoved" xml:space="preserve"><value>(no se pudo quitar el original, existen ambas copias)</value></data>
+  <data name="detail.Purged" xml:space="preserve"><value>(quitado de la Papelera de reciclaje)</value></data>
+  <data name="kind.RecycleFolder" xml:space="preserve"><value>Reciclar carpeta</value></data>
+  <data name="detail.NotRecognized" xml:space="preserve"><value>(no es una carpeta de proyecto reconocida, no se tocó)</value></data>
+  <data name="nav.bin" xml:space="preserve"><value>Papelera</value></data>
+  <data name="nav.developer" xml:space="preserve"><value>Desarrollo</value></data>
+  <data name="nav.sense" xml:space="preserve"><value>Sensor</value></data>
+  <data name="move.title" xml:space="preserve"><value>Mover archivos a otra unidad</value></data>
+  <data name="move.explain" xml:space="preserve"><value>Cada archivo se copia y se compara con el original. Solo entonces se quita el original. No se sobrescribe nada.</value></data>
+  <data name="move.open" xml:space="preserve"><value>Mover a otra unidad...</value></data>
+  <data name="move.card.title" xml:space="preserve"><value>Libera espacio moviendo archivos</value></data>
+  <data name="move.card.explain" xml:space="preserve"><value>Elige archivos personales y llévalos a otra unidad, comprobando cada copia.</value></data>
+  <data name="move.add" xml:space="preserve"><value>Añadir archivos...</value></data>
+  <data name="move.destination" xml:space="preserve"><value>Carpeta de destino</value></data>
+  <data name="move.apply" xml:space="preserve"><value>Mover seleccionados</value></data>
+  <data name="move.conflict" xml:space="preserve"><value>Ya hay un archivo con este nombre. Se omite salvo que conserves ambos.</value></data>
+  <data name="move.keepBoth" xml:space="preserve"><value>Conservar ambos, como {0}</value></data>
+  <data name="move.summary" xml:space="preserve"><value>Archivos para mover: {0} ({1}). Libre en el destino: {2}.</value></data>
+  <data name="move.choosePrompt" xml:space="preserve"><value>Elige una carpeta de destino en otra unidad.</value></data>
+  <data name="move.sameDrive" xml:space="preserve"><value>El destino está en la misma unidad que algunos archivos. Esos se omitirán.</value></data>
+  <data name="move.noSpace" xml:space="preserve"><value>No hay suficiente espacio libre en el destino.</value></data>
+  <data name="move.oneDrive" xml:space="preserve"><value>Solo hay una unidad conectada. Conecta otra para mover archivos.</value></data>
+  <data name="move.result" xml:space="preserve"><value>Movidos: {0}. Sin mover: {1}.</value></data>
+  <data name="move.empty" xml:space="preserve"><value>Añade los archivos que quieras mover.</value></data>
+  <data name="bin.explain" xml:space="preserve"><value>Los archivos reciclados siguen ocupando espacio hasta que salen de la Papelera.</value></data>
+  <data name="bin.total" xml:space="preserve"><value>En tu Papelera: {0} elementos, {1}.</value></data>
+  <data name="bin.mine" xml:space="preserve"><value>Reciclado por esta aplicación</value></data>
+  <data name="bin.mine.total" xml:space="preserve"><value>{0} elementos, {1}</value></data>
+  <data name="bin.age" xml:space="preserve"><value>Antigüedad</value></data>
+  <data name="bin.age.all" xml:space="preserve"><value>Todo</value></data>
+  <data name="bin.age.week" xml:space="preserve"><value>Más de 7 días</value></data>
+  <data name="bin.age.month" xml:space="preserve"><value>Más de 30 días</value></data>
+  <data name="bin.purge" xml:space="preserve"><value>Quitar estos definitivamente</value></data>
+  <data name="bin.purge.warning" xml:space="preserve"><value>Elementos que se eliminarán definitivamente: {0} ({1}). Solo los que recicló esta aplicación. No podrás deshacerlo.</value></data>
+  <data name="bin.emptyAll" xml:space="preserve"><value>Vaciar toda la Papelera</value></data>
+  <data name="bin.emptyAll.warning" xml:space="preserve"><value>Se eliminará definitivamente todo lo que hay en tu Papelera, en todas las unidades: {0} elementos, {1}. Incluye archivos que borraste tú fuera de esta aplicación. No se puede deshacer.</value></data>
+  <data name="bin.mine.empty" xml:space="preserve"><value>No hay nada reciclado por esta aplicación en la Papelera.</value></data>
+  <data name="bin.done" xml:space="preserve"><value>Quitados: {0} elementos.</value></data>
+  <data name="bin.emptied" xml:space="preserve"><value>La Papelera está vacía.</value></data>
+  <data name="bin.failed" xml:space="preserve"><value>Windows no pudo vaciar la Papelera.</value></data>
+  <data name="dev.caches" xml:space="preserve"><value>Cachés y datos de herramientas</value></data>
+  <data name="dev.projects" xml:space="preserve"><value>Carpetas de proyectos</value></data>
+  <data name="dev.disks" xml:space="preserve"><value>Discos virtuales</value></data>
+  <data name="dev.measure" xml:space="preserve"><value>Medir cachés</value></data>
+  <data name="dev.clear" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="dev.copy" xml:space="preserve"><value>Copiar comando</value></data>
+  <data name="dev.clear.warning" xml:space="preserve"><value>¿Ejecutar "{0}"? Vacía la caché y no se puede deshacer. Los paquetes se vuelven a descargar cuando haga falta.</value></data>
+  <data name="dev.elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia herramientas de desarrollo. Copia el comando y ejecútalo en un terminal normal.</value></data>
+  <data name="dev.caches.empty" xml:space="preserve"><value>Mide las cachés para ver cuánto ocupan.</value></data>
+  <data name="dev.cleared" xml:space="preserve"><value>Hecho: {0}</value></data>
+  <data name="dev.failed" xml:space="preserve"><value>El comando falló: {0}</value></data>
+  <data name="dev.copied" xml:space="preserve"><value>Comando copiado.</value></data>
+  <data name="dev.running" xml:space="preserve"><value>Trabajando...</value></data>
+  <data name="dev.projects.choose" xml:space="preserve"><value>Elegir carpeta de proyectos...</value></data>
+  <data name="dev.projects.empty" xml:space="preserve"><value>Elige dónde están tus proyectos para encontrar carpetas de dependencias y compilación.</value></data>
+  <data name="dev.projects.none" xml:space="preserve"><value>No se encontraron carpetas de dependencias ni de compilación.</value></data>
+  <data name="dev.projects.detail" xml:space="preserve"><value>Último cambio: {0}. Se regenera con: {1}</value></data>
+  <data name="dev.disks.guide" xml:space="preserve"><value>Solo se informa de ellos. Docker: ejecuta "docker system prune" y luego compacta el disco desde Docker Desktop. WSL: borra archivos dentro de Linux, detén WSL y compacta el disco con diskpart.</value></data>
+  <data name="dev.disks.empty" xml:space="preserve"><value>No se encontraron discos de Docker ni de WSL.</value></data>
+  <data name="reason.project" xml:space="preserve"><value>Carpeta de dependencias o compilación</value></data>
+  <data name="sense.explain" xml:space="preserve"><value>El sensor de almacenamiento es la limpieza programada de Windows. Elige lo que quieres, cámbialo en la Configuración de Windows y compruébalo aquí.</value></data>
+  <data name="sense.source" xml:space="preserve"><value>Tus valores se leen de ajustes internos de Windows que Microsoft no documenta. Confírmalos en Configuración.</value></data>
+  <data name="sense.current" xml:space="preserve"><value>Ahora: {0}</value></data>
+  <data name="sense.want" xml:space="preserve"><value>Quieres</value></data>
+  <data name="sense.open" xml:space="preserve"><value>Abrir ajustes de almacenamiento</value></data>
+  <data name="sense.reread" xml:space="preserve"><value>Comprobar de nuevo</value></data>
+  <data name="sense.managed" xml:space="preserve"><value>Definido por directiva. La Configuración no puede cambiarlo.</value></data>
+  <data name="sense.matches" xml:space="preserve"><value>Coincide con lo que quieres</value></data>
+  <data name="sense.differs" xml:space="preserve"><value>Todavía distinto</value></data>
+  <data name="sense.unknown" xml:space="preserve"><value>Desconocido</value></data>
+  <data name="sense.Enabled" xml:space="preserve"><value>Sensor de almacenamiento</value></data>
+  <data name="sense.Cadence" xml:space="preserve"><value>Frecuencia</value></data>
+  <data name="sense.TemporaryFiles" xml:space="preserve"><value>Eliminar archivos temporales</value></data>
+  <data name="sense.RecycleBinDays" xml:space="preserve"><value>Borrar de la Papelera lo que tenga más de</value></data>
+  <data name="sense.DownloadsDays" xml:space="preserve"><value>Borrar descargas sin abrir durante</value></data>
+  <data name="sense.on" xml:space="preserve"><value>Activado</value></data>
+  <data name="sense.off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="sense.never" xml:space="preserve"><value>Nunca</value></data>
+  <data name="sense.days" xml:space="preserve"><value>{0} días</value></data>
+  <data name="sense.lowSpace" xml:space="preserve"><value>Cuando queda poco espacio</value></data>
+  <data name="sense.daily" xml:space="preserve"><value>Cada día</value></data>
+  <data name="sense.weekly" xml:space="preserve"><value>Cada semana</value></data>
+  <data name="sense.monthly" xml:space="preserve"><value>Cada mes</value></data>
+  <data name="history.bothCopies" xml:space="preserve"><value>Existen ambas copias: {0}</value></data>
+  <data name="recovery.moveBack" xml:space="preserve"><value>Se puede devolver</value></data>
+  <data name="dev.pnpm.note" xml:space="preserve"><value>Este es el almacén completo. La limpieza solo quita los paquetes que ningún proyecto usa.</value></data>
+  <data name="kind.DeleteFolder" xml:space="preserve"><value>Eliminar carpeta definitivamente</value></data>
+  <data name="detail.PartlyRemoved" xml:space="preserve"><value>(eliminada solo en parte, algo estaba en uso)</value></data>
+  <data name="reason.cache" xml:space="preserve"><value>Datos descargados que se pueden volver a obtener</value></data>
+  <data name="dev.review" xml:space="preserve"><value>Revisar...</value></data>
+  <data name="dev.inUse" xml:space="preserve"><value>En uso</value></data>
+  <data name="dev.toolchain" xml:space="preserve"><value>Herramientas de Rust {0}</value></data>
+  <data name="dev.toolchain.inUse" xml:space="preserve"><value>Versión predeterminada o activa. Nunca se quita.</value></data>
+  <data name="dev.toolchain.warning" xml:space="preserve"><value>¿Ejecutar "{0}"? Los proyectos que la exijan la volverán a descargar.</value></data>
+  <data name="dev.folder.Npx" xml:space="preserve"><value>Instalaciones de npx</value></data>
+  <data name="dev.folder.Gradle" xml:space="preserve"><value>Caché de Gradle</value></data>
+  <data name="dev.folder.CargoRegistry" xml:space="preserve"><value>Paquetes de Rust descargados</value></data>
+  <data name="dev.folder.VsCodeDownloads" xml:space="preserve"><value>Instaladores de extensiones de VS Code</value></data>
+  <data name="dev.folder.Playwright" xml:space="preserve"><value>Navegadores de Playwright</value></data>
+  <data name="dev.folder.Electron" xml:space="preserve"><value>Descargas de Electron</value></data>
+  <data name="dev.folder.note.Npx" xml:space="preserve"><value>Programas que ejecutaste con npx. Se vuelven a descargar al usarlos.</value></data>
+  <data name="dev.folder.note.Gradle" xml:space="preserve"><value>Cierra Android Studio y detén Gradle antes. La siguiente compilación será mucho más lenta.</value></data>
+  <data name="dev.folder.note.CargoRegistry" xml:space="preserve"><value>La siguiente compilación con cargo volverá a descargar los paquetes.</value></data>
+  <data name="dev.folder.note.VsCodeDownloads" xml:space="preserve"><value>Instaladores que quedaron tras instalar extensiones. Las extensiones siguen instaladas.</value></data>
+  <data name="dev.folder.note.Playwright" xml:space="preserve"><value>Las pruebas necesitarán "npx playwright install" de nuevo.</value></data>
+  <data name="dev.folder.note.Electron" xml:space="preserve"><value>Electron se vuelve a descargar cuando un proyecto lo necesite.</value></data>
+  <data name="dev.docker.check" xml:space="preserve"><value>Comprobar Docker</value></data>
+  <data name="dev.docker.unchecked" xml:space="preserve"><value>Comprueba Docker para ver cuánto ocupa.</value></data>
+  <data name="dev.docker.state.NotInstalled" xml:space="preserve"><value>No se encontró Docker.</value></data>
+  <data name="dev.docker.state.Elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia Docker. Copia un comando y ejecútalo en un terminal normal.</value></data>
+  <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker apunta a otro equipo. La aplicación solo limpia un motor de Docker de este PC.</value></data>
+  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Abre Docker Desktop y vuelve a comprobar.</value></data>
+  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker. Los volúmenes nunca se eliminan.</value></data>
+  <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Contenedores detenidos</value></data>
+  <data name="dev.docker.BuildCache" xml:space="preserve"><value>Caché de compilación</value></data>
+  <data name="dev.docker.UnusedImages" xml:space="preserve"><value>Imágenes sin usar</value></data>
+  <data name="dev.docker.warn.StoppedContainers" xml:space="preserve"><value>Elimina todos los contenedores detenidos, incluidos los datos escritos dentro que no estén en un volumen.</value></data>
+  <data name="dev.docker.warn.BuildCache" xml:space="preserve"><value>Elimina la caché de compilación sin usar. Las siguientes compilaciones serán más lentas.</value></data>
+  <data name="dev.docker.warn.UnusedImages" xml:space="preserve"><value>Elimina todas las imágenes que ningún contenedor usa, incluidas las que creaste aquí y no se pueden volver a descargar.</value></data>
+  <data name="dev.docker.compact" xml:space="preserve"><value>La limpieza suele liberar espacio dentro del disco de Docker sin reducir el archivo. Para reducirlo, cierra Docker Desktop y compacta el disco con diskpart como administrador.</value></data>
+  <data name="nav.folders" xml:space="preserve"><value>Analizar carpeta</value></data>
+  <data name="nav.ai" xml:space="preserve"><value>Archivos de IA</value></data>
+  <data name="scan.choose" xml:space="preserve"><value>Elegir carpeta...</value></data>
+  <data name="scan.cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="scan.up" xml:space="preserve"><value>Subir</value></data>
+  <data name="scan.reveal" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
+  <data name="scan.resize" xml:space="preserve"><value>Cambiar el tamaño de los paneles</value></data>
+  <data name="scan.rest" xml:space="preserve"><value>Todo lo demás</value></data>
+  <data name="scan.drop" xml:space="preserve"><value>Elige una carpeta, o suéltala aquí, para ver qué ocupa su espacio.</value></data>
+  <data name="scan.summary" xml:space="preserve"><value>{0} en {1} archivos</value></data>
+  <data name="scan.partial" xml:space="preserve"><value>Los totales son parciales. Ubicaciones no contadas, como vínculos y carpetas protegidas: {0}.</value></data>
+  <data name="scan.progress" xml:space="preserve"><value>Analizando. Archivos encontrados: {0}. {1}</value></data>
+  <data name="ai.refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="ai.addFolder" xml:space="preserve"><value>Añadir carpeta de proyectos...</value></data>
+  <data name="ai.kind" xml:space="preserve"><value>Tipo de archivo</value></data>
+  <data name="ai.kind.Instructions" xml:space="preserve"><value>Instrucciones</value></data>
+  <data name="ai.kind.Skill" xml:space="preserve"><value>Habilidades</value></data>
+  <data name="ai.kind.Memory" xml:space="preserve"><value>Memoria</value></data>
+  <data name="ai.kind.History" xml:space="preserve"><value>Historial de chats</value></data>
+  <data name="ai.age" xml:space="preserve"><value>Antigüedad del historial</value></data>
+  <data name="ai.age.month" xml:space="preserve"><value>De más de 30 días</value></data>
+  <data name="ai.age.quarter" xml:space="preserve"><value>De más de 90 días</value></data>
+  <data name="ai.age.week" xml:space="preserve"><value>De más de 7 días</value></data>
+  <data name="ai.search" xml:space="preserve"><value>Buscar por nombre, proyecto o herramienta</value></data>
+  <data name="ai.preview" xml:space="preserve"><value>Vista previa del archivo</value></data>
+  <data name="ai.noPreview" xml:space="preserve"><value>El historial de chats no se lee ni se muestra. Puede contener contraseñas y texto privado.</value></data>
+  <data name="ai.history.note" xml:space="preserve"><value>Los chats eliminados no se pueden reanudar salvo que los restaures. Solo se leen nombres, fechas y tamaños.</value></data>
+  <data name="ai.managed" xml:space="preserve"><value>Instalado por un complemento, solo lectura</value></data>
+  <data name="ai.open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="ai.reveal" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
+  <data name="ai.selectAll" xml:space="preserve"><value>Seleccionar lo mostrado</value></data>
+  <data name="ai.remove" xml:space="preserve"><value>Revisar eliminación...</value></data>
+  <data name="ai.shown" xml:space="preserve"><value>Mostrados: {0} archivos, {1}</value></data>
+  <data name="ai.scanning" xml:space="preserve"><value>Buscando archivos de IA...</value></data>
+  <data name="reason.aiFile" xml:space="preserve"><value>Archivo de instrucciones, habilidad o memoria de IA que elegiste</value></data>
+  <data name="reason.aiHistory" xml:space="preserve"><value>Historial antiguo de chats de IA que elegiste</value></data>
+  <data name="nav.unused" xml:space="preserve"><value>Sin usar</value></data>
+  <data name="nav.tasks" xml:space="preserve"><value>Tareas</value></data>
+  <data name="unused.files" xml:space="preserve"><value>Archivos antiguos</value></data>
+  <data name="unused.files.age" xml:space="preserve"><value>Tiempo sin cambios</value></data>
+  <data name="unused.files.age6" xml:space="preserve"><value>Sin modificar desde hace 6 meses</value></data>
+  <data name="unused.files.age12" xml:space="preserve"><value>Sin modificar desde hace un año</value></data>
+  <data name="unused.files.age3" xml:space="preserve"><value>Sin modificar desde hace 3 meses</value></data>
+  <data name="unused.files.scanning" xml:space="preserve"><value>Buscando archivos antiguos...</value></data>
+  <data name="unused.files.empty" xml:space="preserve"><value>Elige una carpeta para encontrar archivos que no han cambiado en mucho tiempo.</value></data>
+  <data name="unused.files.none" xml:space="preserve"><value>No hay archivos tan antiguos en esta carpeta.</value></data>
+  <data name="unused.files.found" xml:space="preserve"><value>{0} archivos antiguos, {1}. En la lista: {2}, los mayores primero. Sin modificar no significa sin usar.</value></data>
+  <data name="unused.files.review" xml:space="preserve"><value>Revisar seleccionados</value></data>
+  <data name="unused.apps" xml:space="preserve"><value>Aplicaciones</value></data>
+  <data name="unused.apps.sort" xml:space="preserve"><value>Ordenar aplicaciones por</value></data>
+  <data name="unused.apps.sort.size" xml:space="preserve"><value>Las mayores primero</value></data>
+  <data name="unused.apps.sort.name" xml:space="preserve"><value>Por nombre</value></data>
+  <data name="unused.apps.sort.usage" xml:space="preserve"><value>Más tiempo sin un inicio registrado</value></data>
+  <data name="unused.apps.note" xml:space="preserve"><value>Solo aplicaciones de escritorio. Los tamaños son los que declaró cada instalador. Windows no guarda una fecha de último uso fiable: el uso sale de registros del Explorador sin documentar, y no tener registro no significa que no se use.</value></data>
+  <data name="unused.apps.noSize" xml:space="preserve"><value>Tamaño desconocido</value></data>
+  <data name="unused.apps.installed" xml:space="preserve"><value>Instalada el {0}</value></data>
+  <data name="unused.apps.noTrace" xml:space="preserve"><value>Sin registro de uso</value></data>
+  <data name="unused.apps.lastRun" xml:space="preserve"><value>Último inicio registrado: {0}</value></data>
+  <data name="unused.apps.maybe" xml:space="preserve"><value>Quizá sin usar. Último inicio registrado: {0}</value></data>
+  <data name="unused.apps.uninstall" xml:space="preserve"><value>Desinstalar...</value></data>
+  <data name="unused.apps.openSettings" xml:space="preserve"><value>Abrir Aplicaciones instaladas</value></data>
+  <data name="unused.apps.warning" xml:space="preserve"><value>¿Iniciar el desinstalador de {0}? Esta aplicación no puede deshacer una desinstalación.</value></data>
+  <data name="unused.apps.running" xml:space="preserve"><value>Esperando al desinstalador de {0}.</value></data>
+  <data name="unused.apps.removed" xml:space="preserve"><value>{0} ya no aparece en la lista de instaladas.</value></data>
+  <data name="unused.apps.still" xml:space="preserve"><value>{0} sigue en la lista. Puede que el desinstalador siga abierto, o que se cancelara o fallara.</value></data>
+  <data name="unused.apps.restart" xml:space="preserve"><value>{0} necesita reiniciar para terminar la desinstalación.</value></data>
+  <data name="unused.apps.failed" xml:space="preserve"><value>No se pudo iniciar el desinstalador: {0}</value></data>
+  <data name="unused.apps.settings" xml:space="preserve"><value>Se abrió Aplicaciones instaladas en Configuración de Windows. Desinstálala allí.</value></data>
+  <data name="reason.oldFile" xml:space="preserve"><value>Archivo sin modificar desde hace tiempo que elegiste</value></data>
+  <data name="tasks.processes" xml:space="preserve"><value>En ejecución</value></data>
+  <data name="tasks.startup" xml:space="preserve"><value>Inicio</value></data>
+  <data name="tasks.scheduled" xml:space="preserve"><value>Programadas</value></data>
+  <data name="tasks.sort" xml:space="preserve"><value>Ordenar procesos por</value></data>
+  <data name="tasks.sort.cpu" xml:space="preserve"><value>Más procesador</value></data>
+  <data name="tasks.sort.memory" xml:space="preserve"><value>Más memoria</value></data>
+  <data name="tasks.sort.name" xml:space="preserve"><value>Por nombre</value></data>
+  <data name="tasks.unavailable" xml:space="preserve"><value>n/d</value></data>
+  <data name="tasks.end" xml:space="preserve"><value>Finalizar tarea...</value></data>
+  <data name="tasks.end.warning" xml:space="preserve"><value>¿Finalizar {0} (proceso {1})? Se perderá el trabajo sin guardar.</value></data>
+  <data name="tasks.ended" xml:space="preserve"><value>Se finalizó {0}.</value></data>
+  <data name="tasks.endFailed" xml:space="preserve"><value>No se finalizó {0}. Puede que ya se hubiera cerrado o que Windows lo rechazara.</value></data>
+  <data name="tasks.toggle" xml:space="preserve"><value>Activar o desactivar...</value></data>
+  <data name="tasks.toggle.warning" xml:space="preserve"><value>{0} está ahora: {1}. ¿Cambiarlo?</value></data>
+  <data name="tasks.failed" xml:space="preserve"><value>No se pudo leer la lista: {0}</value></data>
+  <data name="tasks.startup.note" xml:space="preserve"><value>Al desactivar una entrada se guarda una copia para volver a activarla. Las entradas para todos los usuarios requieren permisos de administrador.</value></data>
+  <data name="tasks.startup.state.On" xml:space="preserve"><value>Activado</value></data>
+  <data name="tasks.startup.state.Off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="tasks.startup.state.OffByWindows" xml:space="preserve"><value>Desactivado en el Administrador de tareas</value></data>
+  <data name="tasks.startup.source.UserRun" xml:space="preserve"><value>Registro, solo tú</value></data>
+  <data name="tasks.startup.source.MachineRun" xml:space="preserve"><value>Registro, todos los usuarios</value></data>
+  <data name="tasks.startup.source.MachineRun32" xml:space="preserve"><value>Registro, todos los usuarios, 32 bits</value></data>
+  <data name="tasks.startup.source.UserFolder" xml:space="preserve"><value>Carpeta Inicio, solo tú</value></data>
+  <data name="tasks.startup.source.CommonFolder" xml:space="preserve"><value>Carpeta Inicio, todos los usuarios</value></data>
+  <data name="tasks.startup.windows" xml:space="preserve"><value>{0} se desactivó en el Administrador de tareas. Vuelve a activarlo allí.</value></data>
+  <data name="tasks.startup.outcome.Done" xml:space="preserve"><value>Se cambió {0}. Se aplicará en el próximo inicio de sesión.</value></data>
+  <data name="tasks.startup.outcome.NeedsAdministrator" xml:space="preserve"><value>{0} afecta a todos los usuarios. Ejecuta la aplicación como administrador para cambiarlo.</value></data>
+  <data name="tasks.startup.outcome.Changed" xml:space="preserve"><value>{0} cambió fuera de la aplicación. Se volvió a leer la lista.</value></data>
+  <data name="tasks.startup.outcome.Conflict" xml:space="preserve"><value>{0} ya tiene una entrada más reciente, así que no se restauró la guardada encima.</value></data>
+  <data name="tasks.startup.outcome.Failed" xml:space="preserve"><value>No se pudo cambiar {0}.</value></data>
+  <data name="tasks.scheduled.note" xml:space="preserve"><value>Las tareas de \Microsoft forman parte de Windows y no se muestran. Para deshacer, vuelve a activar la tarea aquí.</value></data>
+  <data name="tasks.scheduled.last" xml:space="preserve"><value>Última ejecución: {0}</value></data>
+  <data name="tasks.scheduled.next" xml:space="preserve"><value>Próxima ejecución: {0}</value></data>
+  <data name="tasks.scheduled.done" xml:space="preserve"><value>Se cambió {0}.</value></data>
+  <data name="tasks.scheduled.denied" xml:space="preserve"><value>No se cambió {0}. Puede que requiera permisos de administrador.</value></data>
+  <data name="map.used" xml:space="preserve"><value>Usado</value></data>
+  <data name="map.free" xml:space="preserve"><value>Libre</value></data>
+  <data name="map.scan" xml:space="preserve"><value>Ver qué ocupa esta unidad</value></data>
+  <data name="map.rescan" xml:space="preserve"><value>Analizar de nuevo</value></data>
+  <data name="map.unscanned" xml:space="preserve"><value>Hasta analizar la unidad solo se conocen el espacio usado y el libre.</value></data>
+  <data name="map.scanned" xml:space="preserve"><value>Analizado a las {0}. Se basa en el tamaño de los archivos, así que las cifras son aproximadas. Otros es Windows, tus demás archivos y las carpetas que no se pudieron leer.</value></data>
+  <data name="map.stale" xml:space="preserve"><value>Hubo cambios desde este análisis. Analiza de nuevo para ver cifras actuales.</value></data>
+  <data name="area.Developer" xml:space="preserve"><value>Desarrollo</value></data>
+  <data name="area.Apps" xml:space="preserve"><value>Aplicaciones</value></data>
+  <data name="area.AiFiles" xml:space="preserve"><value>Archivos de IA</value></data>
+  <data name="area.Downloads" xml:space="preserve"><value>Descargas</value></data>
+  <data name="area.RecycleBin" xml:space="preserve"><value>Papelera</value></data>
+  <data name="area.Other" xml:space="preserve"><value>Otros</value></data>
+  <data name="area.hint.Developer" xml:space="preserve"><value>Herramientas, cachés y compilaciones</value></data>
+  <data name="area.hint.Apps" xml:space="preserve"><value>Carpetas de programas instalados</value></data>
+  <data name="area.hint.AiFiles" xml:space="preserve"><value>Carpetas de herramientas de IA</value></data>
+  <data name="area.hint.Downloads" xml:space="preserve"><value>Tu carpeta Descargas</value></data>
+  <data name="area.hint.RecycleBin" xml:space="preserve"><value>Se libera al vaciarla</value></data>
+  <data name="area.hint.Other" xml:space="preserve"><value>Windows y tus demás archivos</value></data>
+  <data name="risk.BuiltAgain" xml:space="preserve"><value>Tus herramientas lo vuelven a generar</value></data>
+  <data name="risk.DownloadsAgain" xml:space="preserve"><value>Se descarga de nuevo cuando haga falta</value></data>
+  <data name="risk.DownloadsOrBuildsAgain" xml:space="preserve"><value>Hay que descargarlo o compilarlo de nuevo</value></data>
+  <data name="risk.Lost" xml:space="preserve"><value>No se puede recuperar</value></data>
+  <data name="risk.projects" xml:space="preserve"><value>Tus herramientas las vuelven a generar. Las versiones pueden cambiar si no están fijadas.</value></data>
+  <data name="scan.mostly" xml:space="preserve"><value>Sobre todo {0}</value></data>
+  <data name="storage.changes" xml:space="preserve"><value>Cambios</value></data>
+  <data name="storage.changes.from" xml:space="preserve"><value>Análisis anterior</value></data>
+  <data name="storage.changes.to" xml:space="preserve"><value>Análisis posterior</value></data>
+  <data name="storage.changes.delete" xml:space="preserve"><value>Eliminar el resumen anterior</value></data>
+  <data name="storage.changes.empty" xml:space="preserve"><value>Analiza el mismo lugar dos veces para ver qué creció. Solo se guardan tamaños de carpetas, en este equipo.</value></data>
+  <data name="storage.changes.none" xml:space="preserve"><value>No cambió ninguna carpeta de 10 MB o más.</value></data>
+  <data name="storage.changes.partial" xml:space="preserve"><value>Al menos uno de estos análisis fue parcial, así que algunos cambios pueden reflejar solo lo que no se pudo leer.</value></data>
+  <data name="storage.changes.limit" xml:space="preserve"><value>Solo se guardan las carpetas de 10 MB o más.</value></data>
+  <data name="storage.change.Grew" xml:space="preserve"><value>Creció</value></data>
+  <data name="storage.change.Shrank" xml:space="preserve"><value>Se redujo</value></data>
+  <data name="storage.change.Appeared" xml:space="preserve"><value>Nueva o ahora supera 10 MB</value></data>
+  <data name="storage.change.Disappeared" xml:space="preserve"><value>Eliminada o ya por debajo de 10 MB</value></data>
+  <data name="storage.snapshot" xml:space="preserve"><value>{0}  {1}  {2}</value></data>
+  <data name="storage.treemap" xml:space="preserve"><value>Ver como mapa</value></data>
+  <data name="storage.fast" xml:space="preserve"><value>Análisis rápido (administrador, NTFS)</value></data>
+  <data name="storage.fast.note" xml:space="preserve"><value>Lee la tabla de archivos de la unidad. Es más rápido, pero depende del formato NTFS; usa el análisis normal si las cifras parecen erróneas.</value></data>
+  <data name="storage.fast.fallback" xml:space="preserve"><value>No fue posible el análisis rápido, así que se usó el normal: {0}</value></data>
+  <data name="storage.about" xml:space="preserve"><value>Sobre este elemento</value></data>
+  <data name="storage.about.risk" xml:space="preserve"><value>Si se elimina: {0}</value></data>
+  <data name="storage.about.restore" xml:space="preserve"><value>Para recuperarlo: {0}</value></data>
+  <data name="explain.Unknown.what" xml:space="preserve"><value>La aplicación no lo reconoce.</value></data>
+  <data name="explain.Unknown.risk" xml:space="preserve"><value>Se desconoce. No des por hecho que es seguro: revisa el contenido o déjalo.</value></data>
+  <data name="explain.Unknown.restore" xml:space="preserve"><value>Solo desde la Papelera o tu propia copia.</value></data>
+  <data name="explain.Windows.what" xml:space="preserve"><value>Parte de Windows.</value></data>
+  <data name="explain.Windows.risk" xml:space="preserve"><value>Windows puede dejar de funcionar. No lo elimines a mano.</value></data>
+  <data name="explain.Windows.restore" xml:space="preserve"><value>Reparar o reinstalar Windows.</value></data>
+  <data name="explain.ComponentStore.what" xml:space="preserve"><value>El almacén de componentes de Windows, usado para actualizar y reparar.</value></data>
+  <data name="explain.ComponentStore.risk" xml:space="preserve"><value>Las actualizaciones y reparaciones pueden fallar. Usa Configuración, nunca lo borres a mano.</value></data>
+  <data name="explain.ComponentStore.restore" xml:space="preserve"><value>Reparar o reinstalar Windows.</value></data>
+  <data name="explain.InstallerCache.what" xml:space="preserve"><value>Archivos que los programas instalados necesitan para actualizarse o desinstalarse.</value></data>
+  <data name="explain.InstallerCache.risk" xml:space="preserve"><value>Puede que los programas ya no se actualicen ni se desinstalen.</value></data>
+  <data name="explain.InstallerCache.restore" xml:space="preserve"><value>Reinstalar el programa afectado.</value></data>
+  <data name="explain.UpdateDownloads.what" xml:space="preserve"><value>Archivos descargados por Windows Update.</value></data>
+  <data name="explain.UpdateDownloads.risk" xml:space="preserve"><value>Una actualización en curso puede fallar. Límpialo desde Configuración.</value></data>
+  <data name="explain.UpdateDownloads.restore" xml:space="preserve"><value>Windows los vuelve a descargar.</value></data>
+  <data name="explain.ProgramFiles.what" xml:space="preserve"><value>Un programa instalado.</value></data>
+  <data name="explain.ProgramFiles.risk" xml:space="preserve"><value>El programa deja de funcionar y quedan restos. Mejor desinstálalo.</value></data>
+  <data name="explain.ProgramFiles.restore" xml:space="preserve"><value>Reinstalar el programa.</value></data>
+  <data name="explain.ProgramData.what" xml:space="preserve"><value>Datos que los programas comparten entre usuarios.</value></data>
+  <data name="explain.ProgramData.risk" xml:space="preserve"><value>Los programas pueden perder ajustes, licencias o datos.</value></data>
+  <data name="explain.ProgramData.restore" xml:space="preserve"><value>Normalmente solo desde una copia.</value></data>
+  <data name="explain.AppData.what" xml:space="preserve"><value>Ajustes y datos de tus aplicaciones.</value></data>
+  <data name="explain.AppData.risk" xml:space="preserve"><value>Las aplicaciones pueden perder sesiones, ajustes y trabajo.</value></data>
+  <data name="explain.AppData.restore" xml:space="preserve"><value>Normalmente solo desde una copia.</value></data>
+  <data name="explain.Temporary.what" xml:space="preserve"><value>Archivos temporales.</value></data>
+  <data name="explain.Temporary.risk" xml:space="preserve"><value>Bajo para archivos antiguos. Los programas abiertos pueden usar los recientes.</value></data>
+  <data name="explain.Temporary.restore" xml:space="preserve"><value>Se vuelven a crear cuando hacen falta.</value></data>
+  <data name="explain.CrashDumps.what" xml:space="preserve"><value>Registros de fallos, para diagnosticarlos.</value></data>
+  <data name="explain.CrashDumps.risk" xml:space="preserve"><value>Pierdes la información de fallos pasados.</value></data>
+  <data name="explain.CrashDumps.restore" xml:space="preserve"><value>No se pueden recrear.</value></data>
+  <data name="explain.RecycleBin.what" xml:space="preserve"><value>Archivos en espera en la Papelera.</value></data>
+  <data name="explain.RecycleBin.risk" xml:space="preserve"><value>Vaciarla los elimina definitivamente.</value></data>
+  <data name="explain.RecycleBin.restore" xml:space="preserve"><value>Restáuralos antes de vaciarla.</value></data>
+  <data name="explain.PageFile.what" xml:space="preserve"><value>Memoria que Windows guarda en disco.</value></data>
+  <data name="explain.PageFile.risk" xml:space="preserve"><value>Las aplicaciones pueden fallar al quedarse sin memoria. Cámbialo en Windows.</value></data>
+  <data name="explain.PageFile.restore" xml:space="preserve"><value>Actívalo de nuevo en memoria virtual.</value></data>
+  <data name="explain.HibernationFile.what" xml:space="preserve"><value>Usado por la hibernación y el inicio rápido.</value></data>
+  <data name="explain.HibernationFile.risk" xml:space="preserve"><value>La hibernación deja de funcionar. Desactívala con powercfg, no borrando.</value></data>
+  <data name="explain.HibernationFile.restore" xml:space="preserve"><value>Ejecutar powercfg /hibernate on.</value></data>
+  <data name="explain.Downloads.what" xml:space="preserve"><value>Cosas que descargaste.</value></data>
+  <data name="explain.Downloads.risk" xml:space="preserve"><value>Son tus archivos; algunos pueden no existir en otro sitio.</value></data>
+  <data name="explain.Downloads.restore" xml:space="preserve"><value>Descargar de nuevo, si la fuente aún lo tiene.</value></data>
+  <data name="explain.PersonalFiles.what" xml:space="preserve"><value>Tus propios archivos.</value></data>
+  <data name="explain.PersonalFiles.risk" xml:space="preserve"><value>Pérdida de trabajo o recuerdos.</value></data>
+  <data name="explain.PersonalFiles.restore" xml:space="preserve"><value>Solo desde la Papelera o una copia.</value></data>
+  <data name="explain.CloudFolder.what" xml:space="preserve"><value>Una carpeta sincronizada con la nube.</value></data>
+  <data name="explain.CloudFolder.risk" xml:space="preserve"><value>Borrar puede eliminar la copia en la nube y en otros equipos.</value></data>
+  <data name="explain.CloudFolder.restore" xml:space="preserve"><value>La papelera del servicio, durante un tiempo limitado.</value></data>
+  <data name="explain.NodeModules.what" xml:space="preserve"><value>Paquetes descargados para un proyecto JavaScript.</value></data>
+  <data name="explain.NodeModules.risk" xml:space="preserve"><value>El proyecto no funcionará hasta instalarlos de nuevo.</value></data>
+  <data name="explain.NodeModules.restore" xml:space="preserve"><value>Ejecuta la instalación del gestor de paquetes en el proyecto.</value></data>
+  <data name="explain.BuildOutput.what" xml:space="preserve"><value>Archivos compilados desde el código de un proyecto.</value></data>
+  <data name="explain.BuildOutput.risk" xml:space="preserve"><value>La próxima compilación tarda más.</value></data>
+  <data name="explain.BuildOutput.restore" xml:space="preserve"><value>Compila el proyecto de nuevo.</value></data>
+  <data name="explain.PythonEnvironment.what" xml:space="preserve"><value>Un entorno virtual de Python.</value></data>
+  <data name="explain.PythonEnvironment.risk" xml:space="preserve"><value>El proyecto no funcionará hasta recrearlo.</value></data>
+  <data name="explain.PythonEnvironment.restore" xml:space="preserve"><value>Créalo de nuevo e instala los requisitos.</value></data>
+  <data name="explain.PackageCache.what" xml:space="preserve"><value>Descargas guardadas por una herramienta de desarrollo.</value></data>
+  <data name="explain.PackageCache.risk" xml:space="preserve"><value>Se descargan otra vez; las compilaciones sin conexión pueden fallar.</value></data>
+  <data name="explain.PackageCache.restore" xml:space="preserve"><value>La herramienta los descarga cuando hacen falta.</value></data>
+  <data name="explain.DockerData.what" xml:space="preserve"><value>Imágenes, contenedores y volúmenes de Docker.</value></data>
+  <data name="explain.DockerData.risk" xml:space="preserve"><value>Se pierden todos los contenedores y sus datos. Usa Docker para limpiar.</value></data>
+  <data name="explain.DockerData.restore" xml:space="preserve"><value>Las imágenes se pueden recuperar; los datos de volúmenes no.</value></data>
+  <data name="explain.GitHistory.what" xml:space="preserve"><value>El historial de un repositorio Git.</value></data>
+  <data name="explain.GitHistory.risk" xml:space="preserve"><value>Se pierde todo el historial y el trabajo sin subir.</value></data>
+  <data name="explain.GitHistory.restore" xml:space="preserve"><value>Clonar de nuevo, solo lo que se subió.</value></data>
+  <data name="explain.AiData.what" xml:space="preserve"><value>Instrucciones, memoria e historial de una herramienta de IA.</value></data>
+  <data name="explain.AiData.risk" xml:space="preserve"><value>La herramienta olvida; puedes perder sesiones.</value></data>
+  <data name="explain.AiData.restore" xml:space="preserve"><value>Solo desde la Papelera o una copia.</value></data>
+  <data name="nav.system" xml:space="preserve"><value>Sistema</value></data>
+  <data name="kind.Setting" xml:space="preserve"><value>Ajuste cambiado</value></data>
+  <data name="reason.setting" xml:space="preserve"><value>Cambiado en la aplicación</value></data>
+  <data name="recovery.setting" xml:space="preserve"><value>Se puede volver al valor anterior</value></data>
+  <data name="setting.startup" xml:space="preserve"><value>Elemento de inicio: {0}</value></data>
+  <data name="setting.task" xml:space="preserve"><value>Tarea programada: {0}</value></data>
+  <data name="setting.power.plan" xml:space="preserve"><value>Plan de energía</value></data>
+  <data name="setting.power.screen.ac" xml:space="preserve"><value>Apagar la pantalla con corriente</value></data>
+  <data name="setting.power.screen.dc" xml:space="preserve"><value>Apagar la pantalla con batería</value></data>
+  <data name="setting.power.sleep.ac" xml:space="preserve"><value>Suspender con corriente</value></data>
+  <data name="setting.power.sleep.dc" xml:space="preserve"><value>Suspender con batería</value></data>
+  <data name="setting.effects.animations" xml:space="preserve"><value>Animaciones dentro de las ventanas</value></data>
+  <data name="setting.effects.minimize" xml:space="preserve"><value>Animación al minimizar y maximizar</value></data>
+  <data name="setting.effects.transparency" xml:space="preserve"><value>Efectos de transparencia</value></data>
+  <data name="setting.privacy.advertisingId" xml:space="preserve"><value>Las aplicaciones pueden usar tu id. de publicidad</value></data>
+  <data name="setting.privacy.tailored" xml:space="preserve"><value>Experiencias personalizadas con datos de diagnóstico</value></data>
+  <data name="setting.privacy.diagnostics" xml:space="preserve"><value>Nivel de datos de diagnóstico fijado por directiva</value></data>
+  <data name="value.on" xml:space="preserve"><value>Activado</value></data>
+  <data name="value.off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="value.never" xml:space="preserve"><value>Nunca</value></data>
+  <data name="value.minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="value.unknown" xml:space="preserve"><value>No disponible</value></data>
+  <data name="system.settings" xml:space="preserve"><value>Ajustes</value></data>
+  <data name="system.features" xml:space="preserve"><value>Características de Windows</value></data>
+  <data name="system.scope.pc" xml:space="preserve"><value>Todo el equipo. Se aplica al instante.</value></data>
+  <data name="system.scope.user" xml:space="preserve"><value>Tu cuenta. Se aplica al instante; algunas aplicaciones abiertas, al reabrirlas.</value></data>
+  <data name="system.managed" xml:space="preserve"><value>Lo gestiona tu organización o una directiva; no se puede cambiar aquí.</value></data>
+  <data name="system.open" xml:space="preserve"><value>Abrir Configuración</value></data>
+  <data name="system.changed" xml:space="preserve"><value>Cambiado y comprobado: {0}. El historial puede deshacerlo.</value></data>
+  <data name="system.failed" xml:space="preserve"><value>El cambio no se aplicó: {0}</value></data>
+  <data name="system.restore.note" xml:space="preserve"><value>Deshacer en Historial revierte un cambio de esta aplicación. Restaurar sistema es otra herramienta de Windows que revierte archivos y ajustes del sistema.</value></data>
+  <data name="system.restore.open" xml:space="preserve"><value>Abrir Restaurar sistema</value></data>
+  <data name="system.features.onlyOn" xml:space="preserve"><value>Mostrar solo las activadas</value></data>
+  <data name="system.features.impact" xml:space="preserve"><value>Al desactivar una característica se quita lo que depende de ella y puede hacer falta reiniciar. Para recuperarla, actívala de nuevo en la misma ventana; puede que Windows tenga que descargarla.</value></data>
+  <data name="system.features.open" xml:space="preserve"><value>Cambiar en Windows</value></data>
+  <data name="system.features.loading" xml:space="preserve"><value>Leyendo características...</value></data>
+  <data name="system.features.none" xml:space="preserve"><value>Windows no informó de sus características.</value></data>
+  <data name="system.features.changed" xml:space="preserve"><value>{0} características cambiaron de estado.</value></data>
+  <data name="system.features.same" xml:space="preserve"><value>Nada cambió: se canceló la ventana o Windows no pudo aplicar el cambio.</value></data>
+  <data name="system.features.restart" xml:space="preserve"><value>Windows espera un reinicio para terminar ({0} características ya aparecen cambiadas).</value></data>
+  <data name="restore.Created" xml:space="preserve"><value>Se creó un punto de restauración.</value></data>
+  <data name="restore.NotCreated" xml:space="preserve"><value>No aparece un punto de restauración nuevo. Windows crea como máximo uno al día y la protección del sistema puede estar desactivada.</value></data>
+  <data name="restore.Unavailable" xml:space="preserve"><value>Windows no pudo crear un punto de restauración.</value></data>
+  <data name="restore.continue" xml:space="preserve"><value>¿Continuar sin él?</value></data>
+  <data name="monitor.cpu" xml:space="preserve"><value>Procesador</value></data>
+  <data name="monitor.memory" xml:space="preserve"><value>Memoria</value></data>
+  <data name="monitor.disk" xml:space="preserve"><value>Actividad de disco</value></data>
+  <data name="monitor.memoryOf" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="monitor.free" xml:space="preserve"><value>{0} {1} libres</value></data>
+  <data name="monitor.details" xml:space="preserve"><value>Qué está usando recursos</value></data>
+  <data name="monitor.topCpu" xml:space="preserve"><value>Procesador</value></data>
+  <data name="monitor.topMemory" xml:space="preserve"><value>Memoria</value></data>
+  <data name="monitor.diskNote" xml:space="preserve"><value>Windows no ofrece aquí la actividad de disco por programa; la cifra es de todas las unidades juntas.</value></data>
+  <data name="monitor.settings" xml:space="preserve"><value>Alertas y widget</value></data>
+  <data name="monitor.alerts" xml:space="preserve"><value>Avisarme del uso alto y del poco espacio</value></data>
+  <data name="monitor.scope" xml:space="preserve"><value>La vigilancia solo funciona con la aplicación o el widget abiertos. Una alerta no se repite hasta que el valor se recupera.</value></data>
+  <data name="monitor.cpuLimit" xml:space="preserve"><value>Procesador por encima del %</value></data>
+  <data name="monitor.memoryLimit" xml:space="preserve"><value>Memoria por encima del %</value></data>
+  <data name="monitor.seconds" xml:space="preserve"><value>durante segundos</value></data>
+  <data name="monitor.diskLimit" xml:space="preserve"><value>Espacio libre por debajo del %</value></data>
+  <data name="alert.Cpu" xml:space="preserve"><value>El procesador se ha mantenido al {0} % o más.</value></data>
+  <data name="alert.Memory" xml:space="preserve"><value>La memoria se ha mantenido al {0} % o más.</value></data>
+  <data name="alert.LowDisk" xml:space="preserve"><value>A {1} solo le queda un {0} % libre.</value></data>
+  <data name="widget.title" xml:space="preserve"><value>Widget de Stewardex</value></data>
+  <data name="widget.show" xml:space="preserve"><value>Mostrar el widget de escritorio</value></data>
+  <data name="widget.signIn" xml:space="preserve"><value>Iniciar el widget al iniciar sesión</value></data>
+  <data name="widget.open" xml:space="preserve"><value>Abrir la aplicación</value></data>
+  <data name="widget.preview" xml:space="preserve"><value>Vista previa de limpieza</value></data>
+  <data name="widget.close" xml:space="preserve"><value>Cerrar el widget</value></data>
+  <data name="nav.games" xml:space="preserve"><value>Juegos</value></data>
+  <data name="monitor.gpu" xml:space="preserve"><value>Gráficos</value></data>
+  <data name="games.profiles" xml:space="preserve"><value>Perfiles</value></data>
+  <data name="games.ready" xml:space="preserve"><value>Antes de jugar</value></data>
+  <data name="games.captures" xml:space="preserve"><value>Fotogramas</value></data>
+  <data name="games.plan.keep" xml:space="preserve"><value>Mantener el plan actual</value></data>
+  <data name="games.executable" xml:space="preserve"><value>Programa del juego</value></data>
+  <data name="games.browse" xml:space="preserve"><value>Elegir juego...</value></data>
+  <data name="games.animationsOff" xml:space="preserve"><value>Desactivar animaciones</value></data>
+  <data name="games.transparencyOff" xml:space="preserve"><value>Desactivar transparencia</value></data>
+  <data name="games.add" xml:space="preserve"><value>Añadir perfil</value></data>
+  <data name="games.remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="games.session.start" xml:space="preserve"><value>Iniciar sesión de juego</value></data>
+  <data name="games.session.end" xml:space="preserve"><value>Terminar y restaurar</value></data>
+  <data name="games.session.on" xml:space="preserve"><value>Sesión en curso: {0}</value></data>
+  <data name="games.session.off" xml:space="preserve"><value>No hay ninguna sesión de juego.</value></data>
+  <data name="games.session.busy" xml:space="preserve"><value>Hay otra sesión en curso: {0}</value></data>
+  <data name="games.session.warning" xml:space="preserve"><value>¿Aplicar este perfil para {0} hasta que se cierre el juego? {1}</value></data>
+  <data name="games.session.started" xml:space="preserve"><value>Perfil aplicado para {0}. Inicia el juego; los ajustes vuelven al cerrarlo.</value></data>
+  <data name="games.session.restored" xml:space="preserve"><value>Los ajustes se restauraron.</value></data>
+  <data name="games.session.kept" xml:space="preserve"><value>Se dejaron como están porque algo más los cambió: {0}</value></data>
+  <data name="games.gameMode" xml:space="preserve"><value>Modo de juego de Windows</value></data>
+  <data name="games.background" xml:space="preserve"><value>Programas que más memoria usan</value></data>
+  <data name="games.background.how" xml:space="preserve"><value>Cierra lo que no necesites desde cada programa. La página Tareas puede finalizar tus procesos.</value></data>
+  <data name="games.capture.how" xml:space="preserve"><value>Graba con PresentMon (herramienta gratuita de Intel, se instala aparte y requiere administrador) y luego importa el CSV. Las opciones cambian según la versión.</value></data>
+  <data name="games.game" xml:space="preserve"><value>Juego</value></data>
+  <data name="games.scenario" xml:space="preserve"><value>Qué hiciste</value></data>
+  <data name="games.import" xml:space="preserve"><value>Importar captura...</value></data>
+  <data name="games.capture.choose" xml:space="preserve"><value>Elige primero un juego. Añade un perfil si la lista está vacía.</value></data>
+  <data name="games.capture.empty" xml:space="preserve"><value>No hay tiempos de fotograma de {0} en ese archivo.</value></data>
+  <data name="games.capture.added" xml:space="preserve"><value>Captura importada: {0} fotogramas.</value></data>
+  <data name="games.before" xml:space="preserve"><value>Antes</value></data>
+  <data name="games.after" xml:space="preserve"><value>Después</value></data>
+  <data name="games.fps" xml:space="preserve"><value>Media de fotogramas por segundo</value></data>
+  <data name="games.low" xml:space="preserve"><value>1 % bajo de fotogramas por segundo</value></data>
+  <data name="games.median" xml:space="preserve"><value>Tiempo de fotograma mediano (ms)</value></data>
+  <data name="games.p99" xml:space="preserve"><value>Tiempo de fotograma percentil 99 (ms)</value></data>
+  <data name="games.duration" xml:space="preserve"><value>Segundos grabados</value></data>
+  <data name="games.compare.ok" xml:space="preserve"><value>Las dos capturas son comparables. Una sola medición varía; repite antes de decidir.</value></data>
+  <data name="games.compare.not" xml:space="preserve"><value>No te fíes de esta comparación: {0}.</value></data>
+  <data name="games.problem.Game" xml:space="preserve"><value>juegos distintos</value></data>
+  <data name="games.problem.Scenario" xml:space="preserve"><value>escenarios distintos</value></data>
+  <data name="games.problem.Method" xml:space="preserve"><value>métodos de captura distintos</value></data>
+  <data name="games.problem.Duration" xml:space="preserve"><value>las duraciones difieren más de un 20 %</value></data>
+  <data name="games.problem.TooShort" xml:space="preserve"><value>una medición dura menos de 30 segundos</value></data>
+  <data name="history.clear.session" xml:space="preserve"><value>Termina antes la sesión de juego: sus ajustes se restauran desde este historial.</value></data>
+</root>

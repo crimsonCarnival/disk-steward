@@ -1,0 +1,126 @@
+using System.Collections.ObjectModel;
+using WinOptimizer.Core;
+
+namespace WinOptimizer.App.ViewModels;
+
+public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool isProtected) : Observable
+{
+    private bool _isSelected = candidate.Preselected && change is not null && !isProtected;
+    private ActionStatus? _status = change is null ? ActionStatus.Stale : isProtected ? ActionStatus.Skipped : null;
+    private ActionDetail _detail =
+        change is null ? ActionDetail.Missing : isProtected ? ActionDetail.Protected : ActionDetail.None;
+
+    public ProposedChange? Change => change;
+    public long Bytes => candidate.Bytes;
+    public string Path => candidate.Path;
+    public string Name => System.IO.Path.GetFileName(candidate.Path);
+    public string Folder => System.IO.Path.GetDirectoryName(candidate.Path) ?? "";
+    public string Size => Loc.Size(candidate.Bytes);
+    public string Reason => Loc.T(candidate.ReasonKey);
+
+    public bool CanSelect => change is not null && !isProtected && _status != ActionStatus.Succeeded;
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
+
+    public string Outcome => _status is { } status
+        ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")}".Trim()
+        : "";
+
+    public void Report(ActionRecord action)
+    {
+        _status = action.Status;
+        _detail = action.Detail;
+        if (action.Status == ActionStatus.Succeeded) _isSelected = false;
+        Notify(string.Empty);
+    }
+}
+
+public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Observable
+{
+    private CancellationTokenSource? _run;
+
+    public ObservableCollection<ReviewRow> Rows { get; } = [];
+
+    private bool _isRunning;
+    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); } }
+    public bool IsIdle => !IsRunning;
+
+    public string Summary => Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)));
+
+    private string _result = "";
+    public string Result { get => _result; private set => Set(ref _result, value); }
+
+    public IReadOnlyList<ReviewRow> Selected => Rows.Where(r => r.IsSelected).ToList();
+
+    /// <summary>Records what each file looks like now. Execution refuses anything that differs later.</summary>
+    public async Task LoadAsync(IReadOnlyList<Candidate> candidates)
+    {
+        var rows = await Task.Run(() => candidates.Select(c =>
+        {
+            var keeper = c.Keeper is null ? null : KeeperRef.TryCreate(c.Keeper);
+            var change = c.Keeper is not null && keeper is null
+                ? null
+                : ProposedChange.TryCreate(c.Path, c.Kind, c.ReasonKey, keeper);
+            return new ReviewRow(c, change, guard.IsProtected(c.Path));
+        }).ToList());
+
+        foreach (var row in rows)
+        {
+            row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) Notify(nameof(Summary)); };
+            Rows.Add(row);
+        }
+        Notify(nameof(Summary));
+    }
+
+    private bool _selectingAll;
+
+    /// <summary>The summary is recounted once, not once per row: a preview can hold thousands.</summary>
+    public void SelectAll(bool selected)
+    {
+        _selectingAll = true;
+        foreach (var row in Rows) row.IsSelected = selected;
+        _selectingAll = false;
+        Notify(nameof(Summary));
+    }
+
+    public void Cancel() => _run?.Cancel();
+
+    public async Task ApplyAsync(ChangeKind kind)
+    {
+        var rows = Selected.ToDictionary(r => r.Change!.Id);
+        if (IsRunning || rows.Count == 0) return;
+
+        IsRunning = true;
+        using var source = _run = new CancellationTokenSource();
+        try
+        {
+            // Folders have their own kinds, so "permanent" maps a folder recycle to a folder delete.
+            var changes = rows.Values.Select(r => r.Change!.Kind != ChangeKind.RecycleFolder ? r.Change with { Kind = kind }
+                : kind == ChangeKind.PermanentDelete ? r.Change with { Kind = ChangeKind.DeleteFolder } : r.Change).ToList();
+            // Only the permanent-delete button, after its own confirmation, fills this set.
+            HashSet<Guid> approved = kind == ChangeKind.PermanentDelete ? [.. rows.Keys] : [];
+            var applied = 0;
+            var progress = new Progress<ActionRecord>(a =>
+            {
+                rows[a.Id].Report(a);
+                if (IsRunning) Result = Loc.F("optimization.progress", ++applied, rows.Count);
+            });
+            var run = await Sta.Run(() =>
+                new CleanupExecutor(guard, history, new ShellRecycler()).Execute(changes, approved, source.Token, progress));
+
+            foreach (var action in run.Actions) rows[action.Id].Report(action);
+            var done = run.Actions.Where(a => a.Status == ActionStatus.Succeeded).ToList();
+            Result = Loc.F("optimization.result", done.Count, run.Actions.Count - done.Count,
+                Loc.Size(done.Sum(a => rows[a.Id].Bytes)));
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Result = Loc.F("storage.scan.failed", e.Message);
+        }
+        finally
+        {
+            _run = null;
+            IsRunning = false;
+            Notify(nameof(Summary));
+        }
+    }
+}

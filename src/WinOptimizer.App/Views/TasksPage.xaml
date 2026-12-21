@@ -1,0 +1,92 @@
+<UserControl x:Class="WinOptimizer.App.Views.TasksPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:WinOptimizer.App"
+             Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <UserControl.Resources>
+        <!-- A line with nothing to say takes no room. -->
+        <Style x:Key="Optional" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Startup entries and scheduled tasks look the same. -->
+        <DataTemplate x:Key="Entry">
+            <DockPanel Margin="0,4">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding State, Mode=OneWay}" Style="{StaticResource Strong}" Margin="16,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                    <TextBlock Text="{Binding Command, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                    <TextBlock Text="{Binding Detail, Mode=OneWay, FallbackValue=''}" Style="{StaticResource Optional}"/>
+                    <TextBlock Text="{Binding Source, Mode=OneWay, FallbackValue=''}" Style="{StaticResource Optional}"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel Margin="24,14,24,10">
+        <TextBlock DockPanel.Dock="Top" Text="{app:T nav.tasks}" Style="{StaticResource PageTitle}"/>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <TabControl x:Name="Tabs" SelectionChanged="OnTab">
+            <TabItem Header="{app:T tasks.processes}">
+                <DockPanel>
+                    <ComboBox DockPanel.Dock="Top" SelectedIndex="{Binding SortIndex}" MinWidth="220" HorizontalAlignment="Left"
+                              Margin="0,8" AutomationProperties.Name="{app:T tasks.sort}">
+                        <ComboBoxItem Content="{app:T tasks.sort.cpu}"/>
+                        <ComboBoxItem Content="{app:T tasks.sort.memory}"/>
+                        <ComboBoxItem Content="{app:T tasks.sort.name}"/>
+                    </ComboBox>
+                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.end}" Click="OnEnd"
+                            IsEnabled="{Binding SelectedItem.CanEnd, ElementName=ProcessList, FallbackValue=False}" Margin="0,8,0,0"/>
+                    <ListBox x:Name="ProcessList" ItemsSource="{Binding Processes}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
+                             AutomationProperties.Name="{app:T tasks.processes}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ToolTip="{Binding Path, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="90"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Memory, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{app:T tasks.startup}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{app:T tasks.startup.note}" Style="{StaticResource Secondary}"
+                               FontSize="12" Margin="0,8"/>
+                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.toggle}" Click="OnToggleStartup"
+                            Margin="0,8,0,0"/>
+                    <ListBox x:Name="StartupList" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                             AutomationProperties.Name="{app:T tasks.startup}"/>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{app:T tasks.scheduled}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{app:T tasks.scheduled.note}" Style="{StaticResource Secondary}"
+                               FontSize="12" Margin="0,8"/>
+                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.toggle}" Click="OnToggleScheduled"
+                            Margin="0,8,0,0"/>
+                    <ListBox x:Name="ScheduledList" ItemsSource="{Binding Scheduled}" ItemTemplate="{StaticResource Entry}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                             AutomationProperties.Name="{app:T tasks.scheduled}"/>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

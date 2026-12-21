@@ -1,0 +1,171 @@
+<UserControl x:Class="WinOptimizer.App.Views.DeveloperPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:WinOptimizer.App"
+             Loaded="OnLoaded">
+    <UserControl.Resources>
+        <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <DataTemplate x:Key="ActionItem">
+            <DockPanel Margin="0,6">
+                <Button DockPanel.Dock="Right" Content="{Binding ActionText, Mode=OneWay}" Click="OnAction"
+                        IsEnabled="{Binding CanAct, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
+                        AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Figure}"
+                           FontSize="18" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                    <TextBlock Text="{Binding Command, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Folders, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                    <TextBlock x:Name="NoteText" Text="{Binding Note, Mode=OneWay}" TextWrapping="Wrap" FontSize="12"/>
+                    <!-- What it costs to get this back: icon and words, so colour is never the only cue. -->
+                    <StackPanel x:Name="RiskMark" Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock x:Name="RiskIcon" Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
+                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
+                        <TextBlock Text="{Binding RiskText, Mode=OneWay}" FontSize="12"/>
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Risk, Mode=OneWay}" Value="DownloadsAgain">
+                    <Setter TargetName="RiskIcon" Property="Text" Value="&#xE896;"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Risk, Mode=OneWay}" Value="DownloadsOrBuildsAgain">
+                    <Setter TargetName="RiskIcon" Property="Text" Value="&#xE896;"/>
+                    <Setter TargetName="RiskIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Risk, Mode=OneWay}" Value="Lost">
+                    <Setter TargetName="RiskIcon" Property="Text" Value="&#xE7BA;"/>
+                    <Setter TargetName="RiskIcon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Note, Mode=OneWay}" Value="">
+                    <Setter TargetName="NoteText" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding RiskText, Mode=OneWay}" Value="">
+                    <Setter TargetName="RiskMark" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel Margin="24,14,24,10">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Developer}"/>
+            <TextBlock Text="{app:T nav.developer}" Style="{StaticResource PageTitle}"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" MaxHeight="60"
+                   Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+
+        <TabControl>
+            <TabItem Header="{app:T dev.caches}">
+                <DockPanel>
+                    <ContentControl DockPanel.Dock="Top" Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
+                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{app:T dev.measure}"
+                            Click="OnMeasure" IsEnabled="{Binding IsIdle}"/>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Caches}" ItemContainerStyle="{StaticResource PathRow}"
+                                 ItemTemplate="{StaticResource ActionItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="{app:T dev.caches}"/>
+                        <TextBlock Text="{Binding CachesEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{app:T dev.projects}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
+                                   Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
+                        <TextBlock Text="{app:T risk.projects}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}" Click="OnReviewProjects"
+                                IsEnabled="{Binding IsIdle}"/>
+                        <Button HorizontalAlignment="Left" Content="{app:T dev.projects.choose}" Click="OnChooseProjects"
+                                IsEnabled="{Binding IsIdle}"/>
+                    </DockPanel>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Projects}" ItemContainerStyle="{StaticResource PathRow}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                                 AutomationProperties.Name="{app:T dev.projects}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0"
+                                                  Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="{Binding FullPath, Mode=OneWay}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}"
+                                                   VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                        <StackPanel ToolTip="{Binding FullPath, Mode=OneWay}">
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                                            <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding ProjectsEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Docker">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,8">
+                        <TextBlock Text="{Binding DockerStatus, Mode=OneWay}" TextWrapping="Wrap"/>
+                        <ItemsControl ItemsSource="{Binding DockerUsage, Mode=OneWay}" IsTabStop="False" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource Secondary}">
+                                        <Run Text="{Binding Type, Mode=OneWay}"/><Run Text=": "/><Run Text="{Binding Size, Mode=OneWay}"/>
+                                        <Run Text=" / "/><Run Text="{Binding Reclaimable, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock Text="{app:T dev.docker.compact}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,0,8"/>
+                        <Button HorizontalAlignment="Left" Content="{app:T dev.docker.check}" Click="OnCheckDocker"
+                                IsEnabled="{Binding IsIdle}"/>
+                    </StackPanel>
+                    <ListBox ItemsSource="{Binding Docker}" ItemContainerStyle="{StaticResource PathRow}"
+                             ItemTemplate="{StaticResource ActionItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Docker"/>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{app:T dev.disks}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{app:T dev.disks.guide}" Style="{StaticResource Secondary}" Margin="0,8"/>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Disks}" ItemContainerStyle="{StaticResource PathRow}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="{app:T dev.disks}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Margin="16,0,0,0"/>
+                                        <TextBlock Text="{Binding Path, Mode=OneWay}" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding DisksEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

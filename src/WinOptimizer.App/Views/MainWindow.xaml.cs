@@ -1,0 +1,215 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
+using WinOptimizer.App.ViewModels;
+using WinOptimizer.Core;
+
+namespace WinOptimizer.App.Views;
+
+/// <summary>Only forwards clicks and opens dialogs. State and logic live in the view models.</summary>
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _model;
+
+    public MainWindow(MainViewModel model)
+    {
+        InitializeComponent();
+        DataContext = _model = model;
+    }
+
+    private WidgetWindow? _widget;
+
+    /// <summary>Set when this process may show the widget: no other process is already showing it.</summary>
+    internal bool OwnsWidget { get; set; }
+
+    /// <summary>Shows or closes the widget to match the saved choice.</summary>
+    internal void SyncWidget()
+    {
+        if (!OwnsWidget) return;
+        if (_model.Monitor.WidgetOn && _widget is null)
+        {
+            _widget = new WidgetWindow(_model.Monitor, preview => _ = OpenFromWidgetAsync(preview));
+            _widget.Show();
+        }
+        else if (!_model.Monitor.WidgetOn && _widget is not null)
+        {
+            _widget.Close();
+            _widget = null;
+            if (!IsVisible) Application.Current.Shutdown();
+        }
+    }
+
+    internal async Task OpenFromWidgetAsync(bool preview)
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        if (preview && IsEnabled && !_model.IsBusy) await ReviewAsync(await _model.OptimizeAsync());
+    }
+
+    /// <summary>While the widget is showing, closing the window only hides it.</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_widget is null) return;
+        e.Cancel = true;
+        Hide();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        _model.Games.Recover(); // A finished game must not leave its profile behind.
+        _model.Monitor.Dispose();
+    }
+
+    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates)
+    {
+        if (candidates.Count == 0)
+        {
+            _model.ShowMessage("optimization.nothing");
+            return;
+        }
+
+        var review = new ReviewViewModel(_model.Guard, _model.Store);
+        // Thousands of files take a moment to inspect. Block input so a second preview cannot start.
+        _model.ShowMessage("optimization.preparing");
+        Mouse.OverrideCursor = Cursors.Wait;
+        IsEnabled = false;
+        try
+        {
+            await review.LoadAsync(candidates);
+        }
+        finally
+        {
+            IsEnabled = true;
+            Mouse.OverrideCursor = null;
+            _model.ClearMessage();
+        }
+
+        new ReviewWindow(review) { Owner = this }.ShowDialog();
+        _model.AfterChanges();
+    }
+
+    /// <summary>A finished operation's message belongs to the page it came from.</summary>
+    private void OnPageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Lists and tabs inside a page raise the same event.
+        if (e.OriginalSource == Nav && _model is not null)
+            _model.Monitor.ShowProcesses = Nav.SelectedIndex == 0 || Nav.SelectedItem == GamesTab;
+        if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
+    }
+
+    private async void OnScan(object sender, RoutedEventArgs e) => await _model.ScanAsync();
+
+    private void OnCancel(object sender, RoutedEventArgs e) => _model.Cancel();
+
+    private void OnBrowse(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog();
+        if (dialog.ShowDialog(this) == true) _model.ScanPath = dialog.FolderName;
+    }
+
+    private async void OnOptimize(object sender, RoutedEventArgs e) => await ReviewAsync(await _model.OptimizeAsync());
+
+    private async void OnFindDuplicates(object sender, RoutedEventArgs e) => await _model.FindDuplicatesAsync();
+
+    private async void OnAnalyze(object sender, RoutedEventArgs e) => await _model.AnalyzeAsync();
+
+    private async void OnReviewLarge(object sender, RoutedEventArgs e) => await ReviewAsync(_model.SelectedLargeFiles());
+
+    private async void OnReviewRecommendations(object sender, RoutedEventArgs e) =>
+        await ReviewAsync(_model.SelectedRecommendations());
+
+    private async void OnReviewDuplicates(object sender, RoutedEventArgs e)
+    {
+        if (_model.SelectedDuplicates() is { } candidates) await ReviewAsync(candidates);
+        else _model.ShowMessage("storage.duplicates.keepOne");
+    }
+
+    private async void OnMapDrive(object sender, RoutedEventArgs e) =>
+        await _model.MapDriveAsync(((DriveRow)((FrameworkElement)sender).DataContext).Root);
+
+    /// <summary>A card on the dashboard opens the page that deals with its area.</summary>
+    private async void OnArea(object sender, RoutedEventArgs e)
+    {
+        switch (((AreaPart)((FrameworkElement)sender).DataContext).Area)
+        {
+            case DriveArea.Developer: Nav.SelectedItem = DeveloperTab; break;
+            case DriveArea.AiFiles: Nav.SelectedItem = AiTab; break;
+            case DriveArea.RecycleBin: Nav.SelectedItem = BinTab; break;
+            case DriveArea.Apps:
+                Nav.SelectedItem = UnusedTab;
+                ((UnusedPage)UnusedTab.Content).ShowApps();
+                break;
+            case DriveArea.Downloads:
+                Nav.SelectedItem = FolderTab;
+                await _model.FolderScan.ScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
+                break;
+        }
+    }
+
+    private void OnFolderSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+        _model.Explain((e.NewValue as FolderRow)?.Path);
+
+    private void OnFileSelected(object sender, SelectionChangedEventArgs e) =>
+        _model.Explain((((ListBox)sender).SelectedItem as FileRow)?.Path);
+
+    private void OnRecommendationSelected(object sender, SelectionChangedEventArgs e) =>
+        _model.Explain((((ListBox)sender).SelectedItem as RecommendationRow)?.Recommendation.Files.FirstOrDefault()?.Path);
+
+    private void OnChangeSelected(object sender, SelectionChangedEventArgs e) =>
+        _model.Explain((((ListBox)sender).SelectedItem as ChangeRow)?.Path);
+
+    /// <summary>The explanation belongs to the list it was picked from.</summary>
+    private void OnStorageTab(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource == sender) _model?.Explain(null);
+    }
+
+    private void OnDeleteSnapshot(object sender, RoutedEventArgs e) => _model.Changes.DeleteOlder();
+
+    private async void OnTreemap(object sender, RoutedEventArgs e)
+    {
+        if (_model.LastScan is not { } scan) return;
+        Nav.SelectedItem = FolderTab;
+        await _model.FolderScan.ShowAsync(scan);
+    }
+
+    private void OnMoveLarge(object sender, RoutedEventArgs e) =>
+        OpenMove(_model.LargeFiles.Where(f => f.IsSelected).Select(f => f.Path));
+
+    private void OnMoveFiles(object sender, RoutedEventArgs e) => OpenMove([]);
+
+    private void OpenMove(IEnumerable<string> files)
+    {
+        var move = new MoveViewModel(_model.Guard, _model.Store);
+        move.Add(files);
+        new MoveWindow(move) { Owner = this }.ShowDialog();
+        _model.AfterChanges();
+    }
+
+    private async void OnUndoAction(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is HistoryRow row) await _model.History.UndoAsync(row, wholeRun: false);
+    }
+
+    private async void OnUndoRun(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is HistoryRow row) await _model.History.UndoAsync(row, wholeRun: true);
+    }
+
+    private void OnClearHistory(object sender, RoutedEventArgs e)
+    {
+        // A running game session needs its history entries to put the settings back.
+        if (_model.Games.InSession)
+        {
+            MessageBox.Show(this, Loc.T("history.clear.session"), Loc.T("history.clear"));
+            return;
+        }
+        if (ConfirmDialog.Ask(this, Loc.T("history.clear"), Loc.T("history.clear.warning")))
+            _model.History.Clear();
+    }
+}

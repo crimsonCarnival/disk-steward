@@ -1,0 +1,53 @@
+namespace WinOptimizer.Core;
+
+/// <summary>Decides which paths may never be changed (QR-02).</summary>
+public sealed class PathGuard(IReadOnlyList<string> protectedRoots, IReadOnlyList<string> allowedRoots,
+    IReadOnlyList<string>? knownFolders = null)
+{
+    private static readonly string[] ProtectedTopLevel =
+        ["$Recycle.Bin", "System Volume Information", "Recovery", "Boot", "EFI",
+         "pagefile.sys", "hiberfil.sys", "swapfile.sys", "bootmgr", "BOOTNXT", "DumpStack.log.tmp"];
+
+    public static PathGuard ForCurrentUser()
+    {
+        static string Folder(Environment.SpecialFolder folder) => Environment.GetFolderPath(folder);
+
+        var windows = Folder(Environment.SpecialFolder.Windows);
+        var profile = Folder(Environment.SpecialFolder.UserProfile);
+        string[] protectedRoots =
+        [
+            windows,
+            Folder(Environment.SpecialFolder.ProgramFiles),
+            Folder(Environment.SpecialFolder.ProgramFilesX86),
+            Folder(Environment.SpecialFolder.CommonApplicationData),
+            Path.Combine(profile, "AppData"),
+            AppContext.BaseDirectory,
+        ];
+        var allowedRoots = CleanupLocation.ForCurrentUser()
+            .Where(l => l.Kind != RecommendationKind.OldInstallers)
+            .Select(l => l.Path)
+            .ToArray();
+
+        return new PathGuard(protectedRoots, allowedRoots, KnownCaches.ForCurrentUser().Select(c => c.Path).ToArray());
+    }
+
+    public bool IsProtected(string path)
+    {
+        // Only plain local paths such as C:\folder\file. No UNC, device or relative paths.
+        if (path.Length < 4 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\') return true;
+        if (!string.Equals(Path.GetFullPath(path), path, StringComparison.OrdinalIgnoreCase)) return true;
+
+        var topLevel = path[3..].Split('\\')[0];
+        if (ProtectedTopLevel.Contains(topLevel, StringComparer.OrdinalIgnoreCase)) return true;
+
+        if (IsKnownFolder(path) || allowedRoots.Any(root => IsInside(path, root))) return false;
+        return protectedRoots.Any(root => IsInside(path, root));
+    }
+
+    /// <summary>One of the exact folders the app may remove as a whole.</summary>
+    public bool IsKnownFolder(string path) =>
+        knownFolders?.Contains(path, StringComparer.OrdinalIgnoreCase) == true;
+
+    private static bool IsInside(string path, string root) =>
+        root.Length > 0 && path.StartsWith(Path.TrimEndingDirectorySeparator(root) + '\\', StringComparison.OrdinalIgnoreCase);
+}

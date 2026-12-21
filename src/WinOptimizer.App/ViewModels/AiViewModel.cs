@@ -1,0 +1,179 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows.Data;
+using WinOptimizer.Core;
+
+namespace WinOptimizer.App.ViewModels;
+
+public sealed class AiRow(AiFile file) : Observable
+{
+    private bool _isSelected;
+
+    public AiFile File => file;
+    public string Path => file.Path;
+    // Every skill is called SKILL.md, so its folder is the useful name.
+    public string Name => file.Kind == AiKind.Skill
+        ? System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(file.Path)!)
+        : System.IO.Path.GetFileName(file.Path);
+    public string Detail => string.Join("  ", new[] { file.Tool, file.Project, file.Managed ? Loc.T("ai.managed") : "" }
+        .Where(s => s.Length > 0));
+    public string Size => Loc.Size(file.Bytes);
+    public string Date => file.ModifiedUtc.ToLocalTime().ToString("d", Loc.Instance.Culture);
+    public bool CanSelect => AiFiles.CanRemove(file, DateTime.UtcNow);
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
+    public void Refresh() => Notify(string.Empty);
+}
+
+public sealed record ToolTotal(string Tool, string Size);
+
+public sealed class AiViewModel : Observable
+{
+    private static readonly int[] HistoryAges = [30, 90, AiFiles.MinimumHistoryAgeDays];
+    private static readonly string Profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    private readonly List<string> _projects = [];
+    private readonly ICollectionView _view;
+    private IReadOnlyList<(string Tool, long Bytes)> _totals = [];
+    private (string Key, object[] Args)? _message;
+
+    public AiViewModel()
+    {
+        _view = CollectionViewSource.GetDefaultView(Rows);
+        _view.Filter = item => Matches((AiRow)item);
+    }
+
+    public ObservableCollection<AiRow> Rows { get; } = [];
+    public ObservableCollection<ToolTotal> Totals { get; } = [];
+    public bool Loaded { get; private set; }
+
+    private bool _isBusy;
+    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); Notify(nameof(Message)); } }
+    public bool IsIdle => !IsBusy;
+
+    private int _kindIndex;
+    public int KindIndex
+    {
+        get => _kindIndex;
+        set { Set(ref _kindIndex, value); Filter(); Notify(nameof(IsHistory)); Notify(nameof(Note)); }
+    }
+
+    private int _ageIndex;
+    public int AgeIndex { get => _ageIndex; set { Set(ref _ageIndex, value); Filter(); } }
+
+    private string _search = "";
+    public string Search { get => _search; set { Set(ref _search, value); Filter(); } }
+
+    private string _preview = "";
+    public string Preview { get => _preview; private set => Set(ref _preview, value); }
+
+    public bool IsHistory => (AiKind)KindIndex == AiKind.History;
+    public string Note => IsHistory ? Loc.T("ai.history.note") : "";
+    public string Message => IsBusy ? Loc.T("ai.scanning") : _message is { } m ? Loc.F(m.Key, m.Args) : "";
+
+    public string Shown
+    {
+        get
+        {
+            var rows = Visible().ToList();
+            return Loc.F("ai.shown", rows.Count.ToString("N0", Loc.Instance.Culture), Loc.Size(rows.Sum(r => r.File.Bytes)));
+        }
+    }
+
+    public IEnumerable<AiRow> Visible() => _view.Cast<AiRow>();
+
+    public async Task LoadAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            var projects = _projects.ToArray();
+            var (files, totals) = await Task.Run(() => (
+                AiFiles.Find(Profile, projects),
+                (IReadOnlyList<(string, long)>)AiFiles.Tools
+                    .Select(t => (t.Tool, Folder: System.IO.Path.Combine(Profile, t.Folder)))
+                    .Where(t => Directory.Exists(t.Folder))
+                    .Select(t => (t.Tool, NativeFile.SizeOf(t.Folder)))
+                    .ToList()));
+            Rows.Clear();
+            // Your own files first; plugin copies would otherwise bury them.
+            foreach (var file in files.OrderBy(f => f.Managed).ThenByDescending(f => f.ModifiedUtc)) Rows.Add(new AiRow(file));
+            _totals = totals;
+            _message = null;
+            Loaded = true;
+            ShowTotals();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _message = ("storage.scan.failed", [e.Message]);
+        }
+        finally
+        {
+            IsBusy = false;
+            Notify(nameof(Shown));
+        }
+    }
+
+    public Task AddProjectsAsync(string folder)
+    {
+        _projects.Add(NativeFile.LongPath(folder));
+        return LoadAsync();
+    }
+
+    public void Show(AiRow? row)
+    {
+        try
+        {
+            Preview = row is null ? "" : AiFiles.Preview(row.File) ?? Loc.T("ai.noPreview");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Preview = e.Message;
+        }
+    }
+
+    public void SelectShown()
+    {
+        foreach (var row in Visible()) row.IsSelected = true;
+    }
+
+    /// <summary>Only what is both ticked and on screen, so nothing hidden by a filter is removed.</summary>
+    public IReadOnlyList<Candidate> Selected() => Visible().Where(r => r.IsSelected)
+        .Select(r => new Candidate(r.Path, r.File.Bytes, r.File.Kind == AiKind.History ? "reason.aiHistory" : "reason.aiFile"))
+        .ToList();
+
+    public void AfterChanges()
+    {
+        foreach (var row in Rows.Where(r => !System.IO.File.Exists(r.Path)).ToList()) Rows.Remove(row);
+        Notify(nameof(Shown));
+    }
+
+    public void Refresh()
+    {
+        foreach (var row in Rows) row.Refresh();
+        ShowTotals();
+        Notify(string.Empty);
+    }
+
+    private void ShowTotals()
+    {
+        Totals.Clear();
+        foreach (var (tool, bytes) in _totals.OrderByDescending(t => t.Bytes)) Totals.Add(new ToolTotal(tool, Loc.Size(bytes)));
+    }
+
+    private bool Matches(AiRow row) =>
+        row.File.Kind == (AiKind)KindIndex
+        && (!IsHistory || DateTime.UtcNow - row.File.ModifiedUtc >= TimeSpan.FromDays(HistoryAges[AgeIndex]))
+        && (Search.Length == 0 || row.Path.Contains(Search, StringComparison.OrdinalIgnoreCase)
+            || row.Detail.Contains(Search, StringComparison.OrdinalIgnoreCase));
+
+    private void Filter()
+    {
+        // A tick on a row that is now hidden must not survive into a removal.
+        foreach (var row in Rows.Where(r => !Matches(r))) row.IsSelected = false;
+        _view.Refresh();
+        Preview = "";
+        Notify(nameof(Shown));
+    }
+}

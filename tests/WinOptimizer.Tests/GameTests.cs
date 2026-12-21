@@ -1,0 +1,137 @@
+using WinOptimizer.Core;
+
+namespace WinOptimizer.Tests;
+
+public sealed class GameTests : IDisposable
+{
+    private readonly TempTree _tree = new();
+    private readonly FakeSettings _settings = new();
+    private readonly HistoryStore _history;
+
+    public GameTests() => _history = new HistoryStore(Path.Combine(_tree.Root, "history"));
+
+    public void Dispose() => _tree.Dispose();
+
+    private static GameProfile Profile(string name = "Game") => new(Guid.NewGuid(), name, @"C:\Games\game.exe", "fast", true, false);
+
+    private GameSessions Sessions() => new(Path.Combine(_tree.Root, "session.json"), _history, _settings,
+        new UndoService(new PathGuard([], []), _history, "S-1-5-21-0", settings: _settings));
+
+    [Fact]
+    public void A_session_applies_the_profile_and_restores_it()
+    {
+        var sessions = Sessions();
+
+        Assert.True(sessions.Start(Profile()));
+        Assert.Equal("fast", _settings["power.plan"]);
+        Assert.Equal("off", _settings["effects.animations"]);
+        Assert.Equal("on", _settings["effects.transparency"]);
+
+        var kept = sessions.End();
+
+        Assert.Empty(kept);
+        Assert.Equal("balanced", _settings["power.plan"]);
+        Assert.Equal("on", _settings["effects.animations"]);
+        Assert.Null(sessions.Active);
+    }
+
+    [Fact]
+    public void Only_one_session_runs_at_a_time()
+    {
+        var sessions = Sessions();
+        sessions.Start(Profile("First"));
+
+        Assert.False(sessions.Start(Profile("Second")));
+        Assert.Equal("First", sessions.Active!.Name);
+    }
+
+    [Fact]
+    public void A_session_left_by_a_crash_is_found_and_restored()
+    {
+        Sessions().Start(Profile());
+
+        var afterRestart = Sessions();
+        Assert.Equal("Game", afterRestart.Active!.Name);
+        afterRestart.End();
+
+        Assert.Equal("balanced", _settings["power.plan"]);
+    }
+
+    [Fact]
+    public void A_change_made_during_the_session_by_the_user_is_kept()
+    {
+        var sessions = Sessions();
+        sessions.Start(Profile());
+        _settings["power.plan"] = "quiet";
+
+        var kept = sessions.End();
+
+        Assert.Equal("quiet", _settings["power.plan"]);
+        Assert.Equal(["power.plan"], kept);
+        Assert.Equal("on", _settings["effects.animations"]);
+    }
+
+    private static string Csv(IEnumerable<double> frameTimes, string app = "game.exe", string column = "MsBetweenPresents") =>
+        $"Application,ProcessID,{column}\n" + string.Join('\n', frameTimes.Select(t => $"{app},1,{t.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+
+    [Fact]
+    public void Frame_statistics_come_from_the_games_own_frames()
+    {
+        var csv = Csv(Enumerable.Repeat(10.0, 990).Concat(Enumerable.Repeat(40.0, 10)))
+            + "\nother.exe,2,500\ngame.exe,1,NA";
+
+        var stats = FrameStats.FromCsv(csv, "game.exe")!;
+
+        Assert.Equal(1000, stats.Frames);
+        Assert.Equal(10.3, stats.Seconds, 3);
+        Assert.Equal(1000 / 10.3, stats.AverageFps, 3);
+        Assert.Equal(10, stats.MedianMs, 3);
+        Assert.Equal(25, stats.LowOnePercentFps, 3); // The slowest 1 % of frames took 40 ms.
+    }
+
+    [Theory]
+    [InlineData("Application,ProcessID\ngame.exe,1")]
+    [InlineData("")]
+    [InlineData("Application,FrameTime\nother.exe,10")]
+    public void A_capture_without_frames_for_the_game_gives_nothing(string csv) =>
+        Assert.Null(FrameStats.FromCsv(csv, "game.exe"));
+
+    [Fact]
+    public void Comparisons_say_why_they_cannot_be_trusted()
+    {
+        var stats = FrameStats.FromCsv(Csv(Enumerable.Repeat(10.0, 6000), column: "FrameTime"), "game.exe")!;
+        var before = new Capture(Guid.NewGuid(), DateTime.UtcNow, "Game", "Level 1", "CSV", stats);
+
+        Assert.Empty(Capture.Problems(before, before with { Id = Guid.NewGuid() }));
+        Assert.Equal([CaptureProblem.Game, CaptureProblem.Scenario, CaptureProblem.Method, CaptureProblem.Duration, CaptureProblem.TooShort],
+            Capture.Problems(before, before with { Game = "Other", Scenario = "Menu", Method = "PresentMon", Stats = stats with { Seconds = 5, Frames = 500 } }));
+    }
+
+    [Fact]
+    public void Profiles_and_captures_are_kept()
+    {
+        var store = new GameStore(Path.Combine(_tree.Root, "games"));
+        var profile = Profile();
+        store.Save([profile]);
+
+        Assert.Equal(profile, Assert.Single(store.Profiles()));
+        Assert.Empty(store.Captures());
+    }
+
+    private sealed class FakeSettings : ISettingStore
+    {
+        private readonly Dictionary<string, string> _values = new()
+        {
+            ["power.plan"] = "balanced", ["effects.animations"] = "on", ["effects.transparency"] = "on",
+        };
+
+        public string this[string key] { get => _values[key]; set => _values[key] = value; }
+        public string? Read(string key) => _values.GetValueOrDefault(key);
+
+        public bool Write(string key, string value)
+        {
+            _values[key] = value;
+            return true;
+        }
+    }
+}

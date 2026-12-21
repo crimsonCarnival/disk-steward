@@ -1,0 +1,81 @@
+<UserControl x:Class="WinOptimizer.App.Views.SystemPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:WinOptimizer.App"
+             Loaded="OnLoaded">
+    <DockPanel Margin="28,20">
+        <TextBlock DockPanel.Dock="Top" Text="{app:T nav.system}" Style="{StaticResource PageTitle}"/>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" Content="{app:T system.restore.open}" Click="OnSystemRestore"/>
+            <TextBlock Text="{app:T system.restore.note}" Style="{StaticResource Secondary}" FontSize="12"
+                       VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+        </DockPanel>
+        <TabControl x:Name="Tabs" SelectionChanged="OnTab">
+            <TabItem Header="{app:T system.settings}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Settings}" IsTabStop="False" Margin="0,8,8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,10">
+                                    <DockPanel>
+                                        <Button x:Name="Open" DockPanel.Dock="Right" Content="{app:T system.open}" Click="OnOpenSettings"
+                                                Margin="12,0,0,0" Visibility="Collapsed" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
+                                        <TextBlock x:Name="Fixed" DockPanel.Dock="Right" Text="{Binding Current, Mode=OneWay}"
+                                                   Visibility="Collapsed" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="Choice" DockPanel.Dock="Right" MinWidth="190" VerticalAlignment="Center"
+                                                  ItemsSource="{Binding Choices, Mode=OneWay}" DisplayMemberPath="Name"
+                                                  SelectedValuePath="Value" SelectedValue="{Binding Selected, Mode=OneTime}"
+                                                  DropDownClosed="OnChoose" AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Scope, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsReadOnly, Mode=OneWay}" Value="True">
+                                        <Setter TargetName="Choice" Property="Visibility" Value="Collapsed"/>
+                                        <Setter TargetName="Fixed" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasPage, Mode=OneWay}" Value="True">
+                                        <Setter TargetName="Open" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{app:T system.features}">
+                <DockPanel>
+                    <CheckBox DockPanel.Dock="Top" Content="{app:T system.features.onlyOn}" IsChecked="{Binding OnlyEnabled}" Margin="0,8"/>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock Text="{app:T system.features.impact}" Style="{StaticResource Secondary}" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <Button Content="{app:T system.features.open}" Click="OnOpenFeatures" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding FeatureNote, Mode=OneWay}" TextWrapping="Wrap"/>
+                    <ListBox ItemsSource="{Binding Features}" VirtualizingPanel.IsVirtualizing="True"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                             ItemContainerStyle="{StaticResource PathRow}" AutomationProperties.Name="{app:T system.features}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,3">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding State, Mode=OneWay}" Margin="12,0,0,0"
+                                               VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>
