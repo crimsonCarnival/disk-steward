@@ -2,7 +2,7 @@
 
 Local, offline Windows 11 utility for one person's own PC. English and Spanish.
 
-**Status:** M1 to M5 are built. M6, the full acceptance run, is incomplete: see `docs/evidence-m6.md` for what still needs a person, administrator rights or a test machine.
+**Status:** M1 to M5 are built, plus the SRS v1.4 amendments (see `docs/evidence-v1.4.md`). M6, the full acceptance run, is incomplete: see `docs/evidence-m6.md` for what still needs a person, administrator rights or a test machine.
 
 ## Build, test, run
 
@@ -20,12 +20,7 @@ dotnet test
 dotnet run --project src/WinOptimizer.App
 ```
 
-The app asks for administrator access through UAC. If you decline, it runs with limited access.
-To skip the prompt during development:
-
-```powershell
-dotnet run --project src/WinOptimizer.App -- --no-elevate
-```
+The app runs with your own permissions. The few features that need administrator rights (Windows Temp, machine-wide startup entries, the fast NTFS scan, restore points, Windows component cleanup, the boot log) offer **Restart as administrator**, which asks UAC once. `--no-elevate` from older shortcuts is still accepted and changes nothing.
 
 Build the single-file app (needs the .NET 10 Desktop Runtime to run):
 
@@ -52,13 +47,19 @@ dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false
 - Folder scan: pick or drop a folder, drill down through a treemap and list.
 - Unused: files not modified for months, and installed apps by size with their uninstallers.
 - AI files: instruction, skill, memory and chat-history files of Claude, Codex, Gemini and others.
-- Tasks: running processes, startup apps and scheduled tasks.
+- Tasks: running processes by their program description and publisher, with their window title or hosted services and I/O per second (command lines are not read, as they can hold secrets), one search over every tab (words, `field:text` such as `publisher:microsoft` or `service:update`, numbers such as `cpu>5`, `mem>500mb`, `-word` to exclude), startup apps (re-added entries are detected), tasks that start at sign-in, and startup times from the Windows boot log (administrator).
+- Windows space: component store, Delivery Optimization cache, previous Windows installation, hibernation file and graphics shader caches, measured and cleaned only with Windows' own tools.
+- Where to free space: one dashboard list of every source with its size and how it can be recovered.
+- Recent alerts: the busiest processes in the minutes before each alert.
+- Unused apps include Store apps, and app sizes measured from the last scan.
+- Crash log: `%LOCALAPPDATA%\stewardex\logs` (paths and errors only, size-capped).
 
 ## Recovery behaviour
 
 | Situation | What happens |
 | --- | --- |
 | Recycled file | Undo moves it back, unless the path is occupied or the bin was emptied. |
+| Recycled file, bin full | The review warns before applying; Windows may delete it permanently instead. |
 | Permanently deleted file | Not recoverable. |
 | Moved file | Undo moves it back if it is unchanged and the original path is free. |
 | Move fails or is interrupted | The original stays. A crash can leave a `.winopt-partial` file at the destination. |
@@ -66,6 +67,9 @@ dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false
 | Package cache cleared | Not undoable; the tool downloads packages again. |
 | Folder deleted permanently (too big for the bin) | Not recoverable; rebuild or download it again. |
 | Docker or Rust toolchain removal | Not undoable. |
+| Windows component cleanup or Delivery Optimization cache | Not undoable. Recorded in History as maintenance. |
+| Hibernation file reduced | Undo, or choose Full again. |
+| Saved copy of a re-added startup entry discarded | Not undoable and not recorded in History; confirmed first. |
 | Bin unavailable for a file | The file is left untouched and reported. |
 | App closed or crashed mid-run | At next launch the disk is checked and nothing is repeated. |
 | History cleared | Records are deleted; files are not touched; undo is no longer possible. |
@@ -74,15 +78,19 @@ History is stored in `%LOCALAPPDATA%\stewardex\history`.
 
 ## Limitations
 
-- Recycling frees no space until you empty the Recycle Bin.
-- Links, junctions and cloud placeholders (including online-only OneDrive files) are not scanned.
+- Recycling frees no space until you empty the Recycle Bin. Results say what was measured, what went to the bin and what is approximate.
+- Links and junctions are not followed. OneDrive files stored on this PC are counted; online-only files are counted apart and not read. Real OneDrive files were not available to test on the development PC.
 - Totals are logical sizes. Hard-linked files count once per path, so `C:\` can total more than the volume reports as used.
 - Only fixed drives can recycle. Network and removable drives are refused.
 - Moves are read back and hash-compared, but the read may come from the Windows cache.
-- When elevated (the default), developer tool commands are copied, not run.
+- When elevated, developer tool commands are copied, not run.
 - A virtual environment is offered when a dependency file sits beside it. That file may not list everything installed.
 - `dist` and `build` are offered only when the project `.gitignore` lists them.
-- Large-file, duplicate and skipped lists show at most 500 entries or groups.
+- Large-file, duplicate and skipped lists show at most 500 entries or groups. The size limits for large files and duplicates can be changed per session.
+- Scan snapshots keep the newest 30 per location plus the first one.
+- Reading the hibernation file type assumes Windows stores 1 for reduced and 2 for full; every change is read back.
+- Startup times need the boot log, which Windows opens only to administrators.
+- I/O per process counts all reads and writes, not only disk.
 - A full `C:\` scan of 2.4 million files peaks around 600 MB of memory.
 - If UAC elevates into a *different* administrator account, temp folders, history and the Recycle Bin are that account's.
 - Folder picker and UAC prompt follow the Windows language, not the app language.
