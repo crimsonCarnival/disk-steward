@@ -883,4 +883,12 @@
   <data name="games.uninstall" xml:space="preserve"><value>Uninstall...</value></data>
   <data name="games.uninstall.steam" xml:space="preserve"><value>Steam was asked to uninstall {0}. Confirm it in Steam, then refresh this page.</value></data>
   <data name="games.uninstall.launcher" xml:space="preserve"><value>{0} can only be uninstalled in {1}. Open it there; deleting its folder would leave the launcher confused.</value></data>
+  <data name="games.leftover" xml:space="preserve"><value>Leftover folders</value></data>
+  <data name="games.leftover.note" xml:space="preserve"><value>Steam no longer lists these games, but kept files it did not install itself. They can include saves, mods or settings, so look inside first (right-click). Removed folders go to the Recycle Bin and can be restored from History.</value></data>
+  <data name="games.leftover.detail" xml:space="preserve"><value>{0} files, newest {1}</value></data>
+  <data name="games.leftover.program" xml:space="preserve"><value>Still contains {0}: it may be a copy that works without Steam.</value></data>
+  <data name="games.leftover.review" xml:space="preserve"><value>Review and remove...</value></data>
+  <data name="games.leftover.empty" xml:space="preserve"><value>No leftover game folders found.</value></data>
+  <data name="games.leftover.total" xml:space="preserve"><value>{0} folders, {1}</value></data>
+  <data name="reason.gameLeftover" xml:space="preserve"><value>Left behind by an uninstalled Steam game</value></data>
 </root>

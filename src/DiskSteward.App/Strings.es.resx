@@ -883,4 +883,12 @@
   <data name="games.uninstall" xml:space="preserve"><value>Desinstalar...</value></data>
   <data name="games.uninstall.steam" xml:space="preserve"><value>Se pidió a Steam que desinstale {0}. Confírmalo en Steam y luego actualiza esta página.</value></data>
   <data name="games.uninstall.launcher" xml:space="preserve"><value>{0} solo se puede desinstalar en {1}. Hazlo desde ahí; borrar su carpeta dejaría al lanzador con datos incorrectos.</value></data>
+  <data name="games.leftover" xml:space="preserve"><value>Carpetas sobrantes</value></data>
+  <data name="games.leftover.note" xml:space="preserve"><value>Steam ya no tiene estos juegos en su lista, pero conservó archivos que no instaló él mismo. Pueden incluir partidas, mods o ajustes, así que mira dentro primero (clic derecho). Las carpetas van a la Papelera y se pueden restaurar desde Historial.</value></data>
+  <data name="games.leftover.detail" xml:space="preserve"><value>{0} archivos, el más reciente {1}</value></data>
+  <data name="games.leftover.program" xml:space="preserve"><value>Aún contiene {0}: puede ser una copia que funciona sin Steam.</value></data>
+  <data name="games.leftover.review" xml:space="preserve"><value>Revisar y quitar...</value></data>
+  <data name="games.leftover.empty" xml:space="preserve"><value>No se encontraron carpetas de juegos sobrantes.</value></data>
+  <data name="games.leftover.total" xml:space="preserve"><value>{0} carpetas, {1}</value></data>
+  <data name="reason.gameLeftover" xml:space="preserve"><value>Quedó tras desinstalar un juego de Steam</value></data>
 </root>

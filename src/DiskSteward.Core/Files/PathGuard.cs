@@ -1,8 +1,9 @@
 namespace DiskSteward.Core;
 
 /// <summary>Decides which paths may never be changed (QR-02).</summary>
+/// <param name="gameFolders">Where Steam keeps its games. What is inside stays protected, except for folders named to <see cref="Allowing"/>.</param>
 public sealed class PathGuard(IReadOnlyList<string> protectedRoots, IReadOnlyList<string> allowedRoots,
-    IReadOnlyList<string>? knownFolders = null)
+    IReadOnlyList<string>? knownFolders = null, IReadOnlyList<string>? gameFolders = null)
 {
     private static readonly string[] ProtectedTopLevel =
         ["$Recycle.Bin", "System Volume Information", "Recovery", "Boot", "EFI",
@@ -30,8 +31,20 @@ public sealed class PathGuard(IReadOnlyList<string> protectedRoots, IReadOnlyLis
             .Concat(WindowsSpace.ShaderFolders.Select(f => Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), f)))
             .ToArray();
 
-        return new PathGuard(protectedRoots, allowedRoots, KnownCaches.ForCurrentUser().Select(c => c.Path).ToArray());
+        return new PathGuard(protectedRoots, allowedRoots, KnownCaches.ForCurrentUser().Select(c => c.Path).ToArray(),
+            GameLibraries.SteamGameFolders(Microsoft.Win32.Registry.CurrentUser));
     }
+
+    /// <summary>For one review: these leftover game folders may be removed as a whole. Any other path is ignored.</summary>
+    public PathGuard Allowing(IEnumerable<string> leftovers) =>
+        new(protectedRoots, allowedRoots, [.. knownFolders ?? [], .. leftovers.Where(IsGameFolder)], gameFolders);
+
+    /// <summary>A removed game folder may go back where it was, although that place is protected.</summary>
+    public bool MayRestore(string path) => !IsProtected(path) || IsGameFolder(path);
+
+    private bool IsGameFolder(string path) => Path.IsPathFullyQualified(path)
+        && string.Equals(Path.GetFullPath(path), path, StringComparison.OrdinalIgnoreCase)
+        && gameFolders?.Contains(Path.GetDirectoryName(path) ?? "", StringComparer.OrdinalIgnoreCase) == true;
 
     public bool IsProtected(string path)
     {

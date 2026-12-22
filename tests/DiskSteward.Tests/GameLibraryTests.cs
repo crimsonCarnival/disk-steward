@@ -152,4 +152,64 @@ public sealed class GameLibraryTests : IDisposable
         RanAsGame(@"\\localhost\c$\Windows\notepad.exe");
         Assert.Empty(Find());
     }
+
+    private string Steam(params string[] installed)
+    {
+        Set(_user, @"Software\Valve\Steam", ("SteamPath", _tree.At("steam")));
+        foreach (var name in installed)
+            Text($@"steam\steamapps\appmanifest_{name.Length}{name[0]}.acf",
+                $"\"AppState\"\n{{\n\t\"appid\"\t\t\"{name.Length}\"\n\t\"name\"\t\t\"{name}\"\n\t\"installdir\"\t\t\"{name}\"\n\t\"LastPlayed\"\t\t\"1700000000\"\n}}");
+        return _tree.At(@"steam\steamapps\common");
+    }
+
+    [Fact]
+    public void Leftovers_are_the_Steam_folders_no_game_claims()
+    {
+        Steam("Kept");
+        _tree.File(@"steam\steamapps\common\Kept\k.exe");
+        _tree.File(@"steam\steamapps\common\Gone\saves\1.sav", 300);
+        _tree.File(@"steam\steamapps\common\Copy\copy.exe", 200);
+        _tree.File(@"steam\steamapps\common\Steam Controller Configs\a.vdf");
+
+        var found = GameLibraries.Leftovers(_user);
+
+        Assert.Equal([("Gone", 300L, ""), ("Copy", 200L, "copy.exe")],
+            found.Select(f => (Path.GetFileName(f.Path), f.Stats.Bytes, Path.GetFileName(f.Program))));
+        Assert.Equal(new DateTime(2023, 11, 14), Assert.Single(Find()).LastPlayedUtc!.Value.Date);
+    }
+
+    [Fact]
+    public void Nothing_is_a_leftover_when_a_Steam_record_cannot_be_read()
+    {
+        Steam("Kept");
+        _tree.File(@"steam\steamapps\common\Gone\x");
+        Text(@"steam\steamapps\appmanifest_9.acf", "damaged");
+        Assert.Empty(GameLibraries.Leftovers(_user));
+    }
+
+    [Fact]
+    public void A_leftover_goes_to_the_bin_and_back_while_its_neighbours_stay_protected()
+    {
+        var common = Steam("Kept");
+        var kept = Path.GetDirectoryName(_tree.File(@"steam\steamapps\common\Kept\k.exe"))!;
+        var save = _tree.File(@"steam\steamapps\common\Gone\saves\1.sav");
+        var gone = Path.Combine(common, "Gone");
+        var guard = new PathGuard([_tree.At("steam")], [], gameFolders: GameLibraries.SteamGameFolders(_user));
+        var history = new HistoryStore(_tree.At("history"));
+        var outside = Path.GetDirectoryName(_tree.File(@"steam\userdata\x"))!;
+
+        var review = guard.Allowing([gone, outside]);
+        Assert.False(review.IsProtected(gone));
+        Assert.True(review.IsProtected(kept) && review.IsProtected(outside) && review.IsProtected(common) && guard.IsProtected(gone));
+
+        var run = new CleanupExecutor(review, history, new ShellRecycler()).Execute(
+            [ProposedChange.TryCreate(gone, ChangeKind.RecycleFolder, "reason.gameLeftover")!, ProposedChange.TryCreate(kept, ChangeKind.RecycleFolder, "x")!],
+            new HashSet<Guid>());
+        Assert.Equal([ActionStatus.Succeeded, ActionStatus.Skipped], run.Actions.Select(a => a.Status));
+        Assert.False(Directory.Exists(gone));
+
+        // History uses the ordinary guard, after a restart too.
+        new UndoService(guard, history, System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value).UndoRun(run);
+        Assert.True(File.Exists(save));
+    }
 }

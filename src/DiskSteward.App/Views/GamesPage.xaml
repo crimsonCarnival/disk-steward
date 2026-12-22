@@ -73,6 +73,40 @@
                     </Grid>
                 </DockPanel>
             </TabItem>
+            <TabItem Header="{app:T games.leftover}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{app:T games.leftover.note}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
+                               Margin="0,8"/>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="{app:T games.leftover.review}" Click="OnReviewLeftovers"
+                                IsEnabled="{Binding CanReviewLeftovers, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding LeftoversTotal, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Grid>
+                        <ListBox x:Name="LeftoverList" ItemsSource="{Binding Leftovers}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 HorizontalContentAlignment="Stretch" ItemContainerStyle="{StaticResource PathRow}"
+                                 AutomationProperties.Name="{app:T games.leftover}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,8,0"
+                                                  AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
+                                        <app:ShellIcon File="{Binding Path, Mode=OneWay}" IsFolder="True" Width="32" Height="32"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Warning, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                                       Visibility="{Binding HasWarning, Mode=OneWay, Converter={StaticResource Shown}}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding LeftoversHint, Mode=OneWay}" Style="{StaticResource EmptyHint}" TextWrapping="Wrap"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
             <TabItem x:Name="ProfilesTab" Header="{app:T games.profiles}">
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}" Margin="0,8,0,0">

@@ -17,6 +17,12 @@ public partial class GamesPage : UserControl
             null,
             .. RowMenu.Paths(game.Path),
         ]);
+        RowMenu.On<LeftoverRow>(LeftoverList, folder =>
+        [
+            new(Loc.T("app.menu.scan"), async () => await ScanAsync(folder.Path)),
+            null,
+            .. RowMenu.Paths(folder.Path),
+        ]);
         RowMenu.On<ProfileRow>(ProfileList, profile =>
         [
             new(Loc.T("games.session.start"), () => Start(profile), !Model.InSession),
@@ -66,6 +72,14 @@ public partial class GamesPage : UserControl
 
     private Task ScanAsync(string folder) =>
         Window.GetWindow(this) is MainWindow window ? window.OpenFolderScanAsync(folder) : Task.CompletedTask;
+
+    private async void OnReviewLeftovers(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not MainWindow window) return;
+        var (folders, guard) = await Model.LeftoversToReviewAsync();
+        await window.ReviewAsync(folders, guard: guard);
+        await Model.FindGamesAsync();
+    }
 
     private void Use(GameRow row)
     {
