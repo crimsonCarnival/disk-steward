@@ -26,6 +26,8 @@ public sealed class PathGuard(IReadOnlyList<string> protectedRoots, IReadOnlyLis
         var allowedRoots = CleanupLocation.ForCurrentUser()
             .Where(l => l.Kind != RecommendationKind.OldInstallers)
             .Select(l => l.Path)
+            // The Windows space page offers these for review. Drivers rebuild what is inside.
+            .Concat(WindowsSpace.ShaderFolders.Select(f => Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), f)))
             .ToArray();
 
         return new PathGuard(protectedRoots, allowedRoots, KnownCaches.ForCurrentUser().Select(c => c.Path).ToArray());

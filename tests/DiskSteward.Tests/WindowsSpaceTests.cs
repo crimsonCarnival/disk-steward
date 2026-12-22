@@ -102,4 +102,15 @@ public sealed class WindowsSpaceTests : IDisposable
             return new(ExitCode, "");
         }
     }
+
+    [Fact]
+    public void Every_shader_cache_the_page_offers_may_be_removed_but_its_neighbours_may_not()
+    {
+        var guard = PathGuard.ForCurrentUser();
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        Assert.All(WindowsSpace.ShaderFolders, f => Assert.False(guard.IsProtected(Path.Combine(local, f, "a", "b.bin")), f));
+        Assert.True(guard.IsProtected(Path.Combine(local, "NVIDIA", "settings.dat")));
+        Assert.True(guard.IsProtected(Path.Combine(local, "D3DSCache2", "a.bin")));
+    }
 }
