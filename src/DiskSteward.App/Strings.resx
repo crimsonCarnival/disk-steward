@@ -5,6 +5,10 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="app.title" xml:space="preserve"><value>Disk Steward</value></data>
+  <data name="caption.minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="caption.maximize" xml:space="preserve"><value>Maximize</value></data>
+  <data name="caption.restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="caption.close" xml:space="preserve"><value>Close</value></data>
   <data name="nav.dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="nav.storage" xml:space="preserve"><value>Storage</value></data>
   <data name="nav.startup" xml:space="preserve"><value>Startup</value></data>

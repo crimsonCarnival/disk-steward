@@ -53,11 +53,56 @@
     <SolidColorBrush x:Key="Brush.Area.Cloud" Color="#378ADD"/>
     <SolidColorBrush x:Key="Brush.Area.Other" Color="#85858F"/>
 
+    <!-- Caption buttons: close, minimize and maximize as coloured circles. High contrast uses system colours. -->
+    <SolidColorBrush x:Key="Brush.Caption.Close" Color="#FF5F57"/>
+    <SolidColorBrush x:Key="Brush.Caption.Minimize" Color="#FEBC2E"/>
+    <SolidColorBrush x:Key="Brush.Caption.Maximize" Color="#28C840"/>
+    <SolidColorBrush x:Key="Brush.Caption.Glyph" Color="#99000000"/>
+    <Style x:Key="TrafficLight" TargetType="Button">
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Light" Width="13" Height="13" Fill="{TemplateBinding Background}"
+                                 Stroke="{StaticResource Brush.Caption.Glyph}" StrokeThickness="0.5"/>
+                        <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="7" FontWeight="Bold" Foreground="{StaticResource Brush.Caption.Glyph}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=StackPanel}}" Value="hover">
+                            <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Light" Property="Opacity" Value="0.7"/>
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                            <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                            <Setter TargetName="Light" Property="Fill" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"/>
+                            <Setter TargetName="Light" Property="Stroke" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
+                            <Setter TargetName="Light" Property="StrokeThickness" Value="1"/>
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
+                            <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Spacing follows a 4 px scale: 4 between related items, 8 between controls and after icons,
-         12 to 16 inside cards and between groups, 24 at page and dialog edges. 1-2 px is only for hairline
+         12 to 16 inside cards and between groups, 24 at page and dialog edges (dialogs start under their 36 px caption bar). 1-2 px is only for hairline
          offsets inside templates. Shared edges are named here; use them with StaticResource. -->
     <Thickness x:Key="PageMargin">24,16,24,12</Thickness>
-    <Thickness x:Key="DialogMargin">24</Thickness>
+    <Thickness x:Key="DialogMargin">24,0,24,24</Thickness>
     <Thickness x:Key="CompactCardPadding">16,12</Thickness>
 
     <Style x:Key="PageTitle" TargetType="TextBlock">

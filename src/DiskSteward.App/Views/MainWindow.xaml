@@ -48,6 +48,13 @@
         </DataTemplate>
 
     </Window.Resources>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <DockPanel x:Name="WindowRoot">
+    <views:CaptionBar DockPanel.Dock="Top" Caption="{Binding SelectedItem.Header, ElementName=Nav}"/>
 
     <TabControl x:Name="Nav" Style="{StaticResource Rail}" Tag="{app:T app.title}" SelectionChanged="OnPageChanged">
         <!-- Dashboard -->
@@ -661,4 +668,5 @@
             </DockPanel>
         </TabItem>
     </TabControl>
+    </DockPanel>
 </Window>
