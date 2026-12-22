@@ -21,7 +21,10 @@ try {
     $source = Find-PresentMon
     if (-not $source) {
         # The winget command on PATH is a file the user can replace, so the one in Windows' own app folder is used.
-        $installer = Get-AppxPackage Microsoft.DesktopAppInstaller | Where-Object PublisherId -eq '8wekyb3d8bbwe' | Select-Object -First 1
+        # An app registered in developer mode can claim any publisher and run from any folder.
+        $installer = Get-AppxPackage Microsoft.DesktopAppInstaller | Where-Object {
+            $_.PublisherId -eq '8wekyb3d8bbwe' -and -not $_.IsDevelopmentMode -and $_.InstallLocation -like "$programFiles\WindowsApps\*"
+        } | Select-Object -First 1
         if (-not $installer) { exit 2 }
         & (Join-Path $installer.InstallLocation 'winget.exe') install --id Intel.PresentMon.Console --exact --source winget --scope machine --accept-source-agreements --accept-package-agreements | Out-Host
         $source = Find-PresentMon
