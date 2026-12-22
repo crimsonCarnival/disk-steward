@@ -32,7 +32,27 @@ public sealed class CliTests
     [InlineData("move file dir extra --apply")]
     [InlineData("undo invalid invalid")]
     [InlineData("scan . --json --compact")]
+    [InlineData("--version extra")]
     public void Invalid_syntax_is_rejected(string line) => Invoke(2, line.Split(' '));
+
+    [Fact]
+    public void Version_prints_the_tagged_version_without_the_commit()
+    {
+        var text = Invoke(0, "--version").Trim();
+
+        Assert.Equal("disksteward " + DiskSteward.Core.AppVersion.Current, text);
+        Assert.DoesNotContain("+", text);
+        Assert.Matches(@"^disksteward \d+\.\d+\.\d+", text);
+        Assert.Contains("--version", Invoke(0, "--help"));
+    }
+
+    [Theory]
+    [InlineData("1.2.3+abc123", "1.2.3")]
+    [InlineData("1.0.1-alpha.0.3+abc", "1.0.1-alpha.0.3")]
+    [InlineData("2.0.0", "2.0.0")]
+    [InlineData(null, "0.0.0")]
+    public void Versions_drop_build_metadata(string? informational, string expected) =>
+        Assert.Equal(expected, DiskSteward.Core.AppVersion.Clean(informational));
 
     [Fact]
     public void Help_does_not_execute_changes()

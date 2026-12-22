@@ -109,6 +109,12 @@ public static class Program
         try
         {
             if (args.Length == 0) throw new UsageError("Use disksteward in an interactive terminal to open the desktop app.");
+            if (args[0] == "--version")
+            {
+                if (args.Length > 1) throw new UsageError("--version takes no arguments.");
+                output.WriteLine("disksteward " + AppVersion.Current);
+                return 0;
+            }
             var help = args[0] is "help" or "--help" or "-h";
             var name = help ? args.ElementAtOrDefault(1) : args[0];
             var command = Commands.SingleOrDefault(c => c.Usage.Split(' ')[0] == name);
@@ -116,7 +122,7 @@ public static class Program
             if (help || args is [_, "--help" or "-h"])
             {
                 if (args.Length > 2) throw new UsageError("Expected help [COMMAND].");
-                output.WriteLine(t.Bold("disksteward") + " COMMAND [arguments] [--json | --compact] | help [COMMAND] | -h | --help");
+                output.WriteLine(t.Bold("disksteward") + " COMMAND [arguments] [--json | --compact] | help [COMMAND] | -h | --help | --version");
                 output.WriteLine("Run disksteward by itself to choose whether to open the desktop app.");
                 output.WriteLine();
                 output.WriteLine(t.Heading("Commands"));
