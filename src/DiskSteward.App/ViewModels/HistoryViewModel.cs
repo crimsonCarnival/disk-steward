@@ -20,6 +20,7 @@ public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
     public string IconFile => IsSetting || IsMaintenance ? "" : Path;
     public string Glyph => IsSetting ? SettingText.Glyph(Path) : IsMaintenance ? "\uEA99" : "";
     public string Name => IsSetting ? SettingText.Name(Action.Path)
+        : IsMaintenance && Action.Path.StartsWith(DriverUpdates.HistoryPrefix, StringComparison.Ordinal) ? Action.Path[DriverUpdates.HistoryPrefix.Length..]
         : IsMaintenance ? Loc.T($"windows.{Action.Path}") : System.IO.Path.GetFileName(Action.Path);
     public string Folder => IsSetting
         ? SettingText.Value(Action.Path, Action.OldValue) + " → " + SettingText.Value(Action.Path, Action.NewValue)

@@ -876,6 +876,7 @@
   <data name="games.library.noProgram" xml:space="preserve"><value>no se encontró su programa</value></data>
   <data name="games.library.searching" xml:space="preserve"><value>Buscando juegos...</value></data>
   <data name="games.library.empty" xml:space="preserve"><value>No se encontraron juegos. Se revisaron Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net, Riot Games y carpetas como C:\Juegos. Aún puedes elegir un programa en Perfiles.</value></data>
+  <data name="nav.drivers" xml:space="preserve"><value>Controladores</value></data>
   <data name="setting.power.mode" xml:space="preserve"><value>Modo de energía (con corriente)</value></data>
   <data name="setting.graphics.windowed" xml:space="preserve"><value>Optimizaciones para juegos en ventana</value></data>
   <data name="setting.gaming.recording" xml:space="preserve"><value>Grabación de juegos en segundo plano</value></data>
@@ -908,6 +909,7 @@
   <data name="games.leftover.empty" xml:space="preserve"><value>No se encontraron carpetas de juegos sobrantes.</value></data>
   <data name="games.leftover.total" xml:space="preserve"><value>{0} carpetas, {1}</value></data>
   <data name="reason.gameLeftover" xml:space="preserve"><value>Quedó tras desinstalar un juego de Steam</value></data>
+  <data name="reason.driver" xml:space="preserve"><value>Controlador de Windows Update</value></data>
   <data name="games.guided" xml:space="preserve"><value>Prueba guiada: ¿ayuda un perfil?</value></data>
   <data name="games.guided.Idle" xml:space="preserve"><value>Graba {2} pasadas sin el perfil y {2} con él, y luego las compara. Elige el juego y describe la escena arriba.</value></data>
   <data name="games.guided.Before" xml:space="preserve"><value>{0}, sin su perfil: {1} de {2} pasadas grabadas. Inicia el juego normalmente y juega siempre la misma escena.</value></data>
@@ -921,4 +923,28 @@
   <data name="games.guided.session" xml:space="preserve"><value>Termina primero la sesión de juego en curso: las primeras pasadas deben ser sin perfil.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Pasada {0} de {1}. Pulsa Intro aquí y vuelve al juego; la grabación empieza en {2} segundos y dura 60</value></data>
   <data name="games.guided.recorded" xml:space="preserve"><value>Todas las pasadas están grabadas. Puedes cerrar esta ventana.</value></data>
+  <data name="drivers.updates" xml:space="preserve"><value>Actualizaciones</value></data>
+  <data name="drivers.installed" xml:space="preserve"><value>Controladores instalados</value></data>
+  <data name="drivers.check" xml:space="preserve"><value>Buscar actualizaciones</value></data>
+  <data name="drivers.checking.short" xml:space="preserve"><value>Buscando...</value></data>
+  <data name="drivers.checking" xml:space="preserve"><value>Consultando controladores a Windows Update. Puede tardar un minuto.</value></data>
+  <data name="drivers.loading" xml:space="preserve"><value>Leyendo los controladores instalados</value></data>
+  <data name="drivers.note" xml:space="preserve"><value>Los controladores vienen solo de Windows Update, que comprueba que estén firmados y sirvan para este equipo. Si todo funciona, actualizar es opcional.</value></data>
+  <data name="drivers.elevate" xml:space="preserve"><value>Puedes buscar ahora. Para instalar hace falta acceso de administrador.</value></data>
+  <data name="drivers.install" xml:space="preserve"><value>Instalar seleccionados...</value></data>
+  <data name="drivers.installing.short" xml:space="preserve"><value>Instalando...</value></data>
+  <data name="drivers.installing" xml:space="preserve"><value>Instalando {0} de {1}: {2}</value></data>
+  <data name="drivers.versions" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="drivers.firmware" xml:space="preserve"><value>Firmware: instálalo en Windows Update o con la herramienta del fabricante, con el cargador conectado.</value></data>
+  <data name="drivers.license" xml:space="preserve"><value>Tiene una licencia que aceptar antes. Instálalo en Windows Update.</value></data>
+  <data name="drivers.none" xml:space="preserve"><value>Windows Update no tiene controladores más nuevos para este equipo.</value></data>
+  <data name="drivers.notChecked" xml:space="preserve"><value>Elige "Buscar actualizaciones" para consultar a Windows Update.</value></data>
+  <data name="drivers.summary" xml:space="preserve"><value>{0} disponibles, {1} seleccionados ({2})</value></data>
+  <data name="drivers.checkFailed" xml:space="preserve"><value>No se pudo consultar a Windows Update: {0}</value></data>
+  <data name="drivers.warning" xml:space="preserve"><value>¿Descargar e instalar {0} controladores ({1})? La pantalla, el sonido o la red pueden cortarse un momento, así que guarda tu trabajo y deja el cargador conectado. Antes se crea un punto de restauración. Un controlador nuevo puede causar problemas que el anterior no tenía.</value></data>
+  <data name="drivers.done" xml:space="preserve"><value>{0} instalados, {1} con error, {2} sin iniciar.</value></data>
+  <data name="drivers.done.restart" xml:space="preserve"><value>{0} instalados, {1} con error, {2} sin iniciar. Reinicia el equipo para terminar.</value></data>
+  <data name="drivers.search" xml:space="preserve"><value>Buscar controladores</value></data>
+  <data name="drivers.rollback" xml:space="preserve"><value>Si un controlador nuevo da problemas: Administrador de dispositivos, Propiedades del dispositivo, Controlador, Revertir al controlador anterior.</value></data>
+  <data name="drivers.manager" xml:space="preserve"><value>Abrir Administrador de dispositivos</value></data>
 </root>

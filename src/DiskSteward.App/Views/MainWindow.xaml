@@ -697,6 +697,11 @@
         </TabItem>
 
         <!-- Power, effects, privacy and Windows features -->
+        <TabItem x:Name="DriversTab" app:Busy.IsPageBusy="{Binding Drivers.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE772;" Header="{app:T nav.drivers}"
+                 AutomationProperties.Name="{app:T nav.drivers}">
+            <views:DriversPage DataContext="{Binding Drivers}"/>
+        </TabItem>
+
         <TabItem x:Name="SystemTab" app:Busy.IsPageBusy="{Binding Tuning.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE9E9;" Header="{app:T nav.system}"
                  AutomationProperties.Name="{app:T nav.system}">
             <views:SystemPage x:Name="SystemView" DataContext="{Binding Tuning}"/>
