@@ -368,14 +368,16 @@ public sealed class GamesViewModel : Observable
     public string CaptureCommand =>
         PresentMon.Command(CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, "capture.csv");
 
-    public static string CaptureFolder => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    /// <summary>Not a folder of the user: the recorder writes as administrator, and a link put there could lead it to any file.</summary>
+    public static string CaptureFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Disk Steward", "captures");
 
     /// <summary>Records in an administrator PowerShell window. Each run gets its own file, so a "before" is never overwritten.</summary>
     public void RunCapture()
     {
         var file = $"capture-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
         var path = Path.Combine(CaptureFolder, file);
-        if (Record(program => PresentMon.Script(program, CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, path)))
+        if (Record(program => PresentMon.Script(program, CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, path, Loc.T("games.capture.close"))))
             Say("games.capture.started", path);
     }
 

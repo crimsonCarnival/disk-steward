@@ -924,7 +924,7 @@
   <data name="games.guided.nothing" xml:space="preserve"><value>El perfil de {0} no cambia nada, así que no hay nada que comparar.</value></data>
   <data name="games.guided.session" xml:space="preserve"><value>Termina primero la sesión de juego en curso: las primeras pasadas deben ser sin perfil.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Pasada {0} de {1}. Pulsa Intro aquí y vuelve al juego; la grabación empieza en {2} segundos y dura 60</value></data>
-  <data name="games.guided.recorded" xml:space="preserve"><value>Todas las pasadas están grabadas. Puedes cerrar esta ventana.</value></data>
+  <data name="games.guided.recorded" xml:space="preserve"><value>Todas las pasadas están grabadas. Pulsa Intro para cerrar esta ventana</value></data>
   <data name="drivers.updates" xml:space="preserve"><value>Actualizaciones</value></data>
   <data name="drivers.installed" xml:space="preserve"><value>Controladores instalados</value></data>
   <data name="drivers.check" xml:space="preserve"><value>Buscar actualizaciones</value></data>
@@ -959,4 +959,5 @@
   <data name="drivers.downloaded" xml:space="preserve"><value>Descargado: {0}.</value></data>
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} de {1} terminados, {2} de {3} descargados</value></data>
   <data name="games.saved" xml:space="preserve"><value>Perfil guardado para {0}. Jugar lo aplica e inicia el juego.</value></data>
+  <data name="games.capture.close" xml:space="preserve"><value>Terminado. Pulsa Intro para cerrar esta ventana</value></data>
 </root>

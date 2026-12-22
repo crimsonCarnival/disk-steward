@@ -21,13 +21,14 @@ public static class Shell
     /// <summary>Opens a web page or a launcher's address. As with Settings, its handler must not inherit administrator rights.</summary>
     public static void Address(string uri) => Start($"\"{uri}\"");
 
-    /// <summary>Runs a script in a new administrator PowerShell window that stays open. False when the UAC prompt was declined.</summary>
+    /// <summary>Runs a script in a new administrator PowerShell window that closes when it ends. False when the UAC prompt was declined.</summary>
     public static bool ElevatedPowerShell(string script)
     {
         const int elevationDeclined = 1223;
-        // Without the profile: a script any program can edit must not run elevated.
+        // Without the profile: a script any program can edit must not run elevated. Nor with -NoExit, which loads
+        // PSReadLine from the user's own module folder before the script starts.
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-            ["-NoLogo", "-NoProfile", "-NoExit", "-Command", script]) { UseShellExecute = true, Verb = "runas" };
+            ["-NoLogo", "-NoProfile", "-Command", script]) { UseShellExecute = true, Verb = "runas" };
         try
         {
             Process.Start(start)?.Dispose();

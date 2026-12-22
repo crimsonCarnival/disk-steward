@@ -924,7 +924,7 @@
   <data name="games.guided.nothing" xml:space="preserve"><value>The profile of {0} changes nothing, so there is nothing to compare.</value></data>
   <data name="games.guided.session" xml:space="preserve"><value>End the running game session first: the first runs must be without a profile.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Run {0} of {1}. Press Enter here and return to the game; recording starts in {2} seconds and lasts 60</value></data>
-  <data name="games.guided.recorded" xml:space="preserve"><value>All runs are recorded. You can close this window.</value></data>
+  <data name="games.guided.recorded" xml:space="preserve"><value>All runs are recorded. Press Enter to close this window</value></data>
   <data name="drivers.updates" xml:space="preserve"><value>Updates</value></data>
   <data name="drivers.installed" xml:space="preserve"><value>Installed drivers</value></data>
   <data name="drivers.check" xml:space="preserve"><value>Check for updates</value></data>
@@ -959,4 +959,5 @@
   <data name="drivers.downloaded" xml:space="preserve"><value>Downloaded: {0}.</value></data>
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} of {1} finished, {2} of {3} downloaded</value></data>
   <data name="games.saved" xml:space="preserve"><value>Profile saved for {0}. Play applies it and starts the game.</value></data>
+  <data name="games.capture.close" xml:space="preserve"><value>Finished. Press Enter to close this window</value></data>
 </root>

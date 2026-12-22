@@ -223,7 +223,9 @@ public sealed class GameTests : IDisposable
     [InlineData("a'; calc; '.exe", "'a''; calc; ''.exe'")]
     [InlineData("a\u2019; calc; \u2018.exe", "'a\u2019\u2019; calc; \u2018\u2018.exe'")]
     [InlineData("-x.exe", "'-x.exe'")]
-    [InlineData("a.exe\n", "'a.exe\n'")]
+    [InlineData("a.exe\n", "a.exe_")]
+    [InlineData("x\" --output_file planted.dll \"", "'x_ --output_file planted.dll _'")]
+    [InlineData("", "'_'")]
     public void A_game_name_cannot_add_commands_to_the_capture(string name, string quoted) =>
         Assert.StartsWith($"PresentMon.exe --process_name {quoted} --output_file", PresentMon.Command(name, "c.csv"));
 
@@ -237,9 +239,10 @@ public sealed class GameTests : IDisposable
         var program = tree.File(@"WinGet\Packages\Intel.PresentMon.Console_x\PresentMon-2.6.1-x64.exe");
         Assert.Equal(program, PresentMon.Find(tree.Root), ignoreCase: true);
 
-        var script = PresentMon.Script(program, "game.exe", @"C:\Docs\c.csv");
+        var script = PresentMon.Script(program, "game.exe", @"C:\Docs\c.csv", "close");
         Assert.StartsWith("$env:PATH = [Environment]::SystemDirectory;", script);
-        Assert.EndsWith($"& '{program}' --process_name game.exe --output_file 'C:\\Docs\\c.csv' --timed 60 --terminate_after_timed", script);
+        Assert.Contains(@"CreateDirectory('C:\Docs')", script);
+        Assert.EndsWith($"& '{program}' --process_name game.exe --output_file 'C:\\Docs\\c.csv' --timed 60 --terminate_after_timed; [void](Read-Host 'close')", script);
         Assert.DoesNotContain("Set-Location", script);
     }
 
@@ -274,10 +277,10 @@ public sealed class GameTests : IDisposable
     [Fact]
     public void A_set_of_runs_waits_before_each_and_quotes_every_name()
     {
-        var script = PresentMon.SetScript(@"C:\P F\PresentMon.exe", "it's.exe", [("a.csv", "Run 1"), ("b.csv", "Run 2")], "done");
+        var script = PresentMon.SetScript(@"C:\P F\PresentMon.exe", "it's.exe", [(@"C:\d\a.csv", "Run 1"), (@"C:\d\b.csv", "Run 2")], "done");
 
-        Assert.Equal(2, script.Split("Read-Host").Length - 1);
-        Assert.Contains("--process_name 'it''s.exe' --output_file a.csv", script);
+        Assert.Equal(3, script.Split("Read-Host").Length - 1); // The last one keeps the window open.
+        Assert.Contains("--process_name 'it''s.exe' --output_file 'C:\\d\\a.csv'", script);
         Assert.True(script.IndexOf("'Run 1'", StringComparison.Ordinal) < script.IndexOf("a.csv", StringComparison.Ordinal)
             && script.IndexOf("a.csv", StringComparison.Ordinal) < script.IndexOf("'Run 2'", StringComparison.Ordinal));
     }
