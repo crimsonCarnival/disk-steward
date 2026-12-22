@@ -19,6 +19,7 @@ public sealed class AiRow(AiFile file) : Observable
     public string Detail => string.Join("  ", new[] { file.Tool, file.Project, file.Managed ? Loc.T("ai.managed") : "" }
         .Where(s => s.Length > 0));
     public string Size => Loc.Size(file.Bytes);
+    public string? Logo => ToolTotal.LogoOf(file.Tool)?.OriginalString;
     public string Date => file.ModifiedUtc.ToLocalTime().ToString("d", Loc.Instance.Culture);
     public bool CanSelect => AiFiles.CanRemove(file, DateTime.UtcNow);
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
@@ -29,23 +30,22 @@ public sealed record ToolTotal(string Tool, string Folder, long Bytes)
 {
     public string Size => Loc.Size(Bytes);
     public string Initial => Tool[..1];
-    public Uri? Logo
+    public Uri? Logo => LogoOf(Tool);
+
+    public static Uri? LogoOf(string tool)
     {
-        get
+        var file = tool switch
         {
-            var file = Tool switch
-            {
-                "Gemini" => "gemini-color.png",
-                "Codex" => "codex-color.png",
-                "Claude" => "claudecode-color.png",
-                "Copilot" => "githubcopilot.png",
-                "Continue" => "continue.png",
-                "Cursor" => "cursor.png",
-                "Windsurf" => "windsurf.png",
-                _ => null,
-            };
-            return file is null ? null : new Uri($"pack://application:,,,/DiskSteward;component/Assets/Providers/{file}");
-        }
+            "Gemini" => "gemini-color.png",
+            "Codex" => "codex-color.png",
+            "Claude" => "claudecode-color.png",
+            "Copilot" => "githubcopilot.png",
+            "Continue" => "continue.png",
+            "Cursor" => "cursor.png",
+            "Windsurf" => "windsurf.png",
+            _ => null,
+        };
+        return file is null ? null : new Uri($"pack://application:,,,/DiskSteward;component/Assets/Providers/{file}");
     }
 }
 

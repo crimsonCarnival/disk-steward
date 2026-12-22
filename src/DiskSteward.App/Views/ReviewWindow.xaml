@@ -110,11 +110,14 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="3*"/>
                             <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="80"/>
                         </Grid.ColumnDefinitions>
-                        <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect, Mode=OneWay}"
-                                  MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
-                                  AutomationProperties.Name="{Binding Path, Mode=OneWay}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect, Mode=OneWay}"
+                                      MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding Path, Mode=OneWay}"/>
+                            <app:ShellIcon File="{Binding Path, Mode=OneWay}" IsFolder="{Binding IsFolder, Mode=OneWay}"/>
+                        </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                             <TextBlock Text="{Binding Folder, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

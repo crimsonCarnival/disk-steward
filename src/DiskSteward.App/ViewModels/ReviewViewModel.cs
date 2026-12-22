@@ -12,6 +12,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, Actio
     private ActionDetail _detail = change is null ? ActionDetail.Missing : blocked;
     private ChangeKind? _completedKind;
 
+    public bool IsFolder => candidate.Kind == ChangeKind.RecycleFolder;
     public ActionDetail Blocked => blocked;
     public ProposedChange? Change => change;
     public long Bytes => candidate.Bytes;

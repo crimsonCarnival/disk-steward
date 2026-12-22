@@ -98,7 +98,7 @@
                                     <Border Style="{StaticResource Card}">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="22" Margin="0,0,12,0"/>
+                                                <app:ShellIcon File="{Binding Root, Mode=OneWay}" Width="32" Height="32"/>
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Detail, Mode=OneWay}"
                                                            Style="{StaticResource Secondary}" VerticalAlignment="Bottom"/>
                                                 <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Figure}"
@@ -229,6 +229,7 @@
                                                     AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" VerticalAlignment="Center"
                                                        Margin="12,0,0,0"/>
+                                            <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name, Mode=OneWay}"/>
                                                 <TextBlock Text="{Binding Recovery, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
@@ -375,6 +376,7 @@
                                         <TextBlock Text="{Binding Size, Mode=OneWay}" Width="84" TextAlignment="Right"/>
                                         <ProgressBar Width="72" Height="4" Margin="12,0" VerticalAlignment="Center"
                                                      Value="{Binding PercentOfParent, Mode=OneWay}" IsTabStop="False"/>
+                                        <app:ShellIcon IsFolder="True" Width="16" Height="16" Margin="0,0,8,0"/>
                                         <TextBlock Text="{Binding Name, Mode=OneWay}"/>
                                     </StackPanel>
                                 </HierarchicalDataTemplate>
@@ -528,6 +530,7 @@
                                                     <TextBlock Text="{Binding Count, Mode=OneWay}" Style="{StaticResource Secondary}"
                                                                HorizontalAlignment="Right"/>
                                                 </StackPanel>
+                                                <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}" VerticalAlignment="Top"/>
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                                                     <TextBlock Text="{Binding Reason, Mode=OneWay}" TextWrapping="Wrap"/>
@@ -590,6 +593,7 @@
                                         <DockPanel Margin="0,2">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Delta, Mode=OneWay}" Margin="12,0,0,0"
                                                        FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <app:ShellIcon IsFolder="True"/>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Path, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="{Binding Kind, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
@@ -609,10 +613,13 @@
                                      AutomationProperties.Name="{app:T storage.skipped}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="0,4">
-                                            <TextBlock Text="{Binding Path, Mode=OneWay}" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Reason, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
-                                        </StackPanel>
+                                        <DockPanel Margin="0,4">
+                                            <app:ShellIcon IsFolder="True"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Path, Mode=OneWay}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Reason, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                            </StackPanel>
+                                        </DockPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
@@ -731,10 +738,13 @@
                             <DataTemplate>
                                 <Grid Margin="0,4">
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition/>
                                         <ColumnDefinition Width="240"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
+                                    <app:ShellIcon File="{Binding IconFile, Mode=OneWay}" IsFolder="{Binding IsFolder, Mode=OneWay}"/>
+                                    <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
+                                    <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                                         <TextBlock Text="{Binding Folder, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
                                         <TextBlock Style="{StaticResource Secondary}" FontSize="12">
@@ -743,7 +753,7 @@
                                             <Run Text="{Binding Kind, Mode=OneWay}"/>
                                         </TextBlock>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                    <StackPanel Grid.Column="2" Margin="16,0,0,0">
                                         <TextBlock Text="{Binding Outcome, Mode=OneWay}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{Binding Recovery, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
                                     </StackPanel>

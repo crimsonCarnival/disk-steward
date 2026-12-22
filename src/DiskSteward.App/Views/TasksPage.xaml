@@ -17,6 +17,7 @@
         <DataTemplate x:Key="Entry">
             <DockPanel Margin="0,4">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding State, Mode=OneWay}" Style="{StaticResource Strong}" Margin="16,0,0,0"/>
+                <app:ShellIcon File="{Binding Program, Mode=OneWay}"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                     <TextBlock Text="{Binding Command, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
@@ -74,13 +75,15 @@
                             <DataTemplate>
                                 <Grid ToolTip="{Binding Tip, Mode=OneWay}">
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition/>
                                         <ColumnDefinition Width="70"/>
                                         <ColumnDefinition Width="90"/>
                                         <ColumnDefinition Width="100"/>
                                         <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <app:ShellIcon File="{Binding IconFile, Mode=OneWay}"/>
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Detail, Mode=OneWay}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                                             <TextBlock.Style>
@@ -92,10 +95,10 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding Memory, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="4" Text="{Binding IoText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Memory, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding IoText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

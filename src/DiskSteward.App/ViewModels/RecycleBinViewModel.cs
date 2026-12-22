@@ -11,6 +11,7 @@ public sealed record BinRow(BinItem Item)
     public string Name => Path.GetFileName(Item.Action.Path);
     public string Folder => Path.GetDirectoryName(Item.Action.Path) ?? "";
     public string FullPath => Item.Action.Path;
+    public bool IsFolder => Item.Action.Kind == ChangeKind.RecycleFolder;
     public string Size => Loc.Size(Item.Bytes);
     public string Date => Item.RecycledUtc.ToLocalTime().ToString("d", Loc.Instance.Culture);
 }
