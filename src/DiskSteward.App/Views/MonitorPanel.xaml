@@ -26,6 +26,8 @@
             <ContentControl Content="{Binding Memory, Mode=OneWay}" ContentTemplate="{StaticResource Meter}" IsTabStop="False"/>
             <ContentControl Content="{Binding Disk, Mode=OneWay}" ContentTemplate="{StaticResource Meter}" IsTabStop="False"/>
         </UniformGrid>
+        <TextBlock Text="{Binding OwnUse, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                   TextWrapping="Wrap" Margin="4,8,8,8"/>
         <Expander Header="{app:T monitor.details}" Margin="0,0,8,8">
             <StackPanel>
                 <Grid>

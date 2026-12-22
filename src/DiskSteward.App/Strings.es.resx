@@ -693,6 +693,7 @@
   <data name="monitor.topIo" xml:space="preserve"><value>E/S total</value></data>
   <data name="monitor.perSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="monitor.ioNote" xml:space="preserve"><value>La E/S total cuenta juntas las lecturas y escrituras de disco, red y dispositivos, así que no es solo uso de disco.</value></data>
+  <data name="monitor.own" xml:space="preserve"><value>Disk Steward está usando: procesador {0}, memoria {1}, E/S total {2}.</value></data>
   <data name="monitor.recent" xml:space="preserve"><value>Alertas recientes</value></data>
   <data name="monitor.recent.none" xml:space="preserve"><value>Sin alertas desde que se inició la aplicación.</value></data>
   <data name="alert.busiest" xml:space="preserve"><value>Más activos: {0}.</value></data>

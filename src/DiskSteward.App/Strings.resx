@@ -693,6 +693,7 @@
   <data name="monitor.topIo" xml:space="preserve"><value>All I/O</value></data>
   <data name="monitor.perSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="monitor.ioNote" xml:space="preserve"><value>All I/O counts disk, network and device reads and writes together, so it is not disk use alone.</value></data>
+  <data name="monitor.own" xml:space="preserve"><value>Disk Steward itself is using: processor {0}, memory {1}, all I/O {2}.</value></data>
   <data name="monitor.recent" xml:space="preserve"><value>Recent alerts</value></data>
   <data name="monitor.recent.none" xml:space="preserve"><value>No alerts since the app started.</value></data>
   <data name="alert.busiest" xml:space="preserve"><value>Busiest: {0}.</value></data>

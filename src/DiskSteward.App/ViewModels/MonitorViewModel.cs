@@ -30,6 +30,7 @@ public sealed class MonitorViewModel : Observable, IDisposable
     private IReadOnlyList<DriveSpace> _drives = [];
     private Dictionary<int, ProcessSample> _previous = [];
     private DateTime _previousAt;
+    private ProcessUse? _ownUse;
     private bool _busy;
 
     public MonitorViewModel(MonitorStore store, Func<bool>? mayNotify = null)
@@ -53,6 +54,12 @@ public sealed class MonitorViewModel : Observable, IDisposable
         + "  " + AlertText(r.Alert, r.Busiest)).ToList();
     public string RecentNote => _recent.Count == 0 ? Loc.T("monitor.recent.none") : "";
     public bool ShowProcesses { get; set; }
+
+    /// <summary>What this app itself uses. Memory is the working set, as in the list of programs.</summary>
+    public string OwnUse => _ownUse is not { } use ? "" : Loc.F("monitor.own",
+        use.CpuPercent is { } cpu ? cpu.ToString("N1", Loc.Instance.Culture) + " %" : Loc.T("value.unknown"),
+        use.Memory is { } memory ? Loc.Size(memory) : Loc.T("value.unknown"),
+        use.IoBytesPerSecond is { } io ? Loc.F("monitor.perSecond", Loc.Size((long)io)) : Loc.T("value.unknown"));
 
     public Meter Cpu => Percent("monitor.cpu", _sample.CpuPercent);
     public Meter Disk => Percent("monitor.disk", _sample.DiskPercent);
@@ -168,6 +175,7 @@ public sealed class MonitorViewModel : Observable, IDisposable
             .Select(u => new Consumer(u.Name, Loc.Size(u.Memory!.Value))));
         Replace(TopIo, uses.Where(u => u.IoBytesPerSecond >= 1024).OrderByDescending(u => u.IoBytesPerSecond).Take(3)
             .Select(u => new Consumer(u.Name, Loc.F("monitor.perSecond", Loc.Size((long)u.IoBytesPerSecond!.Value)))));
+        _ownUse = samples.Zip(uses).FirstOrDefault(p => p.First.Id == Environment.ProcessId).Second; // Uses keep the samples' order.
         (_previous, _previousAt) = (samples.ToDictionary(s => s.Id), now);
         return uses;
     }
