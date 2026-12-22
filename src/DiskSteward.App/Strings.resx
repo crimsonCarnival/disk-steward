@@ -856,8 +856,8 @@
   <data name="review.allBlocked" xml:space="preserve"><value>None of these items can be changed. The reason is beside each one.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} items belong to Windows or an installer. Your account may read them but not remove them, so they need administrator access.</value></data>
   <data name="games.capture.run" xml:space="preserve"><value>Run as administrator</value></data>
-  <data name="games.capture.missing" xml:space="preserve"><value>PresentMon is not installed. Install it with the command below, close this window and run the capture again.</value></data>
-  <data name="games.capture.started" xml:space="preserve"><value>PowerShell opened as administrator. If PresentMon is installed, it records for 60 seconds and saves {0}. Import that file afterwards.</value></data>
+  <data name="games.capture.missing" xml:space="preserve"><value>PresentMon was not found in Program Files, the only place it is run from as administrator. Install it from an administrator terminal, then try again: winget install --id Intel.PresentMon.Console --scope machine</value></data>
+  <data name="games.capture.started" xml:space="preserve"><value>PowerShell opened as administrator. It records for 60 seconds and saves {0}. Import that file afterwards.</value></data>
   <data name="apps.search" xml:space="preserve"><value>Search apps</value></data>
   <data name="apps.none" xml:space="preserve"><value>No apps match.</value></data>
   <data name="apps.shown" xml:space="preserve"><value>{0} apps, {1} known</value></data>
