@@ -59,7 +59,7 @@ public sealed class DriveMapTests
             File(@"C:\u\Downloads", length: 40),
         ];
 
-        var totals = DriveMap.Totals(files, Roots);
+        var totals = DriveMap.Totals([.. files], Roots);
 
         Assert.Equal(10, totals[DriveArea.Apps]);
         Assert.Equal(20, totals[DriveArea.Developer]);
@@ -89,21 +89,19 @@ public sealed class DriveMapTests
     public void A_mixed_folder_takes_the_area_that_holds_more_than_half_of_it()
     {
         var root = new FolderNode("code", @"C:\u\code");
-        var site = new FolderNode("site", @"C:\u\code\site");
-        var modules = new FolderNode("node_modules", @"C:\u\code\site\node_modules");
-        var photos = new FolderNode("photos", @"C:\u\code\photos");
-        root.Children.AddRange([site, photos]);
-        site.Children.Add(modules);
+        var site = root.Add("site");
+        var photos = root.Add("photos");
+        var modules = site.Add("node_modules");
         ScannedFile[] files = [File(site.Path, length: 40), File(modules.Path, length: 60), File(photos.Path, length: 100)];
         var scan = new ScanResult(root, [.. files], [], false, TimeSpan.Zero);
 
         var areas = DriveMap.ForFolders(scan, new AreaClassifier(Roots, files));
 
-        Assert.Equal(DriveArea.Developer, areas[modules.Path]);
-        Assert.Equal(DriveArea.Developer, areas[site.Path]);
-        Assert.Equal(DriveArea.Other, areas[photos.Path]);
+        Assert.Equal(DriveArea.Developer, areas[modules]);
+        Assert.Equal(DriveArea.Developer, areas[site]);
+        Assert.Equal(DriveArea.Other, areas[photos]);
         // 60 of 200 is not most of it.
-        Assert.Equal(DriveArea.Other, areas[root.Path]);
+        Assert.Equal(DriveArea.Other, areas[root]);
     }
 
     [Fact]

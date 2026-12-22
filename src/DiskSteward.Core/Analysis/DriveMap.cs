@@ -54,7 +54,6 @@ public sealed class AreaClassifier
 {
     private readonly AreaRoots _roots;
     private readonly HashSet<string> _built = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, DriveArea> _known = new(StringComparer.OrdinalIgnoreCase);
 
     public AreaClassifier(AreaRoots roots, IEnumerable<ScannedFile> files)
     {
@@ -77,18 +76,14 @@ public sealed class AreaClassifier
 
     public DriveArea Of(string directory)
     {
-        if (_known.TryGetValue(directory, out var area)) return area;
-
         var root = Path.GetPathRoot(directory) ?? "";
-        area = directory.AsSpan(root.Length).StartsWith("$Recycle.Bin", StringComparison.OrdinalIgnoreCase) ? DriveArea.RecycleBin
+        return directory.AsSpan(root.Length).StartsWith("$Recycle.Bin", StringComparison.OrdinalIgnoreCase) ? DriveArea.RecycleBin
             : Under(directory, _roots.Ai) ? DriveArea.AiFiles
             : Under(directory, _roots.Apps) ? DriveArea.Apps
             : Under(directory, _roots.Developer) || IsBuilt(directory) ? DriveArea.Developer
             : Under(directory, _roots.Downloads) ? DriveArea.Downloads
             : Under(directory, _roots.Cloud) ? DriveArea.Cloud
             : DriveArea.Other;
-        _known[directory] = area;
-        return area;
     }
 
     private bool IsBuilt(string directory)
@@ -106,14 +101,14 @@ public sealed class AreaClassifier
 
 public static class DriveMap
 {
-    public static IReadOnlyDictionary<DriveArea, long> Totals(IReadOnlyList<ScannedFile> files, AreaRoots roots)
+    public static IReadOnlyDictionary<DriveArea, long> Totals(FileList files, AreaRoots roots)
     {
-        var classifier = new AreaClassifier(roots, files);
+        var areaOf = files.PerFolder(new AreaClassifier(roots, files).Of);
         var totals = new Dictionary<DriveArea, long>();
-        foreach (var file in files)
+        for (var i = 0; i < files.Count; i++)
         {
-            var area = classifier.Of(file.Directory);
-            totals[area] = totals.GetValueOrDefault(area) + file.Length;
+            var area = areaOf(i);
+            totals[area] = totals.GetValueOrDefault(area) + files.LengthOf(i);
         }
         return totals;
     }
@@ -122,32 +117,40 @@ public static class DriveMap
     /// The area each scanned folder is drawn in: its own, or else the one holding more than half of what
     /// is inside it. A folder with no such majority stays Other.
     /// </summary>
-    public static IReadOnlyDictionary<string, DriveArea> ForFolders(ScanResult scan, AreaClassifier areas)
+    public static IReadOnlyDictionary<FolderNode, DriveArea> ForFolders(ScanResult scan, AreaClassifier areas)
     {
         var folders = new List<FolderNode> { scan.Root };
         for (var i = 0; i < folders.Count; i++) folders.AddRange(folders[i].Children);
 
-        var bytes = folders.ToDictionary(f => f.Path, _ => new long[Enum.GetValues<DriveArea>().Length],
-            StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < scan.Files.Count; i++)
-        {
-            var folder = scan.Files.FolderOf(i);
-            bytes[folder][(int)areas.Of(folder)] += scan.Files.LengthOf(i);
-        }
-
-        var result = new Dictionary<string, DriveArea>(StringComparer.OrdinalIgnoreCase);
-        // Children come after their parents in the list, so going backwards totals them first.
+        var filesIn = scan.Files.ByFolder();
+        var kinds = Enum.GetValues<DriveArea>().Length;
+        var bytes = new long[folders.Count * kinds]; // One row of areas per folder.
+        var result = new Dictionary<FolderNode, DriveArea>(folders.Count);
+        // Children come after their parents in the list and in the same order, so going backwards totals them
+        // first and meets each folder's children right before the ones of the folder ahead of it.
+        var child = folders.Count;
         for (var i = folders.Count - 1; i >= 0; i--)
         {
             var folder = folders[i];
-            var sum = bytes[folder.Path];
-            foreach (var child in folder.Children)
-                for (var area = 0; area < sum.Length; area++) sum[area] += bytes[child.Path][area];
+            var path = folder.Path;
+            var own = areas.Of(path);
+            var sum = bytes.AsSpan(i * kinds, kinds);
+            sum[(int)own] += filesIn(path).TotalBytes;
+            for (var left = folder.Children.Count; left > 0; left--)
+            {
+                child--;
+                for (var area = 0; area < kinds; area++) sum[area] += bytes[child * kinds + area];
+            }
 
-            var own = areas.Of(folder.Path);
-            var largest = Array.IndexOf(sum, sum.Max());
-            result[folder.Path] = own != DriveArea.Other ? own
-                : sum[largest] * 2 > sum.Sum() ? (DriveArea)largest
+            var largest = 0;
+            long total = 0;
+            for (var area = 0; area < kinds; area++)
+            {
+                total += sum[area];
+                if (sum[area] > sum[largest]) largest = area;
+            }
+            result[folder] = own != DriveArea.Other ? own
+                : sum[largest] * 2 > total ? (DriveArea)largest
                 : DriveArea.Other;
         }
         return result;

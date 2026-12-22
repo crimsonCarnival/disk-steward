@@ -302,10 +302,9 @@ public sealed class StoreAppTests
     public void The_measured_size_comes_from_the_scanned_folder_and_only_an_exact_match_counts()
     {
         var root = new FolderNode("C:", @"C:\") { Bytes = 1000 };
-        var programs = new FolderNode("Program Files", @"C:\Program Files") { Bytes = 600 };
-        var editor = new FolderNode("Editor", @"C:\Program Files\Editor") { Bytes = 250 };
-        programs.Children.Add(editor);
-        root.Children.Add(programs);
+        var programs = root.Add("Program Files");
+        programs.Bytes = 600;
+        programs.Add("Editor").Bytes = 250;
         var scan = new ScanResult(root, [], [], false, TimeSpan.Zero);
 
         Assert.Equal(250, MeasuredSize.Of(scan, @"C:\Program Files\Editor\"));

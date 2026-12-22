@@ -10,7 +10,7 @@ public sealed class InsightTests : IDisposable
     private static ScanResult Scan(params (string Path, long Bytes)[] folders)
     {
         var root = new FolderNode(@"D:\", @"D:\") { Bytes = folders.Sum(f => f.Bytes) };
-        root.Children.AddRange(folders.Select(f => new FolderNode(Path.GetFileName(f.Path), f.Path) { Bytes = f.Bytes }));
+        foreach (var (path, bytes) in folders) root.Add(Path.GetFileName(path)).Bytes = bytes;
         return new ScanResult(root, [], [], false, TimeSpan.Zero);
     }
 
