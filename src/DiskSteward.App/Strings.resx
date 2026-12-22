@@ -841,6 +841,7 @@
   <data name="ai.preview.empty" xml:space="preserve"><value>Select a file to preview it here.</value></data>
   <data name="games.executable.empty" xml:space="preserve"><value>No game chosen yet</value></data>
   <data name="app.administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="app.back" xml:space="preserve"><value>Go back (Alt+Left)</value></data>
   <data name="scan.status.files" xml:space="preserve"><value>in {0} files</value></data>
   <data name="scan.status.percent" xml:space="preserve"><value>About {0}</value></data>
   <data name="scan.status.largest" xml:space="preserve"><value>Largest folders so far</value></data>

@@ -1,7 +1,7 @@
 <UserControl x:Class="DiskSteward.App.Views.FolderScanPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:app="clr-namespace:DiskSteward.App"
+             xmlns:app="clr-namespace:DiskSteward.App" x:Name="Page"
              AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Background="Transparent">
     <UserControl.Resources>
         <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
@@ -45,6 +45,22 @@
                         app:Busy.On="busy.scanning" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.scanning}"
                         Style="{DynamicResource AccentButtonStyle}"
                         VerticalAlignment="Top"/>
+                <Button DockPanel.Dock="Left" Command="NavigationCommands.BrowseBack" ToolTip="{app:T app.back}" VerticalAlignment="Top" Margin="0,0,12,0"
+                        AutomationProperties.Name="{app:T app.back}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Origin, ElementName=Page}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72B;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding Origin.Header, ElementName=Page}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
                 <TextBlock Text="{app:T nav.folders}" Style="{StaticResource PageTitle}"/>
             </DockPanel>
             <ContentControl Style="{StaticResource ScanCard}"/>

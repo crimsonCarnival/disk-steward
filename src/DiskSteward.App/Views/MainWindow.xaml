@@ -8,6 +8,7 @@
     <Window.CommandBindings>
         <CommandBinding Command="NavigationCommands.Refresh" Executed="OnRefreshPage" CanExecute="CanRefreshPage"/>
         <CommandBinding Command="ApplicationCommands.Find" Executed="OnFind"/>
+        <CommandBinding Command="NavigationCommands.BrowseBack" Executed="OnBack" CanExecute="CanGoBack"/>
     </Window.CommandBindings>
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="NavigationCommands.Refresh"/>
@@ -639,7 +640,7 @@
 
         <!-- Recycle Bin -->
         <TabItem x:Name="FolderTab" app:Busy.IsPageBusy="{Binding FolderScan.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE8B7;" Header="{app:T nav.folders}">
-            <views:FolderScanPage DataContext="{Binding FolderScan}"/>
+            <views:FolderScanPage x:Name="FolderView" DataContext="{Binding FolderScan}"/>
         </TabItem>
 
         <TabItem x:Name="UnusedTab" app:Busy.IsPageBusy="{Binding Unused.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE823;" Header="{app:T nav.unused}">
