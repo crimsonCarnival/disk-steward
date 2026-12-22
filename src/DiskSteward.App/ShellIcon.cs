@@ -49,7 +49,7 @@ internal static class Icons
 {
     private const int Pixels = 48;
     private const string PictureKey = "picture:", TypeKey = "type:", FolderKey = "folder", ProgramKey = "own:";
-    private static readonly string[] WithOwnIcon = [".exe", ".ico", ".dll", ".lnk", ".scr", ".url"];
+    private static readonly string[] WithOwnIcon = [".exe", ".ico", ".dll", ".scr"];
     private static readonly Task<ImageSource?> None = Task.FromResult<ImageSource?>(null);
 
     private static readonly ConcurrentDictionary<string, Task<ImageSource?>> Loaded = new(StringComparer.OrdinalIgnoreCase);
@@ -77,7 +77,9 @@ internal static class Icons
         var (path, _) = Split(file);
         var type = Path.GetExtension(path);
         // Only local files are opened: a network one could take long, and would tell its server who is looking.
+        // Shortcuts are left out for the same reason: their icon may be on a server.
         return Path.IsPathFullyQualified(path) && path[1] == ':' && WithOwnIcon.Contains(type, StringComparer.OrdinalIgnoreCase)
+            && new DriveInfo(path[..1]).DriveType != DriveType.Network
             ? ProgramKey + file : TypeKey + type;
     }
 
