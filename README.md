@@ -76,7 +76,7 @@ dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false 
 
 ## Releases and versions
 
-Download a build from [Releases](https://github.com/crimsonCarnival/disk-steward/releases). Versions follow `MAJOR.MINOR.PATCH` and come from git tags: pushing a tag such as `v1.2.0` builds, tests and publishes that release. Untagged builds show the next patch with a pre-release suffix, such as `1.0.1-alpha.0.3`.
+Download a build from [Releases](https://github.com/crimsonCarnival/disk-steward/releases). Versions follow `MAJOR.MINOR.PATCH` and come from git tags. `.\Release.ps1 1.2.0` tests, tags `v1.2.0`, publishes both apps into `dist\disk-steward`, zips them and creates the GitHub release (needs the GitHub CLI signed in). Untagged builds show the next patch with a pre-release suffix, such as `1.0.1-alpha.0.3`.
 
 ## What it does
 
