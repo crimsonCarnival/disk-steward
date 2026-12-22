@@ -83,9 +83,19 @@ public static partial class Uninstaller
             && !folderExists(app.InstallFolder);
     }
 
-    /// <summary>reg.exe arguments that save an entry of the uninstall list to a file, then remove it. Null for any other key.</summary>
-    public static (string[] Save, string[] Remove)? ForgetEntry(string key, string backup) =>
-        EntryKey().IsMatch(key) ? (["export", key, backup, "/y"], ["delete", key, "/f"]) : null;
+    /// <summary>
+    /// PowerShell that copies an entry of the uninstall list aside and only then removes it, and the command that puts it
+    /// back. Null for any other key. The copy stays in the same part of the registry, so one of an entry for all users can
+    /// only be changed by administrators. A .reg file could be edited by any program and would be opened with their rights.
+    /// </summary>
+    public static (string Remove, string Restore)? ForgetEntry(string key, string name, string reg)
+    {
+        if (!EntryKey().IsMatch(key)) return null;
+        var (from, copy) = (PowerShellText.Literal(key), PowerShellText.Literal($@"{key[..4]}\Software\DiskSteward\RemovedEntries\{name}"));
+        reg = PowerShellText.Literal(reg);
+        return ($"& {reg} copy {from} {copy} /s /f; if ($LASTEXITCODE -eq 0) {{ & {reg} delete {from} /f }}; exit $LASTEXITCODE",
+            $"reg copy {copy} {from} /s /f");
+    }
 
     [System.Text.RegularExpressions.GeneratedRegex(
         @"\AHK(CU|LM)\\Software\\(WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\[^\\""\r\n]+\z")]

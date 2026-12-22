@@ -133,7 +133,39 @@ public sealed class UnusedAndTaskTests : IDisposable
     [InlineData(@"HKLM\Software\Microsoft\Windows", false)]
     [InlineData("", false)]
     public void Only_a_single_entry_of_the_app_list_can_be_forgotten(string key, bool allowed) =>
-        Assert.Equal(allowed, Uninstaller.ForgetEntry(key, "b.reg") is not null);
+        Assert.Equal(allowed, Uninstaller.ForgetEntry(key, "b", "reg") is not null);
+
+    [Fact]
+    public void A_forgotten_entry_is_copied_aside_first_and_its_command_puts_it_back()
+    {
+        var name = "ds-test-'$(x)' " + Guid.NewGuid().ToString("N");
+        var entry = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + name;
+        var copy = @"Software\DiskSteward\RemovedEntries\" + name;
+        var user = Microsoft.Win32.Registry.CurrentUser;
+        var had = user.OpenSubKey(@"Software\DiskSteward") is not null;
+        try
+        {
+            using (var key = user.CreateSubKey(entry)) key.SetValue("DisplayName", "Test");
+            var steps = Uninstaller.ForgetEntry(@"HKCU\" + entry, name, Path.Combine(Environment.SystemDirectory, "reg.exe"))!.Value;
+
+            Assert.Equal(0, PowerShell(steps.Remove));
+            Assert.Null(user.OpenSubKey(entry));
+            Assert.Equal("Test", user.OpenSubKey(copy)!.GetValue("DisplayName"));
+
+            Assert.Equal(0, PowerShell(steps.Restore));
+            Assert.Equal("Test", user.OpenSubKey(entry)!.GetValue("DisplayName"));
+        }
+        finally
+        {
+            user.DeleteSubKeyTree(entry, throwOnMissingSubKey: false);
+            user.DeleteSubKeyTree(copy, throwOnMissingSubKey: false);
+            if (!had) user.DeleteSubKeyTree(@"Software\DiskSteward", throwOnMissingSubKey: false);
+        }
+
+        static int PowerShell(string script) => new ProcessToolRunner().Run(
+            Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+            ["-NoProfile", "-NonInteractive", "-Command", script], default).ExitCode;
+    }
 
     [Fact]
     public void Packages_of_the_windows_package_manager_are_removed_with_it()

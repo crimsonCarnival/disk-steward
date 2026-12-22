@@ -869,7 +869,8 @@
   <data name="apps.leftover" xml:space="preserve"><value>Files already gone</value></data>
   <data name="apps.scanFolder" xml:space="preserve"><value>Review its folder...</value></data>
   <data name="apps.warning.leftover" xml:space="preserve"><value>The files of {0} are already gone: {1} no longer exists, and neither does its uninstaller. Only its entry in the Windows app list remains. Remove that entry? A copy is saved first. Windows may ask for permission.</value></data>
-  <data name="apps.forgotten" xml:space="preserve"><value>{0} was removed from the Windows app list. No space was freed: its files were already gone. To put the entry back, open {1}.</value></data>
+  <data name="apps.forgotten" xml:space="preserve"><value>{0} was removed from the Windows app list. No space was freed: its files were already gone. To put the entry back, run this in PowerShell: {1}</value></data>
+  <data name="apps.forgotten.all" xml:space="preserve"><value>{0} was removed from the Windows app list. No space was freed: its files were already gone. To put the entry back, run this in PowerShell as administrator: {1}</value></data>
   <data name="apps.blocked.folder" xml:space="preserve"><value>{0} has no uninstaller that can be run, but its folder is still there. Use "Review its folder" to look through the files and delete them.</value></data>
   <data name="games.library" xml:space="preserve"><value>Installed games</value></data>
   <data name="games.library.use" xml:space="preserve"><value>Make a profile</value></data>

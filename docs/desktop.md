@@ -83,7 +83,7 @@ Refresh the recognized tool folders or add a projects folder. Search by name, pr
 
 - Lists desktop and Store apps with their icons. Search, or sort by size, name or time since a recorded launch. Compare the reported size with measurements from the last scan. Missing Explorer usage records do not establish inactivity.
 - **Uninstall** removes the app from here after a confirmation. Windows Installer, Windows Package Manager and Store apps, and apps that recorded a quiet command, go without more questions. Any other app opens its own uninstaller. Windows may ask for administrator permission. Elevated sessions do not run per-user uninstallers. An uninstall is not in History and cannot be undone here.
-- **Files already gone** marks an entry whose folder and uninstaller no longer exist. Uninstall then only removes the entry from Windows' list and frees no space. A copy is saved in `%LOCALAPPDATA%\stewardex\removed-entries`; open it to put the entry back.
+- **Files already gone** marks an entry whose folder and uninstaller no longer exist. Uninstall then only removes the entry from Windows' list and frees no space. A copy is kept in the registry under `Software\DiskSteward\RemovedEntries`, for all users or for you as the entry was, and the app shows the command that puts it back.
 - **Review its folder** appears when an app has no usable uninstaller but its folder remains outside protected locations. It opens the folder in Folder scan.
 
 ## Tasks

@@ -45,9 +45,6 @@ public sealed class AppsViewModel(bool elevated) : WorkingViewModel
     // Many uninstallers hand over to a copy of themselves and exit at once, before the app has left the list.
     private static readonly TimeSpan ListDelay = TimeSpan.FromSeconds(15);
 
-    private static readonly string BackupFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "stewardex", "removed-entries");
-
     private IReadOnlyList<(InstalledApp App, DateTime? LastRun, AppState State)> _apps = [];
     private (string Key, object[] Args)? _message;
 
@@ -167,28 +164,20 @@ public sealed class AppsViewModel(bool elevated) : WorkingViewModel
     /// <summary>Takes an entry whose app is gone out of Windows' list. It is saved first, so opening that file brings it back.</summary>
     private async Task ForgetAsync(AppRow row)
     {
-        Directory.CreateDirectory(BackupFolder);
-        var backup = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}.reg");
         // Looked at again: the app may have been installed anew since the list was read.
-        if (Uninstaller.ForgetEntry(row.App.Key, backup) is not { } steps || !await Task.Run(() => IsLeftover(row.App)))
+        if (Uninstaller.ForgetEntry(row.App.Key, $"{DateTime.Now:yyyyMMdd-HHmmss}", Path.Combine(Environment.SystemDirectory, "reg.exe")) is not { } steps || !await Task.Run(() => IsLeftover(row.App)))
         {
             Say("apps.still", row.Name);
             return;
         }
-        var reg = Path.Combine(Environment.SystemDirectory, "reg.exe");
-        var saved = await Task.Run(() => new ProcessToolRunner().Run(reg, steps.Save, CancellationToken.None));
-        if (saved.ExitCode != 0 || !File.Exists(backup))
-        {
-            Say("apps.failed", row.Name, saved.Output.Trim());
-            return;
-        }
-        var start = new ProcessStartInfo(reg, steps.Remove) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
+        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+            ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", steps.Remove]) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
         if (!row.App.PerUser && !elevated) start.Verb = "runas"; // Entries for all users belong to administrators.
         using var process = Process.Start(start);
         if (process is not null) await process.WaitForExitAsync();
         await LoadAsync();
         if (_apps.Any(a => a.App.Key == row.App.Key)) Say("apps.still", row.Name);
-        else Say("apps.forgotten", row.Name, backup);
+        else Say(row.App.PerUser ? "apps.forgotten" : "apps.forgotten.all", row.Name, steps.Restore);
     }
 
     private async Task RunAsync(AppRow row, UninstallPlan plan, CancellationToken ct)
