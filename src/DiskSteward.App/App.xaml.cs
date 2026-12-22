@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Security.Principal;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using DiskSteward.App.ViewModels;
 using DiskSteward.App.Views;
 using DiskSteward.Core;
@@ -28,6 +30,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Drawing on the graphics card costs about 40 MB for its driver and buffers, a lot for mostly still pages.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         ApplyTheme();
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         DispatcherUnhandledException += (_, args) =>
