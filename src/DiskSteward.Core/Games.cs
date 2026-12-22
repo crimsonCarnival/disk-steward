@@ -154,27 +154,41 @@ public static partial class PresentMon
     public static string Command(string? executable, string file) => "PresentMon.exe " + Arguments(executable, file);
 
     private static string Arguments(string? executable, string file) =>
-        (executable is null ? "" : $"--process_name {Quote(executable)} ")
+        (executable is null ? "" : $"--process_name {Quote(FileName(executable))} ")
         + $"--output_file {Quote(file)} --timed 60 --terminate_after_timed";
+
+    /// <summary>
+    /// Windows PowerShell passes a double quote on unescaped, so a name holding one can change which options PresentMon gets.
+    /// No file name can hold it, nor be empty, so such a name is made one that matches no program.
+    /// </summary>
+    private static string FileName(string name) =>
+        name.Length == 0 ? "_" : string.Join('_', name.Split(Path.GetInvalidFileNameChars()));
 
     /// <param name="program">From <see cref="Find"/>.</param>
     /// <param name="file">With its folder: the window stays in System32, because Windows also looks for DLLs in the current folder.</param>
-    public static string Script(string program, string? executable, string file)
+    /// <param name="close">Asked at the end, so the window stays open until it has been read.</param>
+    public static string Script(string program, string? executable, string file, string close)
     {
         var command = Run(program, executable, file);
-        return $"{Safe}Write-Host {PowerShellText.Literal(command)}; {command}";
+        return $"{Prepare(file)}Write-Host {PowerShellText.Literal(command)}; {command}; {Ask(close)}";
     }
 
     /// <summary>Several runs in one window, so Windows asks for permission once. Each waits for Enter, then gives time to return to the game.</summary>
     public static string SetScript(string program, string executable, IReadOnlyList<(string File, string Prompt)> runs, string done) =>
-        Safe + string.Concat(runs.Select(r =>
-            $"[void](Read-Host {PowerShellText.Literal(r.Prompt)}); Start-Sleep -Seconds {SecondsToReturn}; {Run(program, executable, r.File)}; "))
-        + $"Write-Host {PowerShellText.Literal(done)}";
+        Prepare(runs[0].File) + string.Concat(runs.Select(r =>
+            $"{Ask(r.Prompt)}; Start-Sleep -Seconds {SecondsToReturn}; {Run(program, executable, r.File)}; "))
+        + Ask(done);
 
     public const int SecondsToReturn = 10;
 
     // The user's own PATH and module folders are writable by any program, so nothing is looked up there.
     private const string Safe = "$env:PATH = [Environment]::SystemDirectory; $env:PSModulePath = $PSHOME + '\\Modules'; ";
+
+    // Made by the administrator window, so in Program Files only administrators can change it or put a link in it.
+    private static string Prepare(string file) =>
+        $"{Safe}[void][IO.Directory]::CreateDirectory({PowerShellText.Literal(Path.GetDirectoryName(file)!)}); ";
+
+    private static string Ask(string prompt) => $"[void](Read-Host {PowerShellText.Literal(prompt)})";
 
     private static string Run(string program, string? executable, string file) =>
         $"& {PowerShellText.Literal(program)} {Arguments(executable, file)}";
