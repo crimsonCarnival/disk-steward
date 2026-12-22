@@ -876,6 +876,20 @@
   <data name="games.library.noProgram" xml:space="preserve"><value>no se encontró su programa</value></data>
   <data name="games.library.searching" xml:space="preserve"><value>Buscando juegos...</value></data>
   <data name="games.library.empty" xml:space="preserve"><value>No se encontraron juegos. Se revisaron Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net, Riot Games y carpetas como C:\Juegos. Aún puedes elegir un programa en Perfiles.</value></data>
+  <data name="setting.power.mode" xml:space="preserve"><value>Modo de energía (con corriente)</value></data>
+  <data name="setting.graphics.windowed" xml:space="preserve"><value>Optimizaciones para juegos en ventana</value></data>
+  <data name="setting.gaming.recording" xml:space="preserve"><value>Grabación de juegos en segundo plano</value></data>
+  <data name="setting.gpu" xml:space="preserve"><value>Tarjeta gráfica para {0}</value></data>
+  <data name="value.default" xml:space="preserve"><value>Decide Windows</value></data>
+  <data name="value.mode.efficiency" xml:space="preserve"><value>Máxima eficiencia energética</value></data>
+  <data name="value.mode.balanced" xml:space="preserve"><value>Equilibrado</value></data>
+  <data name="value.mode.performance" xml:space="preserve"><value>Máximo rendimiento</value></data>
+  <data name="value.gpu.high" xml:space="preserve"><value>Alto rendimiento</value></data>
+  <data name="value.gpu.low" xml:space="preserve"><value>Ahorro de energía</value></data>
+  <data name="games.bestPerformance" xml:space="preserve"><value>Modo de máximo rendimiento (con corriente)</value></data>
+  <data name="games.fastGpu" xml:space="preserve"><value>Usar la tarjeta gráfica de alto rendimiento</value></data>
+  <data name="games.windowed" xml:space="preserve"><value>Optimizar juegos en ventana</value></data>
+  <data name="games.recordingOff" xml:space="preserve"><value>Sin grabación en segundo plano</value></data>
   <data name="games.sort.played" xml:space="preserve"><value>Más tiempo sin jugar</value></data>
   <data name="games.library.played" xml:space="preserve"><value>Última vez: {0}</value></data>
   <data name="games.library.unplayed" xml:space="preserve"><value>Sin jugar desde {0}</value></data>

@@ -876,6 +876,20 @@
   <data name="games.library.noProgram" xml:space="preserve"><value>no program found</value></data>
   <data name="games.library.searching" xml:space="preserve"><value>Looking for games...</value></data>
   <data name="games.library.empty" xml:space="preserve"><value>No games found. Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net Riot Games and folders such as C:\Games were checked. You can still choose a program under Profiles.</value></data>
+  <data name="setting.power.mode" xml:space="preserve"><value>Power mode (plugged in)</value></data>
+  <data name="setting.graphics.windowed" xml:space="preserve"><value>Optimizations for windowed games</value></data>
+  <data name="setting.gaming.recording" xml:space="preserve"><value>Background game recording</value></data>
+  <data name="setting.gpu" xml:space="preserve"><value>Graphics card for {0}</value></data>
+  <data name="value.default" xml:space="preserve"><value>Windows decides</value></data>
+  <data name="value.mode.efficiency" xml:space="preserve"><value>Best power efficiency</value></data>
+  <data name="value.mode.balanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="value.mode.performance" xml:space="preserve"><value>Best performance</value></data>
+  <data name="value.gpu.high" xml:space="preserve"><value>High performance</value></data>
+  <data name="value.gpu.low" xml:space="preserve"><value>Power saving</value></data>
+  <data name="games.bestPerformance" xml:space="preserve"><value>Best performance power mode (plugged in)</value></data>
+  <data name="games.fastGpu" xml:space="preserve"><value>Use the high-performance graphics card</value></data>
+  <data name="games.windowed" xml:space="preserve"><value>Optimize windowed games</value></data>
+  <data name="games.recordingOff" xml:space="preserve"><value>No background recording</value></data>
   <data name="games.sort.played" xml:space="preserve"><value>Not played for longest</value></data>
   <data name="games.library.played" xml:space="preserve"><value>Last played {0}</value></data>
   <data name="games.library.unplayed" xml:space="preserve"><value>Not played since {0}</value></data>

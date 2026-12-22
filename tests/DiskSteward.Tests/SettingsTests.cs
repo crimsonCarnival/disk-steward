@@ -265,4 +265,49 @@ public sealed class SettingsTests : IDisposable
             return new(0, "");
         }
     }
+
+    private const string GraphicsKey = @"Software\Microsoft\DirectX\UserGpuPreferences";
+
+    [Fact]
+    public void A_games_graphics_card_is_chosen_without_touching_what_else_is_stored()
+    {
+        const string game = @"C:\Games\game.exe";
+        using var key = _user.CreateSubKey(GraphicsKey);
+        key.SetValue(game, "AppStatus=4096;");
+        var setting = SystemSettings.GpuPrefix + game;
+
+        Assert.Equal("default", _settings.Read(setting));
+        Assert.True(_settings.Write(setting, "high"));
+        Assert.Equal("AppStatus=4096;GpuPreference=2;", key.GetValue(game));
+        Assert.Equal("high", _settings.Read(setting));
+        Assert.True(_settings.Write(setting, "default"));
+        Assert.Equal("AppStatus=4096;", key.GetValue(game));
+        Assert.False(_settings.Write(setting, "3;Other=1"));
+        Assert.False(_settings.Write(SystemSettings.GpuPrefix + "DirectXUserGlobalSettings", "high"));
+    }
+
+    [Fact]
+    public void Windowed_optimizations_go_back_to_unset()
+    {
+        using var key = _user.CreateSubKey(GraphicsKey);
+        Assert.Equal("default", _settings.Read(SystemSettings.Windowed));
+        Assert.True(_settings.Write(SystemSettings.Windowed, "on"));
+        Assert.Equal("SwapEffectUpgradeEnable=1;", key.GetValue("DirectXUserGlobalSettings"));
+        Assert.True(_settings.Write(SystemSettings.Windowed, "default"));
+        Assert.Null(key.GetValue("DirectXUserGlobalSettings"));
+    }
+
+    [Fact]
+    public void Background_recording_and_power_mode_are_read_back()
+    {
+        Assert.Equal("off", _settings.Read(SystemSettings.Recording));
+        Assert.True(_settings.Write(SystemSettings.Recording, "on"));
+        Assert.Equal("on", _settings.Read(SystemSettings.Recording));
+
+        // Without power modes, as before Windows 11, the setting is unknown and cannot be changed.
+        Assert.Null(_settings.Read(SystemSettings.PowerMode));
+        Assert.False(_settings.Write(SystemSettings.PowerMode, "performance"));
+        Assert.False(_settings.Describe(SystemSettings.PowerMode).CanChange);
+        Assert.False(new WindowsPowerModes().Set("turbo"));
+    }
 }

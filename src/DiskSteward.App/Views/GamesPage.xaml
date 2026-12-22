@@ -123,6 +123,10 @@
                                           AutomationProperties.Name="{app:T setting.power.plan}"/>
                                 <CheckBox Content="{app:T games.animationsOff}" IsChecked="{Binding AnimationsOff}" Margin="0,0,16,0"/>
                                 <CheckBox Content="{app:T games.transparencyOff}" IsChecked="{Binding TransparencyOff}" Margin="0,0,16,0"/>
+                                <CheckBox Content="{app:T games.bestPerformance}" IsChecked="{Binding BestPerformance}" Margin="0,2,16,2"/>
+                                <CheckBox Content="{app:T games.fastGpu}" IsChecked="{Binding FastGpu}" Margin="0,2,16,2"/>
+                                <CheckBox Content="{app:T games.windowed}" IsChecked="{Binding WindowedOptimizations}" Margin="0,2,16,2"/>
+                                <CheckBox Content="{app:T games.recordingOff}" IsChecked="{Binding RecordingOff}" Margin="0,2,16,2"/>
                                 <Button Content="{app:T games.add}" Click="OnAdd" IsEnabled="{Binding CanAdd, Mode=OneWay}"/>
                             </WrapPanel>
                             <TextBlock Text="{Binding PlanNote, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

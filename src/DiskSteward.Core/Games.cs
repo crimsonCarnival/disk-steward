@@ -3,18 +3,23 @@ using System.Text.Json;
 
 namespace DiskSteward.Core;
 
-/// <summary>Only power plan and visual effects: both are supported and reversible (GAME-02).</summary>
-public sealed record GameProfile(Guid Id, string Name, string Executable, string? PowerPlan, bool AnimationsOff, bool TransparencyOff)
+/// <summary>Only settings Windows itself offers, each read back after a change and put back afterwards (GAME-02).</summary>
+public sealed record GameProfile(Guid Id, string Name, string Executable, string? PowerPlan, bool AnimationsOff, bool TransparencyOff,
+    bool BestPerformance = false, bool FastGpu = false, bool WindowedOptimizations = false, bool RecordingOff = false)
 {
     /// <summary>Every setting a profile can change. Ending a session restores nothing else.</summary>
     public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.Ordinal)
-        { "power.plan", "effects.animations", "effects.transparency" };
+        { "power.plan", "effects.animations", "effects.transparency", SystemSettings.PowerMode, SystemSettings.Windowed, SystemSettings.Recording };
 
     public IEnumerable<(string Key, string Value)> Changes()
     {
         if (PowerPlan is not null) yield return ("power.plan", PowerPlan);
         if (AnimationsOff) yield return ("effects.animations", "off");
         if (TransparencyOff) yield return ("effects.transparency", "off");
+        if (BestPerformance) yield return (SystemSettings.PowerMode, "performance");
+        if (FastGpu) yield return (SystemSettings.GpuPrefix + Executable, "high");
+        if (WindowedOptimizations) yield return (SystemSettings.Windowed, "on");
+        if (RecordingOff) yield return (SystemSettings.Recording, "off");
     }
 }
 
@@ -67,7 +72,8 @@ public sealed class GameSessions(string journal, HistoryStore history, ISettingS
             if (runs.FirstOrDefault(r => r.Id == id) is not { } run) continue;
             foreach (var action in run.Actions.Where(UndoService.CanUndo).ToList())
             {
-                if (action.Kind != ChangeKind.Setting || !GameProfile.Keys.Contains(action.Path))
+                if (action.Kind != ChangeKind.Setting || !GameProfile.Keys.Contains(action.Path)
+                    && action.Path != SystemSettings.GpuPrefix + session.Executable)
                 {
                     kept.Add(action.Path);
                     continue;

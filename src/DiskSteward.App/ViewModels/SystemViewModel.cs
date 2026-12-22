@@ -12,6 +12,7 @@ public static class SettingText
     public static string Name(string key)
     {
         if (key == SystemSettings.GameMode) return Loc.T("games.gameMode");
+        if (key.StartsWith(SystemSettings.GpuPrefix, StringComparison.Ordinal)) return Loc.F("setting.gpu", System.IO.Path.GetFileName(key[SystemSettings.GpuPrefix.Length..]));
         if (key.StartsWith(StorageSenseSettings.KeyPrefix, StringComparison.Ordinal))
             return Loc.T("sense." + key[StorageSenseSettings.KeyPrefix.Length..]);
         if (key.StartsWith("startup:", StringComparison.Ordinal)) return Loc.F("setting.startup", key.Split(':', 3)[^1]);
@@ -22,13 +23,16 @@ public static class SettingText
     /// <summary>A symbol for the kind of setting.</summary>
     public static string Glyph(string key) => key.Split('.', ':')[0] switch
     {
-        "power" => "\uE945", "effects" => "\uE790", "privacy" => "\uE72E", "startup" => "\uE7E8", "task" => "\uE823", _ => "\uE713",
+        "power" => "\uE945", "effects" => "\uE790", "privacy" => "\uE72E", "startup" => "\uE7E8", "task" => "\uE823", "gpu" or "graphics" => "\uE7F4", _ => "\uE713",
     };
 
     public static string Value(string key, string? value)
     {
         if (value is null) return Loc.T("value.unknown");
         if (value is "on" or "off") return Loc.T($"value.{value}");
+        if (value == "default") return Loc.T("value.default");
+        if (key == SystemSettings.PowerMode) return Loc.T($"value.mode.{value}");
+        if (key.StartsWith(SystemSettings.GpuPrefix, StringComparison.Ordinal)) return Loc.T($"value.gpu.{value}");
         if (key == "power.hibernate") return Loc.T($"value.{value}");
         if (key == "power.plan")
         {
