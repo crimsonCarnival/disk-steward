@@ -283,6 +283,7 @@ public partial class MainWindow : Window
             else if (tab == GamesTab)
             {
                 await _model.Games.LoadAsync();
+                await _model.Games.FindGamesAsync();
                 await _model.Monitor.TickAsync();
             }
             else if (tab == SystemTab) await SystemView.RefreshPageAsync();
@@ -309,6 +310,12 @@ public partial class MainWindow : Window
         return _model.FolderScan.ScanAsync(folder);
     }
 
+    /// <summary>The Apps page removes it, with its own checks and questions.</summary>
+    internal void ShowApp(string name)
+    {
+        _model.Apps.Search = name;
+        Nav.SelectedItem = AppsTab;
+    }
 
     /// <summary>Remembers the page that sent the user to Folder scan, which otherwise offers no way back to it.</summary>
     private void ShowFolders()

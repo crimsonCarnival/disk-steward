@@ -14,6 +14,30 @@ public sealed record ProfileRow(GameProfile Profile)
         .Select(c => $"{SettingText.Name(c.Key)}: {SettingText.Value(c.Key, c.Value)}"));
 }
 
+public enum GameRemoval { Steam, App, Launcher, Folder }
+
+/// <param name="Stats">Null until the folder was measured.</param>
+public sealed record GameRow(InstalledGame Game, FolderStats? Stats = null)
+{
+    private const int LongUnplayedDays = 90;
+
+    public string Size => Stats is { } s ? Loc.Size(s.Bytes) : "";
+    /// <summary>No record is not evidence that it was never played.</summary>
+    public string Played => Game.LastPlayedUtc is not { } when ? Loc.T("games.library.neverSeen")
+        : Loc.F(DateTime.UtcNow - when > TimeSpan.FromDays(LongUnplayedDays) ? "games.library.unplayed" : "games.library.played",
+            when.ToLocalTime().ToString("d", Loc.Instance.Culture));
+    public string Name => Game.Name;
+    /// <summary>The program is shown because it can be a guess.</summary>
+    public string Detail => string.Join("  ·  ", new[]
+    {
+        Game.Library.Length > 0 ? Game.Library : Loc.T("games.library.none"),
+        Game.Executable.Length > 0 ? System.IO.Path.GetFileName(Game.Executable) : Loc.T("games.library.noProgram"),
+    });
+    public string Path => Game.Folder;
+    public string Icon => Game.Executable;
+    public bool CanUse => Game.Executable.Length > 0;
+}
+
 public sealed record CaptureRow(Capture Capture)
 {
     public string Name => $"{Capture.TakenUtc.ToLocalTime().ToString("g", Loc.Instance.Culture)}  {Capture.Game}  {Capture.Scenario}";
@@ -35,6 +59,8 @@ public sealed class GamesViewModel : Observable
     private string? _gameMode;
     private bool _changingMode;
     private string _plan = "", _executable = "";
+    private string? _chosenName;
+    private bool _searched, _searching;
     private int? _plans;
 
     public GamesViewModel(GameStore store, HistoryStore history, PathGuard guard, MonitorViewModel monitor, bool elevated,
@@ -53,6 +79,12 @@ public sealed class GamesViewModel : Observable
     }
 
     public MonitorViewModel Monitor { get; }
+    public ObservableCollection<GameRow> Installed { get; } = [];
+    /// <summary>Shown in place of an empty list.</summary>
+    public string InstalledHint => Installed.Count > 0 ? "" : Loc.T(_searched ? "games.library.empty" : "games.library.searching");
+
+    private int _sortIndex;
+    public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); Sort(); } }
     public ObservableCollection<ProfileRow> Profiles { get; } = [];
     public ObservableCollection<CaptureRow> Captures { get; } = [];
     public ObservableCollection<SettingChoice> Plans { get; } = [];
@@ -73,7 +105,16 @@ public sealed class GamesViewModel : Observable
     public string SessionText => _sessions.Active is { } s ? Loc.F("games.session.on", s.Name) : Loc.T("games.session.off");
 
     // The new profile being filled in.
-    public string Executable { get => _executable; set { Set(ref _executable, value); Notify(nameof(CanAdd)); } }
+    public string Executable
+    {
+        get => _executable;
+        set
+        {
+            _chosenName = null;
+            Set(ref _executable, value);
+            Notify(nameof(CanAdd));
+        }
+    }
     public string NewPlan { get; set; } = ""; // Empty keeps the current plan.
     public bool AnimationsOff { get; set; }
     public bool TransparencyOff { get; set; }
@@ -91,6 +132,73 @@ public sealed class GamesViewModel : Observable
         _plan = SettingText.Value("power.plan", plans.Value);
         _gameMode = _settings.Read(SystemSettings.GameMode);
         Notify(string.Empty);
+    }
+
+    /// <summary>Reads the launchers' records again, so a game installed meanwhile appears.</summary>
+    public async Task FindGamesAsync()
+    {
+        if (_searching) return;
+        _searching = true;
+        try
+        {
+            var games = await Task.Run(GameLibraries.ForThisPc);
+            _games = games.Select(g => new GameRow(g)).ToList();
+            Sort();
+            _searched = true;
+            Notify(nameof(InstalledHint));
+            // Large games hold many files, so the list is shown before they are measured.
+            _games = await Task.Run(() => games.Select(g => new GameRow(g, FolderStats.Of(g.Folder))).ToList());
+            Sort();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _searched = true;
+            Say("tasks.failed", e.Message);
+        }
+        finally
+        {
+            _searching = false;
+            Notify(nameof(InstalledHint));
+        }
+    }
+
+    private IReadOnlyList<GameRow> _games = [];
+
+    private void Sort()
+    {
+        Installed.Clear();
+        foreach (var row in SortIndex switch
+                 {
+                     1 => _games.OrderBy(g => g.Game.LastPlayedUtc is null).ThenBy(g => g.Game.LastPlayedUtc),
+                     2 => _games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
+                     _ => _games.OrderByDescending(g => g.Stats?.Bytes ?? 0),
+                 }) Installed.Add(row);
+    }
+
+    /// <summary>Who removes the game, and for an app its name in Windows' list.</summary>
+    public static (GameRemoval By, string App) RemovalOf(GameRow row)
+    {
+        if (row.Game.Library == "Steam" && row.Game.AppId.All(char.IsAsciiDigit)) return (GameRemoval.Steam, "");
+        var app = InstalledApps.Read(Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine)
+            .FirstOrDefault(a => a.InstallFolder.Equals(row.Game.Folder, StringComparison.OrdinalIgnoreCase));
+        return app is not null ? (GameRemoval.App, app.Name)
+            : row.Game.Library.Length > 0 ? (GameRemoval.Launcher, "") : (GameRemoval.Folder, "");
+    }
+
+    /// <summary>Steam asks for confirmation itself.</summary>
+    public void RemoveWithSteam(GameRow row)
+    {
+        Shell.Address($"steam://uninstall/{row.Game.AppId}");
+        Say("games.uninstall.steam", row.Name);
+    }
+
+    public void SayUseLauncher(GameRow row) => Say("games.uninstall.launcher", row.Name, row.Game.Library);
+
+    /// <summary>Fills in the new profile. The game's own name is kept, since its program is often called something else.</summary>
+    public void Use(GameRow row)
+    {
+        Executable = row.Game.Executable;
+        _chosenName = row.Name;
     }
 
     public async Task ToggleGameModeAsync()
@@ -119,7 +227,7 @@ public sealed class GamesViewModel : Observable
 
     public void Add()
     {
-        var profile = new GameProfile(Guid.NewGuid(), Path.GetFileNameWithoutExtension(Executable), Executable,
+        var profile = new GameProfile(Guid.NewGuid(), _chosenName ?? Path.GetFileNameWithoutExtension(Executable), Executable,
             string.IsNullOrEmpty(NewPlan) ? null : NewPlan, AnimationsOff, TransparencyOff);
         Profiles.Add(new ProfileRow(profile));
         SaveProfiles();
@@ -250,6 +358,7 @@ public sealed class GamesViewModel : Observable
 
     public void Refresh()
     {
+        Sort();
         var profiles = Profiles.ToList();
         Profiles.Clear();
         foreach (var row in profiles) Profiles.Add(row with { });

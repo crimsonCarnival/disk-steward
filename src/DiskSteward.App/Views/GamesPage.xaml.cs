@@ -10,6 +10,13 @@ public partial class GamesPage : UserControl
     public GamesPage()
     {
         InitializeComponent();
+        RowMenu.On<GameRow>(InstalledList, game =>
+        [
+            new(Loc.T("games.library.use"), () => Use(game), game.CanUse),
+            new(Loc.T("games.uninstall"), async () => await UninstallAsync(game)),
+            null,
+            .. RowMenu.Paths(game.Path),
+        ]);
         RowMenu.On<ProfileRow>(ProfileList, profile =>
         [
             new(Loc.T("games.session.start"), () => Start(profile), !Model.InSession),
@@ -25,13 +32,45 @@ public partial class GamesPage : UserControl
     // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
     private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (IsVisible) await Model.LoadAsync();
+        if (IsVisible) await Task.WhenAll(Model.LoadAsync(), Model.FindGamesAsync());
     }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "*.exe|*.exe" };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.Executable = dialog.FileName;
+    }
+
+    private void OnUse(object sender, RoutedEventArgs e)
+    {
+        if (InstalledList.SelectedItem is GameRow row) Use(row);
+    }
+
+    private async void OnUninstall(object sender, RoutedEventArgs e)
+    {
+        if (InstalledList.SelectedItem is GameRow row) await UninstallAsync(row);
+    }
+
+    private async Task UninstallAsync(GameRow row)
+    {
+        var (by, app) = GamesViewModel.RemovalOf(row);
+        switch (by)
+        {
+            case GameRemoval.Steam: Model.RemoveWithSteam(row); break;
+            case GameRemoval.App: (Window.GetWindow(this) as MainWindow)?.ShowApp(app); break;
+            case GameRemoval.Launcher: Model.SayUseLauncher(row); break;
+            // No uninstaller at all: its files can be looked through and deleted.
+            default: await ScanAsync(row.Path); break;
+        }
+    }
+
+    private Task ScanAsync(string folder) =>
+        Window.GetWindow(this) is MainWindow window ? window.OpenFolderScanAsync(folder) : Task.CompletedTask;
+
+    private void Use(GameRow row)
+    {
+        Model.Use(row);
+        ProfilesTab.IsSelected = true;
     }
 
     private void OnAdd(object sender, RoutedEventArgs e) => Model.Add();
