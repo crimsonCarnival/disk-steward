@@ -840,11 +840,13 @@
   <data name="storage.folders.empty" xml:space="preserve"><value>Después de un análisis, las carpetas aparecen aquí, con la más grande primero.</value></data>
   <data name="ai.preview.empty" xml:space="preserve"><value>Selecciona un archivo para ver aquí su contenido.</value></data>
   <data name="games.executable.empty" xml:space="preserve"><value>Aún no has elegido un juego</value></data>
+  <data name="app.administrator" xml:space="preserve"><value>Administrador</value></data>
   <data name="scan.status.files" xml:space="preserve"><value>en {0} archivos</value></data>
   <data name="scan.status.percent" xml:space="preserve"><value>Aprox. {0}</value></data>
   <data name="scan.status.largest" xml:space="preserve"><value>Carpetas más grandes hasta ahora</value></data>
   <data name="scan.status.reading" xml:space="preserve"><value>Leyendo</value></data>
   <data name="scan.status.soon" xml:space="preserve"><value>Los resultados aparecen aquí cuando termine el análisis.</value></data>
+  <data name="review.items" xml:space="preserve"><value>{0} elementos, {1}</value></data>
   <data name="review.stats.of" xml:space="preserve"><value>{0} de {1}</value></data>
   <data name="review.stats.perSecond" xml:space="preserve"><value>{0} por segundo</value></data>
   <data name="review.stats.done" xml:space="preserve"><value>Hechos</value></data>

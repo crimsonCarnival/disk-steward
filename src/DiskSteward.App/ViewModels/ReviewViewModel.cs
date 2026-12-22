@@ -83,6 +83,9 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
                      nameof(BytesText), nameof(FailedText), nameof(SpeedText), nameof(ElapsedText), nameof(LeftText), nameof(Reasons) }) Notify(name);
     }
 
+    /// <summary>For the title bar.</summary>
+    public string TitleDetail => Loc.F("review.items", Number(Rows.Count), Loc.Size(Rows.Sum(r => r.Bytes)));
+
     public bool CanSelectAny => IsIdle && Rows.Any(r => r.CanSelect);
     /// <summary>Said up front, because otherwise the buttons just seem not to work.</summary>
     public string Notice => Rows.Count(r => r.Blocked == ActionDetail.NeedsAdministrator) is var admin and > 0

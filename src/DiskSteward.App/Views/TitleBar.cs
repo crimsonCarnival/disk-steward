@@ -12,27 +12,22 @@ namespace DiskSteward.App.Views;
 /// </summary>
 internal sealed class TitleBar
 {
-    private const int NcHitTest = 0x0084, NcLeftDown = 0x00A1, NcLeftUp = 0x00A2, NcMouseLeave = 0x02A2;
+    private const int NcHitTest = 0x0084, NcLeftDown = 0x00A1, NcLeftUp = 0x00A2;
     private const int MaximizeButton = 9;
 
     private readonly Window _window;
     private readonly FrameworkElement _root;
-    private readonly Panel _buttons;
     private readonly Button _maximize;
-    private bool _overMaximize;
 
-    private TitleBar(Window window, FrameworkElement root, Panel buttons, Button minimize, Button maximize, Button close)
+    private TitleBar(Window window, FrameworkElement root, Button minimize, Button maximize, Button close)
     {
         _window = window;
         _root = root;
-        _buttons = buttons;
         _maximize = maximize;
 
         minimize.Click += (_, _) => SystemCommands.MinimizeWindow(window);
         maximize.Click += (_, _) => ToggleMaximize();
         close.Click += (_, _) => SystemCommands.CloseWindow(window);
-        buttons.MouseEnter += (_, _) => ShowGlyphs();
-        buttons.MouseLeave += (_, _) => ShowGlyphs();
         window.StateChanged += (_, _) => OnStateChanged();
         // The name follows a language switch. Loc lives for the whole app, so let go when the window closes.
         PropertyChangedEventHandler relabel = (_, _) => OnStateChanged();
@@ -43,8 +38,8 @@ internal sealed class TitleBar
         OnStateChanged();
     }
 
-    public static void Attach(Window window, FrameworkElement root, Panel buttons, Button minimize, Button maximize, Button close) =>
-        _ = new TitleBar(window, root, buttons, minimize, maximize, close);
+    public static void Attach(Window window, FrameworkElement root, Button minimize, Button maximize, Button close) =>
+        _ = new TitleBar(window, root, minimize, maximize, close);
 
     private void ToggleMaximize()
     {
@@ -63,17 +58,12 @@ internal sealed class TitleBar
         _maximize.ToolTip = name;
     }
 
-    /// <summary>macOS shows the symbols while the pointer is over any of the three.</summary>
-    private void ShowGlyphs() => _buttons.Tag = _buttons.IsMouseOver || _overMaximize ? "hover" : null;
-
     private IntPtr Hook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         switch (message)
         {
             case NcHitTest:
-                var over = IsOverMaximize(lParam);
-                if (over != _overMaximize) { _overMaximize = over; ShowGlyphs(); }
-                if (!over) return IntPtr.Zero;
+                if (!IsOverMaximize(lParam)) return IntPtr.Zero;
                 handled = true;
                 return MaximizeButton;
             case NcLeftDown when wParam == MaximizeButton:
@@ -82,9 +72,6 @@ internal sealed class TitleBar
             case NcLeftUp when wParam == MaximizeButton:
                 handled = true;
                 ToggleMaximize();
-                return IntPtr.Zero;
-            case NcMouseLeave:
-                if (_overMaximize) { _overMaximize = false; ShowGlyphs(); }
                 return IntPtr.Zero;
             default:
                 return IntPtr.Zero;

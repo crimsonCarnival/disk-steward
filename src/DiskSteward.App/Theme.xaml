@@ -171,14 +171,15 @@
     <SolidColorBrush x:Key="Brush.Area.Cloud" Color="#378ADD"/>
     <SolidColorBrush x:Key="Brush.Area.Other" Color="#85858F"/>
 
-    <!-- Caption buttons: close, minimize and maximize as coloured circles. High contrast uses system colours. -->
+    <!-- Caption buttons: close, minimize and maximize as plain coloured circles, named by their tooltips.
+         High contrast replaces the colours, so only there each one shows its symbol. -->
     <SolidColorBrush x:Key="Brush.Caption.Close" Color="#FF5F57"/>
     <SolidColorBrush x:Key="Brush.Caption.Minimize" Color="#FEBC2E"/>
     <SolidColorBrush x:Key="Brush.Caption.Maximize" Color="#28C840"/>
     <SolidColorBrush x:Key="Brush.Caption.Glyph" Color="#99000000"/>
     <Style x:Key="TrafficLight" TargetType="Button">
-        <Setter Property="Width" Value="20"/>
-        <Setter Property="Height" Value="24"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Cursor" Value="Arrow"/>
         <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
@@ -187,15 +188,16 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
-                        <Ellipse x:Name="Light" Width="13" Height="13" Fill="{TemplateBinding Background}"
+                        <Ellipse x:Name="Light" Width="18" Height="18" Fill="{TemplateBinding Background}"
                                  Stroke="{StaticResource Brush.Caption.Glyph}" StrokeThickness="0.5"/>
                         <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                   FontSize="7" FontWeight="Bold" Foreground="{StaticResource Brush.Caption.Glyph}"
+                                   FontSize="9" FontWeight="Bold" Foreground="{StaticResource Brush.Caption.Glyph}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=StackPanel}}" Value="hover">
-                            <Setter TargetName="Glyph" Property="Visibility" Value="Visible"/>
+                        <!-- Dimmed, not grey: without symbols the colour is what tells them apart. -->
+                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                            <Setter TargetName="Light" Property="Opacity" Value="0.5"/>
                         </DataTrigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Light" Property="Opacity" Value="0.7"/>

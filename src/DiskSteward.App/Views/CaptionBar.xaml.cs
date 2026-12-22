@@ -9,6 +9,9 @@ public partial class CaptionBar : UserControl
     public static readonly DependencyProperty CaptionProperty =
         DependencyProperty.Register(nameof(Caption), typeof(string), typeof(CaptionBar));
 
+    public static readonly DependencyProperty DetailProperty =
+        DependencyProperty.Register(nameof(Detail), typeof(string), typeof(CaptionBar));
+
     private bool _attached;
 
     /// <summary>Text shown in the middle of the bar. Unset, it follows the window title.</summary>
@@ -16,6 +19,13 @@ public partial class CaptionBar : UserControl
     {
         get => (string?)GetValue(CaptionProperty);
         set => SetValue(CaptionProperty, value);
+    }
+
+    /// <summary>Facts shown after the caption. Null shows none.</summary>
+    public string? Detail
+    {
+        get => (string?)GetValue(DetailProperty);
+        set => SetValue(DetailProperty, value);
     }
 
     public CaptionBar()
@@ -31,8 +41,9 @@ public partial class CaptionBar : UserControl
         if (ReadLocalValue(CaptionProperty) == DependencyProperty.UnsetValue)
             SetBinding(CaptionProperty, new System.Windows.Data.Binding(nameof(Window.Title)) { Source = window });
         // Show only what the window allows, as Windows does.
-        if (window.ResizeMode == ResizeMode.NoResize) MinimizeButton.Visibility = Visibility.Collapsed;
+        // A dialog without a taskbar button could not be brought back, and its owner stays blocked meanwhile.
+        if (window.ResizeMode == ResizeMode.NoResize || !window.ShowInTaskbar) MinimizeButton.Visibility = Visibility.Collapsed;
         if (window.ResizeMode is ResizeMode.NoResize or ResizeMode.CanMinimize) MaximizeButton.Visibility = Visibility.Collapsed;
-        TitleBar.Attach(window, root, Buttons, MinimizeButton, MaximizeButton, CloseButton);
+        TitleBar.Attach(window, root, MinimizeButton, MaximizeButton, CloseButton);
     }
 }
