@@ -920,7 +920,7 @@
   <data name="games.guided.Done" xml:space="preserve"><value>{0}: todas las pasadas están grabadas. La comparación está abajo.</value></data>
   <data name="games.guided.start" xml:space="preserve"><value>Iniciar prueba</value></data>
   <data name="games.guided.record" xml:space="preserve"><value>Abrir grabadora</value></data>
-  <data name="games.guided.apply" xml:space="preserve"><value>Aplicar perfil y jugar</value></data>
+  <data name="games.guided.play" xml:space="preserve"><value>Aplicar perfil y jugar</value></data>
   <data name="games.guided.nothing" xml:space="preserve"><value>El perfil de {0} no cambia nada, así que no hay nada que comparar.</value></data>
   <data name="games.guided.session" xml:space="preserve"><value>Termina primero la sesión de juego en curso: las primeras pasadas deben ser sin perfil.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Pasada {0} de {1}. Pulsa Intro aquí y vuelve al juego; la grabación empieza en {2} segundos y dura 60</value></data>
