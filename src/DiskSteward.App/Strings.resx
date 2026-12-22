@@ -563,7 +563,7 @@
   <data name="games.gameMode" xml:space="preserve"><value>Windows Game Mode</value></data>
   <data name="games.background" xml:space="preserve"><value>Programs using the most memory</value></data>
   <data name="games.background.how" xml:space="preserve"><value>Close what you do not need from inside each program. The Tasks page can end your own processes.</value></data>
-  <data name="games.capture.how" xml:space="preserve"><value>Record with PresentMon (Intel's free tool, installed separately; it needs administrator rights), then import the CSV. Options differ between versions.</value></data>
+  <data name="games.capture.how" xml:space="preserve"><value>Record with PresentMon (Intel's free tool, installed separately; it needs administrator rights), then import the CSV. Choose a game below to record only that one.</value></data>
   <data name="games.game" xml:space="preserve"><value>Game</value></data>
   <data name="games.scenario" xml:space="preserve"><value>What you did</value></data>
   <data name="games.import" xml:space="preserve"><value>Import capture...</value></data>
@@ -854,6 +854,9 @@
   <data name="review.stats.left" xml:space="preserve"><value>Time left</value></data>
   <data name="review.allBlocked" xml:space="preserve"><value>None of these items can be changed. The reason is beside each one.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} items belong to Windows or an installer. Your account may read them but not remove them, so they need administrator access.</value></data>
+  <data name="games.capture.run" xml:space="preserve"><value>Run as administrator</value></data>
+  <data name="games.capture.missing" xml:space="preserve"><value>PresentMon is not installed. Install it with the command below, close this window and run the capture again.</value></data>
+  <data name="games.capture.started" xml:space="preserve"><value>PowerShell opened as administrator. If PresentMon is installed, it records for 60 seconds and saves {0}. Import that file afterwards.</value></data>
   <data name="apps.search" xml:space="preserve"><value>Search apps</value></data>
   <data name="apps.none" xml:space="preserve"><value>No apps match.</value></data>
   <data name="apps.shown" xml:space="preserve"><value>{0} apps, {1} known</value></data>

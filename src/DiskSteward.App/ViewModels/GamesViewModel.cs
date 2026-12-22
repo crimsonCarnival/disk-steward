@@ -167,6 +167,31 @@ public sealed class GamesViewModel : Observable
         else End();
     }
 
+    private ProfileRow? _captureGame;
+    /// <summary>The game to record and to import for. Without one, PresentMon records every program.</summary>
+    public ProfileRow? CaptureGame { get => _captureGame; set { Set(ref _captureGame, value); Notify(nameof(CaptureCommand)); } }
+    public string CaptureCommand => CommandFor("capture.csv");
+    private string CommandFor(string file) =>
+        PresentMon.Command(CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, file);
+
+    public static string CaptureFolder => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+    /// <summary>Records in an administrator PowerShell window. Each run gets its own file, so a "before" is never overwritten.</summary>
+    public void RunCapture()
+    {
+        var file = $"capture-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+        try
+        {
+            var opened = Shell.ElevatedPowerShell(PresentMon.Script(CommandFor(file), CaptureFolder, Loc.T("games.capture.missing")));
+            if (opened) Say("games.capture.started", Path.Combine(CaptureFolder, file));
+            else Say("elevation.declined");
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            Say("tasks.failed", e.Message);
+        }
+    }
+
     public void ChooseGame() => Say("games.capture.choose");
 
     public void Import(string file, ProfileRow game, string scenario)

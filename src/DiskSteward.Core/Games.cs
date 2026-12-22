@@ -121,6 +121,38 @@ public sealed record FrameStats(int Frames, double Seconds, double AverageFps, d
     }
 }
 
+/// <summary>The PresentMon command the app shows, and the script that runs it in an administrator PowerShell window.</summary>
+public static partial class PresentMon
+{
+    /// <summary>Without a game every program is recorded. The import picks out the one it is told to look for.</summary>
+    public static string Command(string? executable, string file) => "PresentMon.exe "
+        + (string.IsNullOrEmpty(executable) ? "" : $"--process_name {Quote(executable)} ")
+        + $"--output_file {Quote(file)} --timed 60 --terminate_after_timed";
+
+    /// <summary>An elevated window starts in System32, so the script first moves to the folder the capture belongs in.</summary>
+    public static string Script(string command, string folder, string missing) =>
+        InWindow($"Write-Host {Literal(command)}; {command}", folder, missing);
+
+    private static string InWindow(string work, string folder, string missing) =>
+        $"Set-Location -LiteralPath {Literal(folder)}; "
+        + $"if (Get-Command PresentMon.exe -ErrorAction SilentlyContinue) {{ {work} }} "
+        + $"else {{ Write-Warning {Literal(missing)}; Write-Host 'winget install Intel.PresentMon.Console' }}";
+
+    private static string Quote(string text) => Plain().IsMatch(text) ? text : Literal(text);
+
+    /// <summary>
+    /// A PowerShell string in which nothing is expanded. PowerShell also ends such a string at the typographic quotes.
+    /// The name comes from a file other programs can edit and ends up in an elevated shell, so this has to hold.
+    /// </summary>
+    private static string Literal(string text) => "'" + Quotes().Replace(text, "$0$0") + "'";
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._-]*\z")]
+    private static partial System.Text.RegularExpressions.Regex Plain();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"['\u2018\u2019\u201A\u201B]")]
+    private static partial System.Text.RegularExpressions.Regex Quotes();
+}
+
 public enum CaptureProblem { Game, Scenario, Method, Duration, TooShort }
 
 public sealed record Capture(Guid Id, DateTime TakenUtc, string Game, string Scenario, string Method, FrameStats Stats)

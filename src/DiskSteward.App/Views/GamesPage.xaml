@@ -119,17 +119,40 @@
             <TabItem Header="{app:T games.captures}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel Margin="0,12,8,0">
-                        <TextBlock Text="{app:T games.capture.how}" TextWrapping="Wrap" FontSize="12"/>
-                        <TextBox Text="PresentMon.exe --process_name game.exe --output_file capture.csv --timed 60 --terminate_after_timed"
-                                 IsReadOnly="True" FontFamily="Consolas" Margin="0,4,0,8" TextWrapping="Wrap"/>
                         <WrapPanel>
                             <Label Content="{app:T games.game}" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="Game" ItemsSource="{Binding Profiles}" DisplayMemberPath="Name" MinWidth="140" Margin="0,0,12,4"
-                                      AutomationProperties.Name="{app:T games.game}"/>
+                            <ComboBox x:Name="Game" ItemsSource="{Binding Profiles}" SelectedItem="{Binding CaptureGame}" TextSearch.TextPath="Name" MinWidth="140" Margin="0,0,12,4"
+                                      AutomationProperties.Name="{app:T games.game}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <app:ShellIcon File="{Binding Profile.Executable, Mode=OneWay}" Width="16" Height="16" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}"/>
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                            </ComboBox>
                             <Label Content="{app:T games.scenario}" VerticalAlignment="Center"/>
                             <TextBox x:Name="Scenario" MinWidth="160" Margin="0,0,12,4" AutomationProperties.Name="{app:T games.scenario}"/>
                             <Button Content="{app:T games.import}" Click="OnImport" Margin="0,0,0,4"/>
                         </WrapPanel>
+                        <TextBlock Text="{app:T games.capture.how}" TextWrapping="Wrap" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,8">
+                            <Button DockPanel.Dock="Right" Click="OnRunCapture" VerticalAlignment="Center" Margin="8,0,0,0"
+                                    AutomationProperties.Name="{app:T games.capture.run}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{app:T games.capture.run}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBox Text="{Binding CaptureCommand, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap"
+                                     AutomationProperties.Name="{app:T games.captures}"/>
+                        </DockPanel>
                         <TextBlock Text="{app:T games.sets}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
                                    Margin="0,8,0,4"/>
                         <Grid>
