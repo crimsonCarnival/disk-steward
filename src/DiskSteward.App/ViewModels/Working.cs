@@ -27,6 +27,10 @@ public abstract class WorkingViewModel : Observable
     public string WorkText => Latest?.Text ?? "";
     /// <summary>Figures of the running scan, null until it reports some, so a quick scan shows no card.</summary>
     public ScanStatus? Scan => Latest?.Scan;
+    /// <summary>0 to 100, or null while the work cannot say how far it is.</summary>
+    public double? Percent => Latest?.Percent;
+    /// <summary>Sizes or counts with the percentage, such as "45 MB of 695 MB · 6 %".</summary>
+    public string Figures => Latest?.Figures ?? "";
     public bool CanCancel => Latest?.CanCancel ?? false;
     internal DateTime? BusySince => _jobs.Count == 0 ? null : _jobs[0].StartedUtc;
 
@@ -62,6 +66,8 @@ public abstract class WorkingViewModel : Observable
     {
         Notify(nameof(WorkText));
         Notify(nameof(CanCancel));
+        Notify(nameof(Percent));
+        Notify(nameof(Figures));
         Notify(nameof(Scan));
     }
 
@@ -84,15 +90,35 @@ public abstract class WorkingViewModel : Observable
         public CancellationToken Token { get; }
 
         internal ScanStatus? Scan { get; private set; }
+        internal double? Percent { get; private set; }
+        internal string Figures { get; private set; } = "";
 
         internal bool CanCancel => _source is { IsCancellationRequested: false };
         internal string Text => Token.IsCancellationRequested ? Loc.T("busy.canceling") : Loc.F(_text.Key, _text.Args);
 
-        /// <summary>Replaces the text. Ignored once finished: progress reports can arrive late.</summary>
-        public void Report(string key, params object[] args)
+        /// <summary>Replaces the text and drops the figures, which belonged to the step before.</summary>
+        public void Report(string key, params object[] args) => Show((key, args), null, "");
+
+        /// <summary>For work measured in bytes.</summary>
+        public IProgress<WorkProgress> Bytes() => new Progress<WorkProgress>(p => ReportBytes(p));
+        /// <summary>For work measured in items.</summary>
+        public IProgress<WorkProgress> Steps() => new Progress<WorkProgress>(p =>
+            Show(_text, p.Percent, Of(p, n => n.ToString("N0", Loc.Instance.Culture))));
+        /// <summary>For work that says only how far it is.</summary>
+        public IProgress<double> Percents() => new Progress<double>(ReportPercent);
+
+        public void ReportBytes(WorkProgress progress) => Show(_text, progress.Percent, Of(progress, Loc.Size));
+        public void ReportPercent(double percent) => Show(_text, percent, PercentText(percent));
+
+        private static string Of(WorkProgress p, Func<long, string> format) => p.Percent is { } percent
+            ? Loc.F("busy.figures", format(p.Done), format(p.Total), PercentText(percent)) : "";
+        internal static string PercentText(double percent) => (percent / 100).ToString("P0", Loc.Instance.Culture);
+
+        // Ignored once finished: progress reports can arrive late.
+        private void Show((string, object[]) text, double? percent, string figures)
         {
             if (!_page._jobs.Contains(this)) return;
-            _text = (key, args);
+            (_text, Percent, Figures) = (text, percent, figures);
             _page.TextChanged();
         }
 
@@ -100,7 +126,7 @@ public abstract class WorkingViewModel : Observable
         public void Report(ScanProgress progress, long? expected)
         {
             Scan = ScanStatus.Of(progress, expected);
-            Report("storage.scan.progress", Scan.Files, Scan.Size);
+            Show(("storage.scan.progress", [Scan.Files, Scan.Size]), Scan.Percent * 100, Scan.PercentText);
         }
 
         internal void Cancel()
@@ -165,11 +191,15 @@ public sealed class ActivityViewModel : Observable
         : page == _front || page is PreparingViewModel ? page.WorkText
         : Loc.F("busy.elsewhere", Loc.T(page.PageKey), page.WorkText);
 
+    public double Percent => Current?.Percent ?? 0;
+    public bool HasPercent => Current?.Percent is not null;
+    public string Figures => Current?.Figures ?? "";
+
     /// <summary>How many other pages are working too.</summary>
     public string More => _pages.Count(p => p.IsBusy) is var count and > 1 ? Loc.F("busy.more", count - 1) : "";
 
-    /// <summary>A running clock shows that slow work has not stopped. Quick work does not need one.</summary>
-    public string Elapsed => Current?.BusySince is { } since && DateTime.UtcNow - since is var time && time >= ShowElapsedAfter
+    /// <summary>A running clock shows that slow work has not stopped. Quick work, and work with moving figures, does not need one.</summary>
+    public string Elapsed => Figures.Length == 0 && Current?.BusySince is { } since && DateTime.UtcNow - since is var time && time >= ShowElapsedAfter
         ? $"{(int)time.TotalMinutes}:{time.Seconds:00}" : "";
 
     public void Cancel() => Current?.Cancel();

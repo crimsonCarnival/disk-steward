@@ -10,16 +10,19 @@ public interface IFileCopier
     void Copy(Stream source, Stream destination, CancellationToken ct);
 }
 
-public sealed class StreamCopier : IFileCopier
+/// <param name="copied">Told how much of the current file is copied. The total is not known here.</param>
+public sealed class StreamCopier(IProgress<WorkProgress>? copied = null) : IFileCopier
 {
     public void Copy(Stream source, Stream destination, CancellationToken ct)
     {
+        var meter = new WorkMeter(copied, 0);
         var buffer = new byte[1 << 20];
         int read;
         while ((read = source.Read(buffer)) > 0)
         {
             ct.ThrowIfCancellationRequested();
             destination.Write(buffer, 0, read);
+            meter.Add(read);
         }
     }
 }
@@ -61,7 +64,8 @@ public static class MovePlanner
 }
 
 /// <summary>Copies, verifies, then removes the source. Never overwrites anything.</summary>
-public sealed class FileMover(IFileCopier copier, Func<string, ulong>? volumeOf = null)
+/// <param name="verified">Told how much of the current copy has been read back.</param>
+public sealed class FileMover(IFileCopier copier, Func<string, ulong>? volumeOf = null, IProgress<WorkProgress>? verified = null)
 {
     private readonly Func<string, ulong> _volumeOf = volumeOf ?? VolumeOf;
 
@@ -104,7 +108,7 @@ public sealed class FileMover(IFileCopier copier, Func<string, ulong>? volumeOf 
 
             bool identical;
             using (var written = File.OpenRead(partial))
-                identical = SHA256.HashData(written).AsSpan().SequenceEqual(sent);
+                identical = DuplicateFinder.Hash(written, new WorkMeter(verified, expected.Length).Add).AsSpan().SequenceEqual(sent);
             if (!identical) return Abandon(partial, ActionStatus.Failed, ActionDetail.VerifyFailed);
 
             File.SetCreationTimeUtc(partial, File.GetCreationTimeUtc(source));

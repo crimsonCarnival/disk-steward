@@ -79,11 +79,19 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
     public Task PurgeAsync(IReadOnlyList<BinRow> rows)
     {
         var items = rows.Select(r => r.Item).ToList();
-        return RunAsync("bin.purging", () => ("bin.done", [_service.Purge(items, approved: true)]));
+        return RunAsync("bin.purging", job =>
+        {
+            var progress = job.Bytes();
+            return () =>
+            {
+                var purged = _service.Purge(items, approved: true, progress);
+                return ("bin.done", [purged, Loc.Size(items.Where(i => i.Action.Detail == ActionDetail.Purged).Sum(i => i.Bytes))]);
+            };
+        });
     }
 
     /// <summary>Puts one item back where it was, with the checks that undoing it from History has.</summary>
-    public Task RestoreAsync(BinRow row) => RunAsync("bin.restoring", () =>
+    public Task RestoreAsync(BinRow row) => RunAsync("bin.restoring", _ => () =>
     {
         // Read again: the item may have been restored or removed from another page since this list was made.
         if (_service.AppItems().FirstOrDefault(i => i.Action.Id == row.Item.Action.Id) is not { } item)
@@ -96,19 +104,46 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
     }, row.Name);
 
     /// <summary>Call only after the user confirmed.</summary>
-    public Task EmptyAllAsync() =>
-        RunAsync("bin.emptying", () => (_service.EmptyAll(approved: true) ? "bin.emptied" : "bin.failed", []));
+    public async Task EmptyAllAsync()
+    {
+        var total = Total.Bytes;
+        using var stop = new CancellationTokenSource();
+        await RunAsync("bin.emptying", job =>
+        {
+            _ = WatchAsync(job, total, stop.Token);
+            return () => _service.EmptyAll(approved: true) ? ("bin.emptied", [Loc.Size(total)]) : ("bin.failed", []);
+        }, stop);
+    }
 
-    private async Task RunAsync(string key, Func<(string, object[])> work, params object[] args)
+    /// <summary>Windows says nothing while it empties the bin, so what is left is asked for once a second.</summary>
+    private async Task WatchAsync(Job job, long total, CancellationToken ct)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), ct);
+                var left = (await Sta.Run(_service.Query)).Bytes;
+                // Until the figure moves it says nothing, and a bar stuck at zero would look like a hang.
+                if (left < total && !ct.IsCancellationRequested) job.ReportBytes(new WorkProgress(total - left, total));
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or COMException) { }
+    }
+
+    private Task RunAsync(string key, Func<Job, Func<(string, object[])>> work, params object[] args) => RunAsync(key, work, null, args);
+
+    private async Task RunAsync(string key, Func<Job, Func<(string, object[])>> work, CancellationTokenSource? watch, params object[] args)
     {
         if (IsBusy) return;
-        using (Begin(key, args: args))
+        using (var job = Begin(key, args: args))
         {
-            try { _message = await Sta.Run(work); }
+            try { _message = await Sta.Run(work(job)); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException)
             {
                 _message = ("storage.scan.failed", [e.Message]);
             }
+            watch?.Cancel();
             await ReloadAsync(); // Still busy, so the list never offers items that are already gone.
         }
         changed();

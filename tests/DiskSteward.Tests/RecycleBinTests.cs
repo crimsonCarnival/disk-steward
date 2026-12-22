@@ -30,6 +30,12 @@ public sealed class RecycleBinTests : IDisposable
         _tree.Dispose();
     }
 
+    private sealed class Last : IProgress<WorkProgress>
+    {
+        public WorkProgress Value { get; private set; }
+        public void Report(WorkProgress value) => Value = value;
+    }
+
     private sealed class FakeBin(Action? onEmpty = null) : IRecycleBin
     {
         public int Emptied { get; private set; }
@@ -63,8 +69,10 @@ public sealed class RecycleBinTests : IDisposable
         var items = service.AppItems();
         Assert.Equal(40, Assert.Single(items).Bytes);
 
-        Assert.Equal(1, service.Purge(items, approved: true));
+        var progress = new Last();
+        Assert.Equal(1, service.Purge(items, approved: true, progress));
 
+        Assert.Equal(new WorkProgress(40, 40), progress.Value);
         Assert.False(File.Exists(mine.RecycledPath));
         Assert.True(File.Exists(outside));
         var recorded = _history.Load().Single().Actions[0];

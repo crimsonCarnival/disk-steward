@@ -20,6 +20,8 @@ Use **Refresh** or press **F5** on any main page. Refresh updates the selected p
 
 Choose a drive or browse to a folder, then start the scan. Progress shows file count, bytes and current location. Cancel stops the work and leaves partial results. On a local NTFS drive, **Fast scan** uses the file table and needs administrator access. The app can fall back to a normal scan. Verify surprising totals with a normal scan.
 
+The strip at the top shows a bar, a percentage and sizes or counts for work that can be measured: drive scans, comparing duplicates, downloading and installing drivers, deleting from the Recycle Bin, undoing a run, and Windows component cleanup. Other work shows a running clock, because Windows or the tool doing it does not say how far it is.
+
 | View | What to do |
 | --- | --- |
 | Folders and categories | Expand the folder tree, compare logical sizes and review file types. Select a folder or file for **About this item**, including the likely purpose, risk of removal and recovery options. |

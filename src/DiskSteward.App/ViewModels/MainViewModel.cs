@@ -414,7 +414,8 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     public Task FindDuplicatesAsync() => RunAsync("storage.duplicates.searching", async job =>
     {
         if (_scan is not { } scan) return;
-        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, _duplicateMb * Mb, job.Token), CancellationToken.None);
+        var progress = job.Bytes();
+        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, _duplicateMb * Mb, job.Token, progress), CancellationToken.None);
 
         Duplicates.Clear();
         var group = 0;

@@ -293,7 +293,7 @@ public static class Program
                 ?? throw new IOException("No usable frames for that executable.");
             case "bin": return new ShellRecycleBin().Query();
             case "history": return history.Load();
-            case "move": case "recycle": case "undo": return Change(name, args, flags, history, ct);
+            case "move": case "recycle": case "undo": return Change(name, args, flags, history, progress, ct);
             default: throw new UsageError("Unknown command.");
         }
     }
@@ -302,7 +302,6 @@ public static class Program
         IProgress<ScanProgress>? progress, CancellationToken ct)
     {
         var scan = DriveScanner.Scan(root, progress, ct);
-        Terminal.EndProgress(progress);
         ct.ThrowIfCancellationRequested();
         var limit = flags.GetValueOrDefault("--limit", 50);
         var minimum = flags.GetValueOrDefault("--min-mb", name == "large" ? 100 : 1) * 1048576L;
@@ -310,7 +309,7 @@ public static class Program
         object items;
         if (name == "duplicates")
         {
-            var matches = DuplicateFinder.Find(scan.Files, minimum, ct);
+            var matches = DuplicateFinder.Find(scan.Files, minimum, ct, Terminal.Work(progress, "Comparing"));
             skipped.AddRange(matches.Skipped);
             items = matches.Groups.OrderByDescending(g => g.ReclaimableBytes).Take(limit);
         }
@@ -328,7 +327,7 @@ public static class Program
     }
 
     private static object Change(string name, List<string> args, Dictionary<string, int> flags,
-        HistoryStore history, CancellationToken ct)
+        HistoryStore history, IProgress<ScanProgress>? progress, CancellationToken ct)
     {
         var apply = flags.ContainsKey("--apply");
         var first = false;
@@ -375,7 +374,10 @@ public static class Program
         }
         if (!apply) return new { Preview = true, Change = change };
         ct.ThrowIfCancellationRequested();
-        return new CleanupExecutor(guard, history, new ShellRecycler()).Execute([change], new HashSet<Guid>(), ct);
+        var bytes = change.Expected.Length;
+        var mover = new FileMover(new StreamCopier(Terminal.Work(progress, "Copying", bytes)),
+            verified: Terminal.Work(progress, "Checking the copy", bytes));
+        return new CleanupExecutor(guard, history, new ShellRecycler(), mover).Execute([change], new HashSet<Guid>(), ct);
     }
 }
 

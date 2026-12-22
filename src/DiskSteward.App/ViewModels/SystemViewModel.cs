@@ -127,7 +127,8 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
         using var job = Begin("system.features.applying", args: row.Name);
         try
         {
-            var result = await Task.Run(() => OptionalFeatures.SetEnabled(new ProcessToolRunner(),
+            var percent = job.Percents();
+            var result = await Task.Run(() => OptionalFeatures.SetEnabled(new ProcessToolRunner(percent: percent),
                 Environment.SystemDirectory, row.Feature, !row.Enabled, elevated));
             await LoadFeaturesAsync();
             var actual = _features.FirstOrDefault(f => f.Name == row.Id);

@@ -1,6 +1,6 @@
 # Disk Steward CLI reference
 
-Use the console on Windows 11 with .NET 10. The [desktop guide](desktop.md) covers the interactive controls, including operations that require a dialog or administrator approval. Both programs use DiskSteward.Core and the same Windows account's history. The console uses English command names and JSON property names. Results print as tables, with coloured bars for shares and usage and a live progress line on long scans; output sent to a pipe or file is plain text.
+Use the console on Windows 11 with .NET 10. The [desktop guide](desktop.md) covers the interactive controls, including operations that require a dialog or administrator approval. Both programs use DiskSteward.Core and the same Windows account's history. The console uses English command names and JSON property names. Results print as tables, with coloured bars for shares and usage and a live progress line on long scans, on comparing duplicates and on moving a file (size, total and percentage); output sent to a pipe or file is plain text.
 
 ## Install the terminal command
 

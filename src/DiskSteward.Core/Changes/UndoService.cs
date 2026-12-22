@@ -31,13 +31,16 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
     public bool NeedsConfirmation(ActionRecord action) =>
         elevated && action.Kind == ChangeKind.Setting && !history.WroteHere(action);
 
-    public UndoSummary UndoRun(RunRecord run)
+    public UndoSummary UndoRun(RunRecord run, IProgress<WorkProgress>? progress = null)
     {
         var restored = 0;
         var failed = new List<ActionRecord>();
-        foreach (var action in run.Actions.Where(CanUndo).ToList())
+        var actions = run.Actions.Where(CanUndo).ToList();
+        var meter = new WorkMeter(progress, actions.Count);
+        foreach (var action in actions)
         {
             Undo(run, action);
+            meter.Add(1);
             if (action.Status == ActionStatus.Undone) restored++;
             else failed.Add(action);
         }

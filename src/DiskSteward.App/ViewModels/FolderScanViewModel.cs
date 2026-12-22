@@ -305,12 +305,13 @@ public sealed class FolderScanViewModel : WorkingViewModel, IScanHolder
         if (IsBusy || _scan is not { } scan) return;
         var folder = Crumbs[^1];
         using var job = Begin("scan.duplicates.working", cancelable: true);
+        var progress = job.Bytes();
         try
         {
             var (canceled, keepers, extras) = await Task.Run(() =>
             {
                 var files = scan.Under(folder.Path);
-                var result = DuplicateFinder.Find(files, MinDuplicateBytes, job.Token);
+                var result = DuplicateFinder.Find(files, MinDuplicateBytes, job.Token, progress);
                 var keepers = FolderInsights.Extras(result);
                 return (result.Canceled, keepers,
                     files.Where(f => keepers.ContainsKey(f.Path)).OrderByDescending(f => f.Length).ToList());
