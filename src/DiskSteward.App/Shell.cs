@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
@@ -16,6 +17,24 @@ public static class Shell
 
     /// <summary>Opens a Windows Settings page. A user-registered handler must not inherit administrator rights.</summary>
     public static void Settings(string uri) => Start(uri);
+
+    /// <summary>Runs a script in a new administrator PowerShell window that stays open. False when the UAC prompt was declined.</summary>
+    public static bool ElevatedPowerShell(string script)
+    {
+        const int elevationDeclined = 1223;
+        // Without the profile: a script any program can edit must not run elevated.
+        var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+            ["-NoLogo", "-NoProfile", "-NoExit", "-Command", script]) { UseShellExecute = true, Verb = "runas" };
+        try
+        {
+            Process.Start(start)?.Dispose();
+            return true;
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode == elevationDeclined)
+        {
+            return false;
+        }
+    }
 
     private static void Start(string arguments) =>
         Process.Start(new ProcessStartInfo(Explorer, arguments) { UseShellExecute = false })?.Dispose();

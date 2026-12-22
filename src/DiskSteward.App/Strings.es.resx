@@ -563,7 +563,7 @@
   <data name="games.gameMode" xml:space="preserve"><value>Modo de juego de Windows</value></data>
   <data name="games.background" xml:space="preserve"><value>Programas que más memoria usan</value></data>
   <data name="games.background.how" xml:space="preserve"><value>Cierra lo que no necesites desde cada programa. La página Tareas puede finalizar tus procesos.</value></data>
-  <data name="games.capture.how" xml:space="preserve"><value>Graba con PresentMon (herramienta gratuita de Intel, se instala aparte y requiere administrador) y luego importa el CSV. Las opciones cambian según la versión.</value></data>
+  <data name="games.capture.how" xml:space="preserve"><value>Graba con PresentMon (herramienta gratuita de Intel, se instala aparte y requiere administrador) y luego importa el CSV. Elige un juego abajo para grabar solo ese.</value></data>
   <data name="games.game" xml:space="preserve"><value>Juego</value></data>
   <data name="games.scenario" xml:space="preserve"><value>Qué hiciste</value></data>
   <data name="games.import" xml:space="preserve"><value>Importar captura...</value></data>
@@ -854,6 +854,9 @@
   <data name="review.stats.left" xml:space="preserve"><value>Tiempo restante</value></data>
   <data name="review.allBlocked" xml:space="preserve"><value>Ninguno de estos elementos se puede cambiar. El motivo aparece junto a cada uno.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} elementos pertenecen a Windows o a un instalador. Tu cuenta puede leerlos pero no quitarlos, así que requieren acceso de administrador.</value></data>
+  <data name="games.capture.run" xml:space="preserve"><value>Ejecutar como administrador</value></data>
+  <data name="games.capture.missing" xml:space="preserve"><value>PresentMon no está instalado. Instálalo con el comando de abajo, cierra esta ventana y vuelve a ejecutar la captura.</value></data>
+  <data name="games.capture.started" xml:space="preserve"><value>PowerShell se abrió como administrador. Si PresentMon está instalado, graba durante 60 segundos y guarda {0}. Importa ese archivo después.</value></data>
   <data name="apps.search" xml:space="preserve"><value>Buscar aplicaciones</value></data>
   <data name="apps.none" xml:space="preserve"><value>Ninguna aplicación coincide.</value></data>
   <data name="apps.shown" xml:space="preserve"><value>{0} aplicaciones, {1} conocidos</value></data>

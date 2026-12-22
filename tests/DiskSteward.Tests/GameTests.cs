@@ -205,4 +205,25 @@ public sealed class GameTests : IDisposable
             return true;
         }
     }
+
+
+    [Fact]
+    public void Capture_command_records_the_chosen_game_or_everything()
+    {
+        Assert.Equal("PresentMon.exe --process_name game.exe --output_file c.csv --timed 60 --terminate_after_timed",
+            PresentMon.Command("game.exe", "c.csv"));
+        Assert.Equal("PresentMon.exe --output_file c.csv --timed 60 --terminate_after_timed", PresentMon.Command(null, "c.csv"));
+    }
+
+    /// <summary>The name comes from a file other programs can edit and ends up in an elevated shell.</summary>
+    [Theory]
+    [InlineData("my game.exe", "'my game.exe'")]
+    [InlineData("a;calc.exe", "'a;calc.exe'")]
+    [InlineData("$(calc).exe", "'$(calc).exe'")]
+    [InlineData("a'; calc; '.exe", "'a''; calc; ''.exe'")]
+    [InlineData("a\u2019; calc; \u2018.exe", "'a\u2019\u2019; calc; \u2018\u2018.exe'")]
+    [InlineData("-x.exe", "'-x.exe'")]
+    [InlineData("a.exe\n", "'a.exe\n'")]
+    public void A_game_name_cannot_add_commands_to_the_capture(string name, string quoted) =>
+        Assert.StartsWith($"PresentMon.exe --process_name {quoted} --output_file", PresentMon.Command(name, "c.csv"));
 }

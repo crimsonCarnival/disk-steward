@@ -61,6 +61,8 @@ public partial class GamesPage : UserControl
 
     private void OnEnd(object sender, RoutedEventArgs e) => Model.End();
 
+    private void OnRunCapture(object sender, RoutedEventArgs e) => Model.RunCapture();
+
     private void OnImport(object sender, RoutedEventArgs e)
     {
         if (Game.SelectedItem is not ProfileRow game)
@@ -68,7 +70,7 @@ public partial class GamesPage : UserControl
             Model.ChooseGame();
             return;
         }
-        var dialog = new OpenFileDialog { Filter = "CSV|*.csv" };
+        var dialog = new OpenFileDialog { Filter = "CSV|*.csv", InitialDirectory = GamesViewModel.CaptureFolder };
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.Import(dialog.FileName, game, Scenario.Text);
     }
 
