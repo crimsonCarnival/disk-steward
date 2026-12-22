@@ -18,6 +18,9 @@ public static class Shell
     /// <summary>Opens a Windows Settings page. A user-registered handler must not inherit administrator rights.</summary>
     public static void Settings(string uri) => Start(uri);
 
+    /// <summary>Opens a web page or a launcher's address. As with Settings, its handler must not inherit administrator rights.</summary>
+    public static void Address(string uri) => Start($"\"{uri}\"");
+
     /// <summary>Runs a script in a new administrator PowerShell window that stays open. False when the UAC prompt was declined.</summary>
     public static bool ElevatedPowerShell(string script)
     {

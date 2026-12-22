@@ -188,10 +188,12 @@ public static class UsageTraces
         return traces;
     }
 
-    public static DateTime? ForApp(InstalledApp app, IReadOnlyList<(string Path, DateTime LastRunUtc)> traces)
+    public static DateTime? ForApp(InstalledApp app, IReadOnlyList<(string Path, DateTime LastRunUtc)> traces) =>
+        ForFolder(app.InstallFolder, traces);
+
+    public static DateTime? ForFolder(string folder, IReadOnlyList<(string Path, DateTime LastRunUtc)> traces)
     {
         // "C:\" or "C:\Program Files" would claim every program's trace.
-        var folder = app.InstallFolder;
         if (folder.Count(c => c == '\\') < 2 || !Path.IsPathFullyQualified(folder)) return null;
 
         DateTime? latest = null;

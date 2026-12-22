@@ -870,4 +870,17 @@
   <data name="apps.warning.leftover" xml:space="preserve"><value>The files of {0} are already gone: {1} no longer exists, and neither does its uninstaller. Only its entry in the Windows app list remains. Remove that entry? A copy is saved first. Windows may ask for permission.</value></data>
   <data name="apps.forgotten" xml:space="preserve"><value>{0} was removed from the Windows app list. No space was freed: its files were already gone. To put the entry back, open {1}.</value></data>
   <data name="apps.blocked.folder" xml:space="preserve"><value>{0} has no uninstaller that can be run, but its folder is still there. Use "Review its folder" to look through the files and delete them.</value></data>
+  <data name="games.library" xml:space="preserve"><value>Installed games</value></data>
+  <data name="games.library.use" xml:space="preserve"><value>Make a profile</value></data>
+  <data name="games.library.none" xml:space="preserve"><value>No launcher</value></data>
+  <data name="games.library.noProgram" xml:space="preserve"><value>no program found</value></data>
+  <data name="games.library.searching" xml:space="preserve"><value>Looking for games...</value></data>
+  <data name="games.library.empty" xml:space="preserve"><value>No games found. Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net Riot Games and folders such as C:\Games were checked. You can still choose a program under Profiles.</value></data>
+  <data name="games.sort.played" xml:space="preserve"><value>Not played for longest</value></data>
+  <data name="games.library.played" xml:space="preserve"><value>Last played {0}</value></data>
+  <data name="games.library.unplayed" xml:space="preserve"><value>Not played since {0}</value></data>
+  <data name="games.library.neverSeen" xml:space="preserve"><value>No record of play</value></data>
+  <data name="games.uninstall" xml:space="preserve"><value>Uninstall...</value></data>
+  <data name="games.uninstall.steam" xml:space="preserve"><value>Steam was asked to uninstall {0}. Confirm it in Steam, then refresh this page.</value></data>
+  <data name="games.uninstall.launcher" xml:space="preserve"><value>{0} can only be uninstalled in {1}. Open it there; deleting its folder would leave the launcher confused.</value></data>
 </root>

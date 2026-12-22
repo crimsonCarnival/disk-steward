@@ -31,7 +31,49 @@
         </Border>
         <ContentControl DockPanel.Dock="Top" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,0,0,8"/>
         <TabControl x:Name="Sections">
-            <TabItem Header="{app:T games.profiles}">
+            <TabItem Header="{app:T games.library}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,8">
+                        <ComboBox SelectedIndex="{Binding SortIndex}" MinWidth="200" HorizontalAlignment="Left" AutomationProperties.Name="{app:T apps.sort}">
+                            <ComboBoxItem Content="{app:T apps.sort.size}"/>
+                            <ComboBoxItem Content="{app:T games.sort.played}"/>
+                            <ComboBoxItem Content="{app:T apps.sort.name}"/>
+                        </ComboBox>
+                    </DockPanel>
+                    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button Content="{app:T games.uninstall}" Click="OnUninstall" Margin="0,0,8,0"
+                                IsEnabled="{Binding SelectedItem, ElementName=InstalledList, Converter={StaticResource NotNull}}"/>
+                        <Button Content="{app:T games.library.use}" Click="OnUse"
+                                IsEnabled="{Binding SelectedItem.CanUse, ElementName=InstalledList, FallbackValue=False, TargetNullValue=False}"/>
+                    </WrapPanel>
+                    <Grid>
+                        <ListBox x:Name="InstalledList" ItemsSource="{Binding Installed}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 HorizontalContentAlignment="Stretch" ItemContainerStyle="{StaticResource PathRow}"
+                                 AutomationProperties.Name="{app:T games.library}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <app:ShellIcon File="{Binding Icon, Mode=OneWay}" Width="32" Height="32"/>
+                                        <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
+                                            <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding Played, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                                                       HorizontalAlignment="Right"/>
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Detail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Path, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding InstalledHint, Mode=OneWay}" Style="{StaticResource EmptyHint}" TextWrapping="Wrap"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+            <TabItem x:Name="ProfilesTab" Header="{app:T games.profiles}">
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}" Margin="0,8,0,0">
                         <StackPanel>
