@@ -1,3 +1,4 @@
+using DiskSteward.App;
 using DiskSteward.App.ViewModels;
 using DiskSteward.Core;
 
@@ -104,4 +105,25 @@ public sealed class ProcessRowSearchTests
         foreach (var query in new[] { "window:anything", "cpu>10", "-microsoft" })
             Assert.False(SearchQuery.Parse(query).Matches(row), query);
     }
+
+
+    [Fact]
+    public void Scan_status_estimates_only_when_the_total_is_known_and_never_promises_it_is_done()
+    {
+        var progress = new ScanProgress(1200, 150, @"C:\a", [new("big", 100), new("half", 50)]);
+
+        Assert.Null(ScanStatus.Of(progress, expected: null).Percent);
+        Assert.Equal(0.5, ScanStatus.Of(progress, expected: 300).Percent);
+        Assert.Equal(0.99, ScanStatus.Of(progress, expected: 100).Percent);
+        Assert.Equal([100, 50], ScanStatus.Of(progress, null).Largest.Select(f => f.Percent));
+        Assert.False(ScanStatus.Of(progress with { Largest = null }, null).HasLargest);
+    }
+
+    [Theory]
+    [InlineData(@"C:\short\path", 20, @"C:\short\path")]
+    [InlineData(@"C:\one\two\three\four\five", 20, @"C:\…\three\four\five")]
+    [InlineData(@"C:\one\averyveryverylongname", 10, @"C:\…\averyveryverylongname")]
+    public void Long_paths_lose_folders_from_the_middle(string path, int max, string expected) =>
+        Assert.Equal(expected, ScanStatus.Shorten(path, max));
+
 }

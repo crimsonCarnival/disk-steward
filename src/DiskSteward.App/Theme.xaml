@@ -6,6 +6,7 @@
     <app:CompactWindowConverter x:Key="CompactWindow"/>
     <app:NotNullConverter x:Key="NotNull"/>
     <app:AllConverter x:Key="All"/>
+    <BooleanToVisibilityConverter x:Key="Shown"/>
 
     <!-- A turning ring for work in progress. It turns only while visible, and not at all when Windows' animations are off. -->
     <Style x:Key="Spinner" TargetType="Control">
@@ -94,11 +95,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
                     <StackPanel Margin="24" MaxWidth="460">
-                        <Control Style="{StaticResource Spinner}" Width="32" Height="32" Margin="0,0,0,12" HorizontalAlignment="Center"
+                        <Control x:Name="Ring" Style="{StaticResource Spinner}" Width="32" Height="32" Margin="0,0,0,12" HorizontalAlignment="Center"
                                  Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
-                        <TextBlock Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap"
+                        <TextBlock x:Name="What" Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap"
                                    MaxHeight="60" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <!-- The scan card shows the progress; here it would only be said twice. -->
+                        <DataTrigger Binding="{Binding Work}" Value="busy.scanning">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="What" Property="Text" Value="{app:T scan.status.soon}"/>
+                            <Setter TargetName="What" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -191,9 +200,6 @@
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Light" Property="Opacity" Value="0.7"/>
                         </Trigger>
-                        <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
-                            <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-                        </DataTrigger>
                         <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
                             <Setter TargetName="Light" Property="Fill" Value="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"/>
                             <Setter TargetName="Light" Property="Stroke" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
@@ -250,6 +256,60 @@
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="16"/>
         <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+
+    <!-- What a running scan has found so far. Its page's Scan is null when there is nothing to show. -->
+    <Style x:Key="ScanCard" TargetType="ContentControl">
+        <Setter Property="Content" Value="{Binding Scan, Mode=OneWay}"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding PercentText, Mode=OneWay}" Style="{StaticResource Strong}"
+                                           FontSize="16" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
+                                <TextBlock Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Figure}" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding FilesText, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                           VerticalAlignment="Bottom" Margin="0,0,0,4"/>
+                            </DockPanel>
+                            <ProgressBar Height="6" Margin="0,8" Value="{Binding Value, Mode=OneWay}" IsTabStop="False"
+                                         IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                                         Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                         AutomationProperties.Name="{app:T busy.scanning}"/>
+                            <DockPanel>
+                                <TextBlock Text="{app:T scan.status.reading}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,8,0"/>
+                                <TextBlock Text="{Binding Folder, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding HasLargest, Mode=OneWay, Converter={StaticResource Shown}}">
+                                <TextBlock Text="{app:T scan.status.largest}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,0,4"/>
+                                <ItemsControl ItemsSource="{Binding Largest, Mode=OneWay}" IsTabStop="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="200"/>
+                                                    <ColumnDefinition/>
+                                                    <ColumnDefinition Width="90"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                                <ProgressBar Grid.Column="1" Height="6" Margin="12,0" Value="{Binding Percent, Mode=OneWay}"
+                                                             VerticalAlignment="Center" IsTabStop="False"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- A warning strip that disappears when it has nothing to say. -->

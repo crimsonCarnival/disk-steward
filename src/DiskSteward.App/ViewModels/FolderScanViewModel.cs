@@ -112,9 +112,8 @@ public sealed class FolderScanViewModel : WorkingViewModel
         try
         {
             var root = NativeFile.LongPath(Path.GetFullPath(path));
-            var progress = new Progress<ScanProgress>(p =>
-                job.Report("scan.progress", p.Files.ToString("N0", Loc.Instance.Culture), p.CurrentPath));
-            job.Report("scan.progress", "0", root);
+            var expected = ScanStatus.Expected(root);
+            var progress = new Progress<ScanProgress>(p => job.Report(p, expected));
             var (scanned, areas, folders) = await Task.Run(() =>
             {
                 var result = DriveScanner.Scan(root, progress, job.Token);

@@ -47,6 +47,7 @@
                         VerticalAlignment="Top"/>
                 <TextBlock Text="{app:T nav.folders}" Style="{StaticResource PageTitle}"/>
             </DockPanel>
+            <ContentControl Style="{StaticResource ScanCard}"/>
             <DockPanel Margin="0,0,0,8" Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Button DockPanel.Dock="Left" Content="{app:T scan.up}" Click="OnUp" Margin="0,0,8,0"
                         IsEnabled="{Binding CanGoUp, Mode=OneWay}"/>

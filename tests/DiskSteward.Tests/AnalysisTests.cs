@@ -151,4 +151,31 @@ public class AnalysisTests
 
         Assert.Equal(isProtected, guard.IsProtected(path));
     }
+
+
+    /// <summary>Reports are timed, so this needs a folder that takes a while: a small tree is read before the first one.</summary>
+    [Fact, Trait("Category", "System")]
+    public void Progress_names_the_largest_top_level_folders_so_far()
+    {
+        var reports = new Reports();
+
+        var scan = DriveScanner.Scan(Environment.SystemDirectory, reports);
+
+        var final = scan.Root.Children.ToDictionary(c => c.Name, c => c.Bytes);
+        Assert.NotEmpty(reports.Seen);
+        Assert.All(reports.Seen, r =>
+        {
+            Assert.InRange(r.Largest!.Count, 0, 5);
+            Assert.Equal(r.Largest.OrderByDescending(f => f.Bytes), r.Largest);
+            Assert.True(r.Largest.Sum(f => f.Bytes) <= r.Bytes);
+            Assert.All(r.Largest, f => Assert.InRange(f.Bytes, 0, final[f.Name]));
+        });
+        Assert.Contains(reports.Seen, r => r.Largest!.Count > 0);
+    }
+
+    private sealed class Reports : IProgress<ScanProgress>
+    {
+        public List<ScanProgress> Seen { get; } = [];
+        public void Report(ScanProgress value) => Seen.Add(value);
+    }
 }

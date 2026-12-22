@@ -263,8 +263,8 @@ public sealed class MainViewModel : WorkingViewModel
         }
         var root = NativeFile.LongPath(Path.GetFullPath(requested));
 
-        var progress = new Progress<ScanProgress>(p => job.Report("storage.scan.progress",
-            p.Files.ToString("N0", Loc.Instance.Culture), Loc.Size(p.Bytes), p.CurrentPath));
+        var expected = ScanStatus.Expected(root);
+        var progress = new Progress<ScanProgress>(p => job.Report(p, expected));
         // A canceled scan, or one of a single folder, says nothing about the whole drive.
         var wholeDrive = string.Equals(Path.GetPathRoot(root), root, StringComparison.OrdinalIgnoreCase);
         var fast = UseFastScan && _elevated && wholeDrive;
