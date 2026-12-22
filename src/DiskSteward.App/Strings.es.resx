@@ -869,7 +869,8 @@
   <data name="apps.leftover" xml:space="preserve"><value>Archivos ya eliminados</value></data>
   <data name="apps.scanFolder" xml:space="preserve"><value>Revisar su carpeta...</value></data>
   <data name="apps.warning.leftover" xml:space="preserve"><value>Los archivos de {0} ya no están: {1} ya no existe y su desinstalador tampoco. Solo queda su entrada en la lista de aplicaciones de Windows. ¿Quitar esa entrada? Antes se guarda una copia. Windows puede pedir permiso.</value></data>
-  <data name="apps.forgotten" xml:space="preserve"><value>{0} se quitó de la lista de aplicaciones de Windows. No se liberó espacio: sus archivos ya no estaban. Para recuperar la entrada, abre {1}.</value></data>
+  <data name="apps.forgotten" xml:space="preserve"><value>{0} se quitó de la lista de aplicaciones de Windows. No se liberó espacio: sus archivos ya no estaban. Para recuperar la entrada, ejecuta esto en PowerShell: {1}</value></data>
+  <data name="apps.forgotten.all" xml:space="preserve"><value>{0} se quitó de la lista de aplicaciones de Windows. No se liberó espacio: sus archivos ya no estaban. Para recuperar la entrada, ejecuta esto en PowerShell como administrador: {1}</value></data>
   <data name="apps.blocked.folder" xml:space="preserve"><value>{0} no tiene un desinstalador que se pueda ejecutar, pero su carpeta sigue ahí. Usa "Revisar su carpeta" para ver los archivos y eliminarlos.</value></data>
   <data name="games.library" xml:space="preserve"><value>Juegos instalados</value></data>
   <data name="games.library.use" xml:space="preserve"><value>Crear perfil</value></data>
