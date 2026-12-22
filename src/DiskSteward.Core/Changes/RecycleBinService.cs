@@ -76,24 +76,31 @@ public sealed class RecycleBinService(HistoryStore history, IRecycleBin bin, str
                 select new BinItem(run.Id, action, NativeFile.SizeOf(action.RecycledPath!), run.StartedUtc)).ToList();
     }
 
-    public int Purge(IReadOnlyList<BinItem> items, bool approved)
+    public int Purge(IReadOnlyList<BinItem> items, bool approved, IProgress<WorkProgress>? progress = null)
     {
         if (!approved) return 0;
         var purged = 0;
+        var meter = new WorkMeter(progress, items.Sum(i => i.Bytes));
         foreach (var item in items)
         {
-            if (!StillThere(item.Action)) continue;
-            var entry = item.Action.RecycledPath!;
-            try { SafeDelete.Tree(entry); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { continue; }
-
-            var index = Path.Combine(Path.GetDirectoryName(entry)!, "$I" + Path.GetFileName(entry)[2..]);
-            try { File.Delete(index); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-            MarkGone(item.RunId, item.Action);
-            purged++;
+            if (Purge(item)) purged++;
+            meter.Add(item.Bytes);
         }
         return purged;
+    }
+
+    private bool Purge(BinItem item)
+    {
+        if (!StillThere(item.Action)) return false;
+        var entry = item.Action.RecycledPath!;
+        try { SafeDelete.Tree(entry); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+
+        var index = Path.Combine(Path.GetDirectoryName(entry)!, "$I" + Path.GetFileName(entry)[2..]);
+        try { File.Delete(index); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        MarkGone(item.RunId, item.Action);
+        return true;
     }
 
     public bool EmptyAll(bool approved)

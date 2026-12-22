@@ -28,7 +28,7 @@ public sealed partial class WindowsSpace(IToolRunner runner, string windows, str
         @"AMD\DxCache", @"AMD\DxcCache", @"AMD\VkCache", @"AMD\GLCache", @"Intel\ShaderCache",
     ];
 
-    public static WindowsSpace ForThisPc(bool elevated) => new(new ProcessToolRunner(Timeout.InfiniteTimeSpan),
+    public static WindowsSpace ForThisPc(bool elevated, IProgress<double>? percent = null) => new(new ProcessToolRunner(Timeout.InfiniteTimeSpan, percent),
         Environment.GetFolderPath(Environment.SpecialFolder.Windows),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), elevated);
 

@@ -39,7 +39,7 @@
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" Margin="0,12,0,0"/>
             <ContentControl Content="{Binding Result, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
-            <ProgressBar Foreground="{DynamicResource AccentFillColorDefaultBrush}" Margin="0,8,0,0" Height="6" Value="{Binding Moved, Mode=OneWay}" Maximum="{Binding Total, Mode=OneWay}"
+            <ProgressBar Foreground="{DynamicResource AccentFillColorDefaultBrush}" Margin="0,8,0,0" Height="6" Value="{Binding Percent, Mode=OneWay}"
                          AutomationProperties.Name="{Binding Result, Mode=OneWay}"
                          Visibility="{Binding IsRunning, Converter={StaticResource Visible}}"/>
             <DockPanel Margin="0,12,0,0" LastChildFill="False">

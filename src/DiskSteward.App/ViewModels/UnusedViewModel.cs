@@ -39,7 +39,9 @@ public sealed class UnusedViewModel : WorkingViewModel, IScanHolder
         try
         {
             var root = NativeFile.LongPath(Path.GetFullPath(folder));
-            _scan = await Task.Run(() => DriveScanner.Scan(root, null, job.Token));
+            var expected = ScanStatus.Expected(root);
+            var progress = new Progress<ScanProgress>(p => job.Report(p, expected));
+            _scan = await Task.Run(() => DriveScanner.Scan(root, progress, job.Token));
             _message = null;
             ShowFiles();
             ScanMemory.ReleaseSoon();

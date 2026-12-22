@@ -51,6 +51,8 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
 
     public int Moved { get; private set; }
     public int Total { get; private set; }
+    /// <summary>Each byte is copied and then read back, so half of the bar is the check.</summary>
+    public double Percent { get; private set; }
     public string Work => IsRunning ? "move" : "";
     public bool CanCancel => _run is { IsCancellationRequested: false };
 
@@ -150,29 +152,43 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
         (Moved, Total) = (0, changes.Count);
         Notify(nameof(Moved));
         Notify(nameof(Total));
-        Result = Loc.F("move.progress", 0, Total);
+        long total = changes.Sum(c => c.Expected.Length), finished = 0, copied = 0, verified = 0;
+        void Show()
+        {
+            if (!IsRunning) return;
+            Percent = new WorkProgress(2 * finished + copied + verified, 2 * total).Percent ?? 0;
+            Notify(nameof(Percent));
+            if (_run is { IsCancellationRequested: false })
+                Result = Loc.F("move.progress", Moved, Total, Loc.Size(finished + copied), Loc.Size(total), (Percent / 100).ToString("P0", Loc.Instance.Culture));
+        }
         using var source = _run = new CancellationTokenSource();
         IsRunning = true;
+        Show();
         try
         {
+            var copying = new Progress<WorkProgress>(p => { copied = p.Done; Show(); });
+            var checking = new Progress<WorkProgress>(p => { (copied, verified) = (p.Total, p.Done); Show(); });
             var progress = new Progress<ActionRecord>(a =>
             {
                 rows[a.Id].Report(a);
                 if (!IsRunning) return;
                 Moved++;
+                (finished, copied, verified) = (finished + rows[a.Id].Bytes, 0, 0);
                 Notify(nameof(Moved));
-                if (!source.IsCancellationRequested) Result = Loc.F("move.progress", Moved, Total);
+                Show();
             });
             var volumes = SpaceAccounting.Volumes(changes);
             var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
-            var run = await Task.Run(() => new CleanupExecutor(guard, history, new ShellRecycler())
+            var run = await Task.Run(() => new CleanupExecutor(guard, history, new ShellRecycler(),
+                    new FileMover(new StreamCopier(copying), verified: checking))
                 .Execute(changes, new HashSet<Guid>(), source.Token, progress));
             var after = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
 
             foreach (var action in run.Actions) rows[action.Id].Report(action);
             var moved = run.Actions.Count(a => a.Status == ActionStatus.Succeeded);
             var sizes = changes.ToDictionary(c => c.Id, c => c.Expected.Length);
-            Result = Loc.F("move.result", moved, run.Actions.Count - moved)
+            Result = Loc.F("move.result", moved, run.Actions.Count - moved,
+                    Loc.Size(run.Actions.Where(a => a.Status == ActionStatus.Succeeded).Sum(a => sizes[a.Id])))
                 + SpaceText.Describe(SpaceAccounting.Account(run, before, after, id => sizes[id]));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

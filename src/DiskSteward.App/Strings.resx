@@ -160,7 +160,7 @@
   <data name="move.sameDrive" xml:space="preserve"><value>The destination is on the same drive as some files. Those will be skipped.</value></data>
   <data name="move.noSpace" xml:space="preserve"><value>Not enough free space on the destination.</value></data>
   <data name="move.oneDrive" xml:space="preserve"><value>Only one drive is connected. Connect another to move files.</value></data>
-  <data name="move.result" xml:space="preserve"><value>Moved: {0}. Not moved: {1}.</value></data>
+  <data name="move.result" xml:space="preserve"><value>Moved: {0} ({2}). Not moved: {1}.</value></data>
   <data name="move.empty" xml:space="preserve"><value>Add the files you want to move.</value></data>
   <data name="bin.explain" xml:space="preserve"><value>Recycled files keep using space until they leave the Recycle Bin.</value></data>
   <data name="bin.total" xml:space="preserve"><value>In your Recycle Bin: {0} items, {1}.</value></data>
@@ -175,8 +175,8 @@
   <data name="bin.emptyAll" xml:space="preserve"><value>Empty whole Recycle Bin</value></data>
   <data name="bin.emptyAll.warning" xml:space="preserve"><value>This permanently deletes everything in your Recycle Bin, on all drives: {0} items, {1}. That includes files you deleted yourself, outside this app. It cannot be undone.</value></data>
   <data name="bin.mine.empty" xml:space="preserve"><value>Nothing recycled by this app is in the bin.</value></data>
-  <data name="bin.done" xml:space="preserve"><value>Removed: {0} items.</value></data>
-  <data name="bin.emptied" xml:space="preserve"><value>The Recycle Bin is empty.</value></data>
+  <data name="bin.done" xml:space="preserve"><value>Removed: {0} items ({1}).</value></data>
+  <data name="bin.emptied" xml:space="preserve"><value>The Recycle Bin is empty. Removed: {0}.</value></data>
   <data name="bin.failed" xml:space="preserve"><value>Windows could not empty the Recycle Bin.</value></data>
   <data name="dev.caches" xml:space="preserve"><value>Caches and tool data</value></data>
   <data name="dev.projects" xml:space="preserve"><value>Project folders</value></data>
@@ -830,7 +830,7 @@
   <data name="history.undoing" xml:space="preserve"><value>Undoing...</value></data>
   <data name="windows.measuring" xml:space="preserve"><value>Measuring the space Windows manages...</value></data>
   <data name="ai.empty" xml:space="preserve"><value>Nothing matches this kind, age and search.</value></data>
-  <data name="move.progress" xml:space="preserve"><value>Moving: {0} of {1}</value></data>
+  <data name="move.progress" xml:space="preserve"><value>Moving: {0} of {1} · {2} of {3} · {4}</value></data>
   <data name="busy.canceled" xml:space="preserve"><value>Canceled.</value></data>
   <data name="review.nothingPicked" xml:space="preserve"><value>Nothing is selected. Select the items you want to review first.</value></data>
   <data name="app.search.clear" xml:space="preserve"><value>Clear search</value></data>
@@ -953,4 +953,8 @@
   <data name="drivers.state.UpdateAvailable" xml:space="preserve"><value>Update available</value></data>
   <data name="drivers.state.NotChecked" xml:space="preserve"><value>Not checked yet</value></data>
   <data name="drivers.state.NoUpdate" xml:space="preserve"><value>No update found</value></data>
+  <data name="busy.figures" xml:space="preserve"><value>{0} of {1} · {2}</value></data>
+  <data name="drivers.downloading" xml:space="preserve"><value>Downloading {0} of {1}: {2}</value></data>
+  <data name="drivers.downloaded" xml:space="preserve"><value>Downloaded: {0}.</value></data>
+  <data name="drivers.summary.installing" xml:space="preserve"><value>{0} of {1} finished, {2} of {3} downloaded</value></data>
 </root>

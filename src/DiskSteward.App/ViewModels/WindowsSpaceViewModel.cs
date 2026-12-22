@@ -73,7 +73,8 @@ public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, A
     {
         if (IsBusy || Rows.FirstOrDefault(r => r.CanAnalyze) is not { } row) return;
         using var job = Begin("windows.analyzing");
-        row.Report = await Task.Run(() => _space.AnalyzeComponentStore(CancellationToken.None));
+        var space = WindowsSpace.ForThisPc(elevated, job.Percents());
+        row.Report = await Task.Run(() => space.AnalyzeComponentStore(CancellationToken.None));
         row.Refresh();
         Say(row.Report is null ? "windows.failed" : "windows.analyzed", row.Name);
     }
@@ -82,11 +83,12 @@ public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, A
     public async Task CleanAsync(WindowsSpaceRow row)
     {
         if (IsBusy || !row.CanClean) return;
-        using (Begin("windows.cleaning", row.Kind.ToString(), args: row.Name))
+        using (var job = Begin("windows.cleaning", row.Kind.ToString(), args: row.Name))
         {
             var root = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))!;
             var before = SpaceAccounting.FreeOnDisk(root);
-            var action = await Task.Run(() => _space.Clean(row.Kind, history));
+            var space = WindowsSpace.ForThisPc(elevated, job.Percents());
+            var action = await Task.Run(() => space.Clean(row.Kind, history));
             var after = SpaceAccounting.FreeOnDisk(root);
             var done = action.Status == ActionStatus.Succeeded;
             _message = () => Loc.F(done ? "windows.cleaned" : "windows.failed", row.Name)

@@ -69,7 +69,8 @@ public interface IToolRunner
 }
 
 /// <summary>Runs one tool with fixed arguments. It is stopped after the limit, 10 minutes unless given.</summary>
-public sealed class ProcessToolRunner(TimeSpan? limit = null) : IToolRunner
+/// <param name="percent">Told each percentage the tool prints, as DISM does while it works.</param>
+public sealed partial class ProcessToolRunner(TimeSpan? limit = null, IProgress<double>? percent = null) : IToolRunner
 {
     public ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
     {
@@ -88,7 +89,7 @@ public sealed class ProcessToolRunner(TimeSpan? limit = null) : IToolRunner
         using var process = Process.Start(start)!;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         stop.CancelAfter(limit ?? TimeSpan.FromMinutes(10));
-        var output = process.StandardOutput.ReadToEndAsync(stop.Token);
+        var output = ReadAsync(process.StandardOutput, percent, stop.Token);
         var error = process.StandardError.ReadToEndAsync(stop.Token);
         try
         {
@@ -102,6 +103,29 @@ public sealed class ProcessToolRunner(TimeSpan? limit = null) : IToolRunner
             throw;
         }
     }
+
+    public static async Task<string> ReadAsync(TextReader output, IProgress<double>? percent, CancellationToken ct)
+    {
+        if (percent is null) return await output.ReadToEndAsync(ct).ConfigureAwait(false);
+        var text = new System.Text.StringBuilder();
+        var buffer = new char[4096];
+        int count;
+        while ((count = await output.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+        {
+            // A number can be split between two reads, so the end of the last one is looked at again,
+            // but only a number that ends in the new text counts: the old end may start inside one.
+            var seen = text.Length;
+            var from = Math.Max(0, seen - 8);
+            text.Append(buffer, 0, count);
+            if (Percentage().Matches(text.ToString(from, text.Length - from)).LastOrDefault() is { } match && from + match.Index + match.Length > seen
+                && double.TryParse(match.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture, out var value))
+                percent.Report(Math.Min(100, value));
+        }
+        return text.ToString();
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<![\d.,])(\d{1,3}(?:[.,]\d+)?)\s?%")]
+    private static partial System.Text.RegularExpressions.Regex Percentage();
 }
 
 /// <summary>

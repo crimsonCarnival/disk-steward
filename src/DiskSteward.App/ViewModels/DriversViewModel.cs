@@ -85,6 +85,8 @@ public sealed class DriversViewModel : WorkingViewModel
     private readonly DriverUpdates _updates = new();
     private IReadOnlyList<InstalledDriver> _installed = [];
     private (string Key, object[] Args)? _message;
+    private DriverTotals? _totals;
+    private long _downloaded;
     private bool _checked, _selectingAll;
     private string _search = "";
 
@@ -101,7 +103,8 @@ public sealed class DriversViewModel : WorkingViewModel
     public bool Loaded { get; private set; }
 
     public string Search { get => _search; set { Set(ref _search, value); ShowInstalled(); } }
-    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is not { } m ? ""
+        : Loc.F(m.Key, m.Args) + (_downloaded > 0 ? " " + Loc.F("drivers.downloaded", Loc.Size(_downloaded)) : "");
     public string OffersHint => IsBusy || Offers.Count > 0 ? "" : Loc.T(_checked ? "drivers.none" : "drivers.notChecked");
     public bool NeedsAdministrator => !_elevated;
     public bool CanSelectAll => IsIdle && Offers.Any(o => o.CanSelect);
@@ -109,7 +112,8 @@ public sealed class DriversViewModel : WorkingViewModel
     public string SelectAllText => Loc.T(AllSelected ? "drivers.selectNone" : "drivers.selectAll");
     public bool CanInstall => IsIdle && _elevated && Selected.Count > 0;
     public IReadOnlyList<DriverOfferRow> Selected => Offers.Where(o => o.IsSelected).ToList();
-    public string Summary => Offers.Count == 0 ? "" : Loc.F("drivers.summary", Offers.Count, Selected.Count, Loc.Size(Selected.Sum(o => o.Offer.Bytes)));
+    public string Summary => _totals is { } t
+        ? Loc.F("drivers.summary.installing", t.Finished, t.Count, Loc.Size(t.Downloaded), Loc.Size(t.Expected)) : Offers.Count == 0 ? "" : Loc.F("drivers.summary", Offers.Count, Selected.Count, Loc.Size(Selected.Sum(o => o.Offer.Bytes)));
 
     protected override void BusyChanged()
     {
@@ -143,7 +147,7 @@ public sealed class DriversViewModel : WorkingViewModel
     public async Task CheckAsync()
     {
         if (IsBusy) return;
-        _message = null;
+        (_message, _downloaded) = (null, 0);
         await SearchAsync();
     }
 
@@ -184,15 +188,36 @@ public sealed class DriversViewModel : WorkingViewModel
         if (!CanInstall) return;
         var rows = Selected;
         var results = new List<DriverResult>();
-        using (var job = Begin("drivers.installing", cancelable: true, args: [1, rows.Count, rows[0].Name]))
+        var totals = _totals = new DriverTotals(rows.Select(r => r.Offer.Bytes));
+        using (var job = Begin("drivers.downloading", cancelable: true, args: [1, rows.Count, rows[0].Name]))
         {
             foreach (var row in rows)
             {
                 if (job.Token.IsCancellationRequested) break;
-                job.Report("drivers.installing", results.Count + 1, rows.Count, row.Name);
-                results.Add(await Task.Run(() => _updates.Install(row.Offer, _history)));
+                var number = results.Count;
+                job.Report("drivers.downloading", number + 1, rows.Count, row.Name);
+                var progress = new Progress<DriverProgress>(p =>
+                {
+                    if (results.Count > number) return; // Late: the next driver has started.
+                    if (p.Download is { } download)
+                    {
+                        totals.Download(number, download);
+                        if (download.Percent is null) job.ReportPercent(p.Percent);
+                        else job.ReportBytes(download);
+                    }
+                    else
+                    {
+                        job.Report("drivers.installing", number + 1, rows.Count, row.Name);
+                        job.ReportPercent(p.Percent);
+                    }
+                    Notify(nameof(Summary));
+                });
+                results.Add(await Task.Run(() => _updates.Install(row.Offer, _history, progress)));
+                totals.Finish();
+                Notify(nameof(Summary));
             }
         }
+        (_totals, _downloaded) = (null, totals.Downloaded);
         _changed();
         await LoadAsync();
         await SearchAsync();
@@ -227,4 +252,24 @@ public sealed class DriversViewModel : WorkingViewModel
         _message = (key, args);
         Notify(nameof(Message));
     }
+}
+
+/// <summary>What a whole installation has downloaded. Offered sizes are the most each can be, until its download says the real one.</summary>
+internal sealed class DriverTotals(IEnumerable<long> offered)
+{
+    private readonly long[] _expected = [.. offered];
+    private readonly long[] _downloaded = new long[offered.Count()];
+
+    public int Count => _expected.Length;
+    public int Finished { get; private set; }
+    public long Downloaded => _downloaded.Sum();
+    public long Expected => _expected.Sum();
+
+    public void Download(int index, WorkProgress progress)
+    {
+        if (progress.Total > 0) _expected[index] = progress.Total;
+        _downloaded[index] = progress.Done;
+    }
+
+    public void Finish() => Finished++;
 }

@@ -160,7 +160,7 @@
   <data name="move.sameDrive" xml:space="preserve"><value>El destino está en la misma unidad que algunos archivos. Esos se omitirán.</value></data>
   <data name="move.noSpace" xml:space="preserve"><value>No hay suficiente espacio libre en el destino.</value></data>
   <data name="move.oneDrive" xml:space="preserve"><value>Solo hay una unidad conectada. Conecta otra para mover archivos.</value></data>
-  <data name="move.result" xml:space="preserve"><value>Movidos: {0}. Sin mover: {1}.</value></data>
+  <data name="move.result" xml:space="preserve"><value>Movidos: {0} ({2}). Sin mover: {1}.</value></data>
   <data name="move.empty" xml:space="preserve"><value>Añade los archivos que quieras mover.</value></data>
   <data name="bin.explain" xml:space="preserve"><value>Los archivos reciclados siguen ocupando espacio hasta que salen de la Papelera.</value></data>
   <data name="bin.total" xml:space="preserve"><value>En tu Papelera: {0} elementos, {1}.</value></data>
@@ -175,8 +175,8 @@
   <data name="bin.emptyAll" xml:space="preserve"><value>Vaciar toda la Papelera</value></data>
   <data name="bin.emptyAll.warning" xml:space="preserve"><value>Se eliminará definitivamente todo lo que hay en tu Papelera, en todas las unidades: {0} elementos, {1}. Incluye archivos que borraste tú fuera de esta aplicación. No se puede deshacer.</value></data>
   <data name="bin.mine.empty" xml:space="preserve"><value>No hay nada reciclado por esta aplicación en la Papelera.</value></data>
-  <data name="bin.done" xml:space="preserve"><value>Quitados: {0} elementos.</value></data>
-  <data name="bin.emptied" xml:space="preserve"><value>La Papelera está vacía.</value></data>
+  <data name="bin.done" xml:space="preserve"><value>Quitados: {0} elementos ({1}).</value></data>
+  <data name="bin.emptied" xml:space="preserve"><value>La Papelera está vacía. Quitado: {0}.</value></data>
   <data name="bin.failed" xml:space="preserve"><value>Windows no pudo vaciar la Papelera.</value></data>
   <data name="dev.caches" xml:space="preserve"><value>Cachés y datos de herramientas</value></data>
   <data name="dev.projects" xml:space="preserve"><value>Carpetas de proyectos</value></data>
@@ -830,7 +830,7 @@
   <data name="history.undoing" xml:space="preserve"><value>Deshaciendo...</value></data>
   <data name="windows.measuring" xml:space="preserve"><value>Midiendo el espacio que gestiona Windows...</value></data>
   <data name="ai.empty" xml:space="preserve"><value>Nada coincide con este tipo, antigüedad y búsqueda.</value></data>
-  <data name="move.progress" xml:space="preserve"><value>Moviendo: {0} de {1}</value></data>
+  <data name="move.progress" xml:space="preserve"><value>Moviendo: {0} de {1} · {2} de {3} · {4}</value></data>
   <data name="busy.canceled" xml:space="preserve"><value>Cancelado.</value></data>
   <data name="review.nothingPicked" xml:space="preserve"><value>No hay nada seleccionado. Selecciona primero los elementos que quieres revisar.</value></data>
   <data name="app.search.clear" xml:space="preserve"><value>Borrar búsqueda</value></data>
@@ -953,4 +953,8 @@
   <data name="drivers.state.UpdateAvailable" xml:space="preserve"><value>Actualización disponible</value></data>
   <data name="drivers.state.NotChecked" xml:space="preserve"><value>Sin comprobar todavía</value></data>
   <data name="drivers.state.NoUpdate" xml:space="preserve"><value>Sin actualizaciones</value></data>
+  <data name="busy.figures" xml:space="preserve"><value>{0} de {1} · {2}</value></data>
+  <data name="drivers.downloading" xml:space="preserve"><value>Descargando {0} de {1}: {2}</value></data>
+  <data name="drivers.downloaded" xml:space="preserve"><value>Descargado: {0}.</value></data>
+  <data name="drivers.summary.installing" xml:space="preserve"><value>{0} de {1} terminados, {2} de {3} descargados</value></data>
 </root>

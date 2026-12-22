@@ -113,9 +113,10 @@ public sealed class HistoryViewModel : WorkingViewModel
         using var job = Begin("history.undoing", wholeRun ? "run" : "action");
         Result = "";
         var undo = Undoer();
+        var progress = job.Steps();
         var summary = await Task.Run(() =>
         {
-            if (wholeRun) return undo.UndoRun(row.Run);
+            if (wholeRun) return undo.UndoRun(row.Run, progress);
             undo.Undo(row.Run, row.Action, confirmed);
             return row.Action.Status == ActionStatus.Undone
                 ? new UndoSummary(1, [])

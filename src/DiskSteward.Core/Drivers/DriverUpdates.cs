@@ -51,6 +51,9 @@ public static class InstalledDrivers
     private static string Text(RegistryKey key, string name) => key.GetValue(name) as string ?? "";
 }
 
+/// <param name="Download">Null while installing, which Windows measures only in percent.</param>
+public sealed record DriverProgress(double Percent, WorkProgress? Download);
+
 public enum DriverResult { Installed, RestartNeeded, Failed }
 
 /// <summary>
@@ -88,7 +91,7 @@ public sealed partial class DriverUpdates
     }
 
     /// <summary>Installs one update found by the last search and records it. Never canceled midway.</summary>
-    public DriverResult Install(DriverOffer offer, HistoryStore history)
+    public DriverResult Install(DriverOffer offer, HistoryStore history, IProgress<DriverProgress>? progress = null)
     {
         var action = new ActionRecord
         {
@@ -100,7 +103,7 @@ public sealed partial class DriverUpdates
         var result = DriverResult.Failed;
         try
         {
-            if (offer.CanInstall && _session is not null && _found.TryGetValue(offer.Id, out var update)) result = Install(update);
+            if (offer.CanInstall && _session is not null && _found.TryGetValue(offer.Id, out var update)) result = Install(update, progress);
         }
         catch (COMException) { }
         (action.Status, action.Detail) = result == DriverResult.Failed
@@ -111,18 +114,55 @@ public sealed partial class DriverUpdates
         return result;
     }
 
-    private DriverResult Install(object update)
+    private DriverResult Install(object update, IProgress<DriverProgress>? progress)
     {
         dynamic session = _session!, updates = Create(CollectionClass);
         updates.Add((dynamic)update);
         dynamic downloader = session.CreateUpdateDownloader();
         downloader.Updates = updates;
-        if ((int)downloader.Download().ResultCode != Succeeded) return DriverResult.Failed;
+        var ignore = new IgnoredCallback();
+        dynamic job = downloader.BeginDownload(ignore, ignore, null);
+        Follow(job, new Func<dynamic, DriverProgress>(p => new((int)p.PercentComplete,
+            new WorkProgress((long)(decimal)p.TotalBytesDownloaded, (long)(decimal)p.TotalBytesToDownload))), progress);
+        if ((int)downloader.EndDownload(job).ResultCode != Succeeded) return DriverResult.Failed;
         dynamic installer = session.CreateUpdateInstaller();
         installer.Updates = updates;
-        dynamic result = installer.Install();
+        job = installer.BeginInstall(ignore, ignore, null);
+        Follow(job, new Func<dynamic, DriverProgress>(p => new((int)p.PercentComplete, null)), progress);
+        dynamic result = installer.EndInstall(job);
         return (int)result.ResultCode != Succeeded ? DriverResult.Failed
             : (bool)result.RebootRequired ? DriverResult.RestartNeeded : DriverResult.Installed;
+    }
+
+    private static void Follow(dynamic job, Func<dynamic, DriverProgress> read, IProgress<DriverProgress>? progress)
+    {
+        while (true)
+        {
+            var done = (bool)job.IsCompleted;
+            progress?.Report(read(job.GetProgress()));
+            if (done) return;
+            Thread.Sleep(250);
+        }
+    }
+
+    // Windows Update insists on being given callbacks. Progress is asked for instead, so these do nothing.
+    [ComImport, Guid("8C3F1CDD-6173-4591-AEBD-A56A53CA77C1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDownloadProgressChangedCallback { void Invoke(nint job, nint args); }
+    [ComImport, Guid("77254866-9F5B-4C8E-B9E2-C77A8530D64B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDownloadCompletedCallback { void Invoke(nint job, nint args); }
+    [ComImport, Guid("E01402D5-F8DA-43BA-A012-38894BD048F1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IInstallationProgressChangedCallback { void Invoke(nint job, nint args); }
+    [ComImport, Guid("45F4F6F3-D602-4F98-9A8A-3EFA152AD2D3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IInstallationCompletedCallback { void Invoke(nint job, nint args); }
+
+    [ComVisible(true)]
+    private sealed class IgnoredCallback : IDownloadProgressChangedCallback, IDownloadCompletedCallback,
+        IInstallationProgressChangedCallback, IInstallationCompletedCallback
+    {
+        void IDownloadProgressChangedCallback.Invoke(nint job, nint args) { }
+        void IDownloadCompletedCallback.Invoke(nint job, nint args) { }
+        void IInstallationProgressChangedCallback.Invoke(nint job, nint args) { }
+        void IInstallationCompletedCallback.Invoke(nint job, nint args) { }
     }
 
     /// <summary>The title is the only place that says it: "NVIDIA Display Driver Update (32.0.16.1771)".</summary>

@@ -40,6 +40,10 @@
                         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
                     <DockPanel Margin="12,0,4,0">
+                        <ProgressBar DockPanel.Dock="Bottom" Height="6" Margin="0,0,8,1" Value="{Binding Percent, Mode=OneWay}"
+                                     Foreground="{DynamicResource AccentFillColorDefaultBrush}"
+                                     AutomationProperties.Name="{Binding Text, Mode=OneWay}"
+                                     Visibility="{Binding HasPercent, Converter={StaticResource Visible}, Mode=OneWay}"/>
                         <Control DockPanel.Dock="Left" Style="{StaticResource Spinner}" Margin="0,0,12,0"
                                  Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
                         <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel" Padding="8,2" MinHeight="0"
@@ -49,6 +53,7 @@
                                    Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Elapsed, Mode=OneWay}" Style="{StaticResource Secondary}"
                                    VerticalAlignment="Center" Margin="8,0,4,0"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Figures, Mode=OneWay}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <TextBlock Text="{Binding Text, Mode=OneWay}" ToolTip="{Binding Text, Mode=OneWay}" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                     </DockPanel>

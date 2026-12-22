@@ -109,6 +109,20 @@ public sealed class Terminal
 
     public IProgress<ScanProgress>? ScanProgress(TextWriter error) => Progress ? new Spinner(error) : null;
 
+    /// <summary>Shows measured work on the same status line as the scan before it.</summary>
+    /// <param name="total">For work that does not know its own total.</param>
+    public static IProgress<WorkProgress>? Work(IProgress<ScanProgress>? line, string label, long total = 0) =>
+        line is Spinner spinner ? new WorkLine(spinner, label, total) : null;
+
+    internal static string Describe(string label, WorkProgress work) => work.Percent is { } percent
+        ? $"{label}  {Size(work.Done)} of {Size(work.Total)}  {percent:N0}%" : $"{label}  {Size(work.Done)}";
+
+    private sealed class WorkLine(Spinner spinner, string label, long total) : IProgress<WorkProgress>
+    {
+        public void Report(WorkProgress value) =>
+            spinner.Draw(Describe(label, value.Total > 0 ? value : value with { Total = total }));
+    }
+
     /// <summary>One status line on standard error, redrawn at most every 100 ms and erased by <see cref="Clear"/>.</summary>
     private sealed class Spinner(TextWriter error) : IProgress<ScanProgress>
     {
@@ -118,7 +132,9 @@ public sealed class Terminal
         private bool _drawn;
         private readonly object _gate = new();
 
-        public void Report(ScanProgress value)
+        public void Report(ScanProgress value) => Draw($"Scanning  {value.Files:N0} files  {Size(value.Bytes)}");
+
+        public void Draw(string text)
         {
             var now = Environment.TickCount64;
             if (now < Interlocked.Read(ref _next)) return;
@@ -127,7 +143,7 @@ public sealed class Terminal
                 if (now < _next) return;
                 _next = now + 100;
                 _frame = (_frame + 1) % Frames.Length;
-                error.Write($"\r\e[2K{Frames[_frame]} Scanning  {value.Files:N0} files  {Size(value.Bytes)}");
+                error.Write($"\r\e[2K{Frames[_frame]} {text}");
                 error.Flush();
                 _drawn = true;
             }
