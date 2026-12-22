@@ -29,7 +29,7 @@
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T unused.files.review}"
                             Click="OnReview" IsEnabled="{Binding IsIdle}" Margin="0,8,0,0"/>
                     <Grid>
-                        <ListBox ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileItem}"
+                        <ListBox x:Name="FileList" ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileItem}"
                                  ItemContainerStyle="{StaticResource PathRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{app:T unused.files}"/>
                         <TextBlock Text="{Binding FilesHint, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>

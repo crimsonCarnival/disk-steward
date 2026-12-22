@@ -27,6 +27,7 @@ public sealed class ProcessRow : Observable, ISearchable
     }.Where(s => !string.IsNullOrEmpty(s) && !s.Equals(Name, StringComparison.CurrentCultureIgnoreCase))
         .Distinct(StringComparer.CurrentCultureIgnoreCase)); // "Disk Steward · Disk Steward" says nothing new.
     public string Path => Sample.Path ?? "";
+    public string? Company => _identity.Company;
     public string Tip => _services.Count > 3 ? Path + "\n" + string.Join("\n", _services) : Path;
     public string Id => Sample.Id.ToString();
     public string CpuText => Cpu is { } cpu ? (cpu / 100).ToString("P1", Loc.Instance.Culture) : Loc.T("tasks.unavailable");
@@ -161,6 +162,9 @@ public sealed class TasksViewModel : Observable
                 System.Windows.Data.CollectionViewSource.GetDefaultView(list).Refresh();
         }
     }
+
+    /// <summary>The quotes go around the whole term: that is how the search keeps spaces together.</summary>
+    public void ShowPublisher(string company) => Search = $"\"publisher:{company}\"";
 
     private int _sortIndex;
     public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); Sort(); } }

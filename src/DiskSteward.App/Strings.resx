@@ -768,4 +768,35 @@
   <data name="reason.aiManaged" xml:space="preserve"><value>Installed by an AI tool or a plugin. Removing it can break the plugin.</value></data>
   <data name="reason.aiUnknown" xml:space="preserve"><value>AI tool file the app does not recognise. It may hold sign-ins or settings.</value></data>
   <data name="scan.position.admin" xml:space="preserve"><value>Disk address: Windows shows it only to administrators, for drive {0}. File ID: {1}.</value></data>
+  <data name="app.menu.copyPath" xml:space="preserve"><value>Copy path</value></data>
+  <data name="app.menu.copyFailed" xml:space="preserve"><value>Another program is using the clipboard, so nothing was copied. Try again.</value></data>
+  <data name="app.menu.tick" xml:space="preserve"><value>Tick</value></data>
+  <data name="app.menu.untick" xml:space="preserve"><value>Untick</value></data>
+  <data name="app.menu.explorer" xml:space="preserve"><value>Open in Explorer</value></data>
+  <data name="app.menu.scan" xml:space="preserve"><value>Open in Folder scan</value></data>
+  <data name="app.menu.reviewFile" xml:space="preserve"><value>Review this file...</value></data>
+  <data name="app.menu.reviewFolder" xml:space="preserve"><value>Review this folder...</value></data>
+  <data name="app.menu.reviewGroup" xml:space="preserve"><value>Review this group...</value></data>
+  <data name="storage.duplicates.keepThis" xml:space="preserve"><value>Keep this copy and tick the others</value></data>
+  <data name="scan.open" xml:space="preserve"><value>Open folder</value></data>
+  <data name="scan.type.only" xml:space="preserve"><value>Show only this type ({0})</value></data>
+  <data name="scan.position.copy" xml:space="preserve"><value>Copy file ID and disk address</value></data>
+  <data name="scan.review.count" xml:space="preserve"><value>Review and delete {0} items...</value></data>
+  <data name="unused.apps.openFolder" xml:space="preserve"><value>Open install folder</value></data>
+  <data name="unused.apps.copyName" xml:space="preserve"><value>Copy name</value></data>
+  <data name="bin.restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="bin.deleteOne" xml:space="preserve"><value>Delete permanently...</value></data>
+  <data name="bin.deleteOne.warning" xml:space="preserve"><value>Permanently delete {0} ({1})? You will not be able to undo this.</value></data>
+  <data name="bin.restored" xml:space="preserve"><value>Restored: {0}</value></data>
+  <data name="bin.notRestored" xml:space="preserve"><value>{0} was not restored. {1}</value></data>
+  <data name="bin.gone" xml:space="preserve"><value>{0} is no longer in the Recycle Bin.</value></data>
+  <data name="dev.projects.copyCommand" xml:space="preserve"><value>Copy rebuild command</value></data>
+  <data name="ai.selectProject" xml:space="preserve"><value>Tick all shown from this project</value></data>
+  <data name="tasks.copyId" xml:space="preserve"><value>Copy process ID</value></data>
+  <data name="tasks.filterPublisher" xml:space="preserve"><value>Show only this publisher ({0})</value></data>
+  <data name="games.remove.warning" xml:space="preserve"><value>Remove the profile for {0}? The game itself is not touched, but you would have to set the profile up again.</value></data>
+  <data name="system.features.turnOn" xml:space="preserve"><value>Turn on...</value></data>
+  <data name="system.features.turnOff" xml:space="preserve"><value>Turn off...</value></data>
+  <data name="system.features.copyName" xml:space="preserve"><value>Copy feature name</value></data>
+  <data name="history.copy" xml:space="preserve"><value>Copy details</value></data>
 </root>

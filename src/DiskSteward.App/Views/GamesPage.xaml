@@ -53,7 +53,7 @@
                         </StackPanel>
                     </Border>
                     <Grid>
-                    <ListBox ItemsSource="{Binding Profiles}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    <ListBox x:Name="ProfileList" ItemsSource="{Binding Profiles}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" ItemContainerStyle="{StaticResource PathRow}"
                              AutomationProperties.Name="{app:T games.profiles}">
                         <ListBox.ItemTemplate>

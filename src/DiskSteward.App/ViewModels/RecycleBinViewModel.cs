@@ -15,7 +15,7 @@ public sealed record BinRow(BinItem Item)
     public string Date => Item.RecycledUtc.ToLocalTime().ToString("d", Loc.Instance.Culture);
 }
 
-public sealed class RecycleBinViewModel(HistoryStore history, Action changed) : Observable
+public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, Action changed) : Observable
 {
     private static readonly int[] AgeDays = [0, 7, 30];
 
@@ -66,11 +66,27 @@ public sealed class RecycleBinViewModel(HistoryStore history, Action changed) : 
     }
 
     /// <summary>Call only after the user confirmed.</summary>
-    public Task PurgeAsync()
+    public Task PurgeAsync() => PurgeAsync(Rows.ToList());
+
+    /// <summary>Call only after the user confirmed.</summary>
+    public Task PurgeAsync(IReadOnlyList<BinRow> rows)
     {
-        var items = Rows.Select(r => r.Item).ToList();
+        var items = rows.Select(r => r.Item).ToList();
         return RunAsync(() => ("bin.done", [_service.Purge(items, approved: true)]));
     }
+
+    /// <summary>Puts one item back where it was, with the checks that undoing it from History has.</summary>
+    public Task RestoreAsync(BinRow row) => RunAsync(() =>
+    {
+        // Read again: the item may have been restored or removed from another page since this list was made.
+        if (_service.AppItems().FirstOrDefault(i => i.Action.Id == row.Item.Action.Id) is not { } item)
+            return ("bin.gone", [row.Name]);
+        new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value)
+            .Undo(new RunRecord { Id = item.RunId }, item.Action);
+        return item.Action.Status == ActionStatus.Undone
+            ? ("bin.restored", [row.Name])
+            : ("bin.notRestored", [row.Name, Loc.T($"detail.{item.Action.Detail}")]);
+    });
 
     /// <summary>Call only after the user confirmed.</summary>
     public Task EmptyAllAsync() =>

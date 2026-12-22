@@ -14,6 +14,8 @@ public partial class FolderScanPage : UserControl
     public FolderScanPage()
     {
         InitializeComponent();
+        RowMenu.On<ScanRow>(List, Menu);
+        RowMenu.On<ScanRow>(Map, Menu);
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is FolderScanViewModel old) old.Changed -= Draw;
@@ -97,6 +99,35 @@ public partial class FolderScanPage : UserControl
         if (List.SelectedItem is ScanRow { Entry.Folder: { } folder }) Model.Open(folder);
     }
 
+    private IEnumerable<MenuEntry?> Menu(ScanRow row)
+    {
+        // A tile is not part of the list's selection yet. A row inside a larger selection keeps it, as in Explorer.
+        if (!List.SelectedItems.Contains(row))
+        {
+            List.SelectedItem = row;
+            List.ScrollIntoView(row);
+        }
+        if (row.Entry.Folder is { } folder) yield return new(Loc.T("scan.open"), () => Model.Open(folder));
+        else
+        {
+            var type = FolderInsights.TypeOf(row.Name);
+            yield return new(Loc.F("scan.type.only", type.Length == 0 ? Loc.T("scan.type.none") : type),
+                async () => await Model.ShowTypeAsync(row));
+        }
+        yield return null;
+        foreach (var entry in RowMenu.Paths(row.Path)) yield return entry;
+        if (!row.Entry.IsFolder)
+        {
+            var address = DiskAddress.Of(row.Path);
+            yield return new(Loc.T("scan.position.copy"),
+                () => RowMenu.Copy(FolderScanViewModel.Describe(address!, row.Path)), address is not null);
+        }
+        yield return null;
+        var count = List.SelectedItems.Count;
+        yield return new(count == 1 ? Loc.T("scan.review") : Loc.F("scan.review.count", count.ToString("N0", Loc.Instance.Culture)),
+                async () => await ReviewAsync(), Model.CanReview);
+    }
+
     private void OnMapResized(object sender, SizeChangedEventArgs e) => Draw();
 
     private void Draw()
@@ -147,6 +178,7 @@ public partial class FolderScanPage : UserControl
             else if (row is not null) { List.SelectedItem = row; List.ScrollIntoView(row); }
             else Model.ShowSmaller();
         };
+        if (row is not null) button.DataContext = row; // For its menu.
         Canvas.SetLeft(button, tile.X);
         Canvas.SetTop(button, tile.Y);
         Map.Children.Add(button);

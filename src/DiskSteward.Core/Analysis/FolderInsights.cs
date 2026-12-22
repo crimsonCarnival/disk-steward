@@ -25,11 +25,17 @@ public static class FolderInsights
             new(InsightKind.Old, "", OldFiles.In(scan with { Files = files }, nowUtc, OldMonths)),
             new(InsightKind.Recent, "", files.Where(f => f.LastWriteUtc >= recent).ToList()),
         };
-        found.AddRange(files.GroupBy(f => Path.GetExtension(f.Name).ToLowerInvariant())
+        found.AddRange(files.GroupBy(f => TypeOf(f.Name))
             .Select(g => new Insight(InsightKind.Type, g.Key, g.ToList()))
             .OrderByDescending(i => i.Bytes).Take(Types));
         return found.Where(i => i.Files.Count > 0).ToList();
     }
+
+    /// <summary>All files of one type, also when it is not among the largest.</summary>
+    public static Insight OfType(ScanResult scan, FolderNode folder, string type) => new(InsightKind.Type, type,
+        scan.Under(folder.Path).Where(f => TypeOf(f.Name) == type).OrderByDescending(f => f.Length).ToList());
+
+    public static string TypeOf(string name) => Path.GetExtension(name).ToLowerInvariant();
 
     /// <summary>
     /// The copies that can go, each with the one that stays. The oldest stays, unless another has hard links:

@@ -19,8 +19,58 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _model = model;
+        AddMenus();
         Loaded += (_, _) => _model.RefreshOverview();
     }
+
+    private void AddMenus()
+    {
+        RowMenu.On<DriveRow>(DriveList, drive =>
+        [
+            new(drive.ScanText, async () => await _model.MapDriveAsync(drive.Root), _model.IsIdle),
+            new(Loc.T("app.menu.explorer"), () => Shell.Open(drive.Root)),
+        ]);
+        RowMenu.On<FolderRow>(FolderTree, folder => FolderMenu(folder.Path));
+        RowMenu.On<ChangeRow>(ChangeList, change => FolderMenu(change.Path));
+        RowMenu.On<FileRow>(LargeList, file =>
+        [
+            new(Loc.T("app.menu.reviewFile"), async () => await ReviewAsync([MainViewModel.LargeCandidate(file)]), _model.IsIdle),
+            new(Loc.T("move.open"), () => OpenMove([file.Path]), _model.IsIdle),
+            RowMenu.Tick(file.IsSelected, () => file.IsSelected = !file.IsSelected, _model.IsIdle),
+            null,
+            .. RowMenu.Paths(file.Path),
+        ]);
+        RowMenu.On<FileRow>(DuplicateList, file =>
+        [
+            new(Loc.T("storage.duplicates.keepThis"), () => MainViewModel.KeepOnly(file, _model.Duplicates), _model.IsIdle),
+            RowMenu.Tick(file.IsSelected, () => file.IsSelected = !file.IsSelected, _model.IsIdle),
+            null,
+            .. RowMenu.Paths(file.Path),
+        ]);
+        RowMenu.On<RecommendationRow>(RecommendationList, group =>
+        [
+            new(Loc.T("app.menu.reviewGroup"), async () => await ReviewAsync(MainViewModel.CandidatesOf(group)), _model.IsIdle),
+        ]);
+        RowMenu.On<SkippedRow>(SkippedList, skipped => RowMenu.Paths(skipped.Path));
+        RowMenu.On<HistoryRow>(HistoryList, HistoryMenu);
+    }
+
+    private IEnumerable<MenuEntry?> FolderMenu(string path) =>
+    [
+        new(Loc.T("app.menu.scan"), async () => await OpenFolderScanAsync(path), _model.FolderScan.IsIdle && Directory.Exists(path)),
+        null,
+        .. RowMenu.Paths(path),
+    ];
+
+    private IEnumerable<MenuEntry?> HistoryMenu(HistoryRow row) =>
+    [
+        new(Loc.T("history.undo.action"), async () => await UndoAsync(row), row.CanUndo),
+        new(Loc.T("history.undo.run"), async () => await _model.History.UndoAsync(row, wholeRun: true), row.CanUndo),
+        null,
+        new(Loc.T("history.copy"), () => RowMenu.Copy(row.Details)),
+        // Settings and maintenance runs have a name, not a path.
+        .. row.Action.Kind is ChangeKind.Setting or ChangeKind.Maintenance ? [] : RowMenu.Paths(row.Path),
+    ];
 
     private WidgetWindow? _widget;
 
@@ -333,7 +383,11 @@ public partial class MainWindow : Window
 
     private async void OnUndoAction(object sender, RoutedEventArgs e)
     {
-        if (HistoryList.SelectedItem is not HistoryRow row) return;
+        if (HistoryList.SelectedItem is HistoryRow row) await UndoAsync(row);
+    }
+
+    private async Task UndoAsync(HistoryRow row)
+    {
         // Elevated, a setting this session did not record is shown raw so a planted value can be recognised.
         var confirmed = _model.History.NeedsConfirmation(row);
         if (confirmed && !ConfirmDialog.Ask(this, Loc.T("history.undo.action"),

@@ -246,13 +246,30 @@ public sealed class FolderScanViewModel : Observable
         Show();
     }
 
+    /// <summary>Narrows the list to files with the same extension as this one, at any depth.</summary>
+    public async Task ShowTypeAsync(ScanRow row)
+    {
+        if (_scan is not { } scan) return;
+        var folder = Crumbs[^1];
+        var type = FolderInsights.TypeOf(row.Name);
+        var insight = _insights.FirstOrDefault(i => i.Kind == InsightKind.Type && i.Type == type);
+        if (insight is null)
+        {
+            insight = await Task.Run(() => FolderInsights.OfType(scan, folder, type));
+            if (!ReferenceEquals(scan, _scan) || !ReferenceEquals(folder, Crumbs[^1])) return;
+            _insights = [.. _insights.Where(i => i.Kind != InsightKind.Type || i.Type != type), insight];
+        }
+        Filter(insight);
+    }
+
     /// <summary>A whole drive holds millions of files, so the findings are worked out off the UI thread.</summary>
     private async Task MeasureAsync(FolderNode folder)
     {
         var scan = _scan!;
         var found = await Task.Run(() => FolderInsights.Of(scan, folder, DateTime.UtcNow));
         if (!ReferenceEquals(scan, _scan) || !ReferenceEquals(folder, Crumbs[^1])) return;
-        _insights = [.. _insights, .. found]; // A duplicate search may have finished first.
+        // A duplicate search, or a type the user asked for, may have finished first.
+        _insights = [.. _insights, .. found.Where(f => !_insights.Any(i => i.Kind == f.Kind && i.Type == f.Type))];
         ShowInsights();
     }
 

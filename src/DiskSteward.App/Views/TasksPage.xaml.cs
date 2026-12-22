@@ -13,6 +13,7 @@ public partial class TasksPage : UserControl
     public TasksPage()
     {
         InitializeComponent();
+        AddMenus();
         // Sampling runs only while the process list is on screen.
         _timer.Tick += async (_, _) =>
         {
@@ -20,6 +21,32 @@ public partial class TasksPage : UserControl
                 await Model.SampleAsync();
         };
     }
+
+    private void AddMenus()
+    {
+        RowMenu.On<ProcessRow>(ProcessList, process =>
+        [
+            new(Loc.T("tasks.end"), async () => await EndAsync(process), process.CanEnd),
+            null,
+            new(Loc.F("tasks.filterPublisher", process.Company ?? Loc.T("tasks.unavailable")),
+                () => Model.ShowPublisher(process.Company!), process.Company is { Length: > 0 } name && !name.Contains('"')),
+            new(Loc.T("tasks.copyId"), () => RowMenu.Copy(process.Id)),
+            .. process.Path.Length > 0 ? RowMenu.Paths(process.Path) : [],
+        ]);
+        RowMenu.On<StartupRow>(StartupList, entry =>
+        [
+            new(Loc.T("tasks.toggle"), () => Toggle(entry)),
+            new(Loc.T("dev.copy"), () => RowMenu.Copy(entry.Command), entry.Command.Length > 0),
+        ]);
+        RowMenu.On<ScheduledRow>(SignInList, Menu);
+        RowMenu.On<ScheduledRow>(ScheduledList, Menu);
+    }
+
+    private IEnumerable<MenuEntry?> Menu(ScheduledRow task) =>
+    [
+        new(Loc.T("tasks.toggle"), async () => await ToggleAsync(task)),
+        new(Loc.T("dev.copy"), () => RowMenu.Copy(task.Command), task.Command.Length > 0),
+    ];
 
     private TasksViewModel Model => (TasksViewModel)DataContext;
 
@@ -57,8 +84,12 @@ public partial class TasksPage : UserControl
 
     private async void OnEnd(object sender, RoutedEventArgs e)
     {
-        if (ProcessList.SelectedItem is ProcessRow row
-            && ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.end"), Loc.F("tasks.end.warning", row.Name, row.Id)))
+        if (ProcessList.SelectedItem is ProcessRow row) await EndAsync(row);
+    }
+
+    private async Task EndAsync(ProcessRow row)
+    {
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.end"), Loc.F("tasks.end.warning", row.Name, row.Id)))
             await Model.EndAsync(row);
     }
 
@@ -72,13 +103,12 @@ public partial class TasksPage : UserControl
     // No restore point: this app keeps its own copy of every entry it turns off and undoes it from History (REC-02).
     private async void OnToggleStartup(object sender, RoutedEventArgs e)
     {
-        if (SignInList.SelectedItem is ScheduledRow task)
-        {
-            if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), Loc.F("tasks.toggle.warning", task.Name, task.State)))
-                await Model.ToggleAsync(task);
-            return;
-        }
-        if (StartupList.SelectedItem is not StartupRow row) return;
+        if (SignInList.SelectedItem is ScheduledRow task) await ToggleAsync(task);
+        else if (StartupList.SelectedItem is StartupRow row) Toggle(row);
+    }
+
+    private void Toggle(StartupRow row)
+    {
         var warning = row.Entry.State == StartupState.ReAdded
             ? Loc.F("tasks.startup.discard.warning", row.Name)
             : Loc.F("tasks.toggle.warning", row.Name, row.State);
@@ -91,8 +121,12 @@ public partial class TasksPage : UserControl
 
     private async void OnToggleScheduled(object sender, RoutedEventArgs e)
     {
-        if (ScheduledList.SelectedItem is ScheduledRow row
-            && ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), Loc.F("tasks.toggle.warning", row.Name, row.State)))
+        if (ScheduledList.SelectedItem is ScheduledRow row) await ToggleAsync(row);
+    }
+
+    private async Task ToggleAsync(ScheduledRow row)
+    {
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("tasks.toggle"), Loc.F("tasks.toggle.warning", row.Name, row.State)))
             await Model.ToggleAsync(row);
     }
 }

@@ -15,6 +15,7 @@ public partial class ReviewWindow : Window
     {
         InitializeComponent();
         DataContext = _model = model;
+        RowMenu.On<ReviewRow>(ItemList, row => RowMenu.Paths(row.Path));
     }
 
     private void OnSelectAll(object sender, RoutedEventArgs e) => _model.SelectAll(true);

@@ -12,7 +12,16 @@ public partial class SystemPage : UserControl
     private bool _loaded;
     private bool _confirmingFeature;
 
-    public SystemPage() => InitializeComponent();
+    public SystemPage()
+    {
+        InitializeComponent();
+        RowMenu.On<FeatureRow>(FeatureList, feature =>
+        [
+            new(Model.IsElevated ? Loc.T(feature.Enabled ? "system.features.turnOff" : "system.features.turnOn") : Model.FeatureAction,
+                async () => await ChangeAsync(feature), Model.FeatureIdle),
+            new(Loc.T("system.features.copyName"), () => RowMenu.Copy(feature.Id)),
+        ]);
+    }
 
     private SystemViewModel Model => (SystemViewModel)DataContext;
 
@@ -46,7 +55,9 @@ public partial class SystemPage : UserControl
     private void OnSystemRestore(object sender, RoutedEventArgs e) =>
         Open(Path.Combine(Environment.SystemDirectory, "rstrui.exe"));
 
-    private async void OnOpenFeatures(object sender, RoutedEventArgs e)
+    private async void OnOpenFeatures(object sender, RoutedEventArgs e) => await ChangeAsync(FeatureList.SelectedItem as FeatureRow);
+
+    private async Task ChangeAsync(FeatureRow? row)
     {
         if (!Model.IsElevated)
         {
@@ -54,7 +65,7 @@ public partial class SystemPage : UserControl
             return;
         }
         if (!Model.FeatureIdle || _confirmingFeature) return;
-        if (FeatureList.SelectedItem is not FeatureRow row)
+        if (row is null)
         {
             Model.Say("system.features.select");
             return;

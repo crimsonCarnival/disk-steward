@@ -7,7 +7,18 @@ namespace DiskSteward.App.Views;
 
 public partial class GamesPage : UserControl
 {
-    public GamesPage() => InitializeComponent();
+    public GamesPage()
+    {
+        InitializeComponent();
+        RowMenu.On<ProfileRow>(ProfileList, profile =>
+        [
+            new(Loc.T("games.session.start"), () => Start(profile), !Model.InSession),
+            null,
+            .. RowMenu.Paths(profile.Profile.Executable),
+            null,
+            new(Loc.T("games.remove"), () => Remove(profile)),
+        ]);
+    }
 
     private GamesViewModel Model => (GamesViewModel)DataContext;
 
@@ -23,12 +34,23 @@ public partial class GamesPage : UserControl
 
     private void OnRemove(object sender, RoutedEventArgs e)
     {
-        if (((Button)sender).DataContext is ProfileRow row) Model.Remove(row);
+        if (((Button)sender).DataContext is ProfileRow row) Remove(row);
+    }
+
+    // The choices in a profile are not kept anywhere else, and History cannot bring it back.
+    private void Remove(ProfileRow row)
+    {
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("games.remove"), Loc.F("games.remove.warning", row.Name), Loc.T("games.remove")))
+            Model.Remove(row);
     }
 
     private void OnStart(object sender, RoutedEventArgs e)
     {
-        var row = (ProfileRow)((Button)sender).DataContext;
+        if (((Button)sender).DataContext is ProfileRow row) Start(row);
+    }
+
+    private void Start(ProfileRow row)
+    {
         if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("games.session.start"), Loc.F("games.session.warning", row.Name, row.Detail)))
             Model.Start(row);
     }

@@ -190,9 +190,10 @@ public sealed class DeveloperViewModel : Observable
     public Task RefreshProjectsAsync() => _projectRoot is { } root ? FindProjectsAsync(root) : Task.CompletedTask;
 
     public IReadOnlyList<Candidate> SelectedProjects() =>
-        Projects.Where(p => p.IsSelected)
-            .Select(p => new Candidate(p.Folder.Path, p.Folder.Bytes, "reason.project", Kind: ChangeKind.RecycleFolder))
-            .ToList();
+        Projects.Where(p => p.IsSelected).Select(ToCandidate).ToList();
+
+    public static Candidate ToCandidate(ProjectRow project) =>
+        new(project.Folder.Path, project.Folder.Bytes, "reason.project", Kind: ChangeKind.RecycleFolder);
 
     public static Candidate ToCandidate(CacheFolder folder, long bytes) =>
         new(folder.Path, bytes, "reason.cache", Kind: ChangeKind.RecycleFolder);

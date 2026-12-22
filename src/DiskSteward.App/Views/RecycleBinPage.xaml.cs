@@ -6,7 +6,17 @@ namespace DiskSteward.App.Views;
 
 public partial class RecycleBinPage : UserControl
 {
-    public RecycleBinPage() => InitializeComponent();
+    public RecycleBinPage()
+    {
+        InitializeComponent();
+        RowMenu.On<BinRow>(BinList, item =>
+        [
+            new(Loc.T("bin.restore"), async () => await Model.RestoreAsync(item), !Model.IsBusy),
+            new(Loc.T("bin.deleteOne"), async () => await DeleteAsync(item), !Model.IsBusy),
+            null,
+            RowMenu.CopyPath(item.FullPath), // Nothing is at the original path while the item is in the bin.
+        ]);
+    }
 
     private RecycleBinViewModel Model => (RecycleBinViewModel)DataContext;
 
@@ -15,6 +25,12 @@ public partial class RecycleBinPage : UserControl
     private async void OnPurge(object sender, RoutedEventArgs e)
     {
         if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("bin.purge"), Model.PurgeWarning)) await Model.PurgeAsync();
+    }
+
+    private async Task DeleteAsync(BinRow item)
+    {
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("bin.deleteOne"), Loc.F("bin.deleteOne.warning", item.FullPath, item.Size)))
+            await Model.PurgeAsync([item]);
     }
 
     private async void OnEmptyAll(object sender, RoutedEventArgs e)

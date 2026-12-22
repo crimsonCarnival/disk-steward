@@ -173,4 +173,18 @@ public sealed class FolderScanTests : IDisposable
         Assert.True(full.Pieces >= 1);
         Assert.Null(DiskAddress.Of(_tree.File("empty.bin", 0))!.Offset);
     }
+
+    [Fact]
+    public async Task Showing_one_type_lists_it_at_any_depth_even_when_it_is_not_among_the_largest()
+    {
+        foreach (var (name, size) in new[] { ("a.iso", 90), ("b.zip", 80), ("c.mp4", 70), ("d.bin", 60), ("e.LOG", 5), (@"sub\f.log", 6) })
+            _tree.File(name, size);
+        var model = new FolderScanViewModel();
+        await model.ScanAsync(_tree.Root);
+
+        await model.ShowTypeAsync(model.Rows.Single(r => r.Name == "e.LOG"));
+
+        Assert.Equal(["f.log", "e.LOG"], model.Rows.Select(r => r.Name));
+        Assert.True(model.Insights.Single(i => i.Insight.Type == ".log").IsActive);
+    }
 }

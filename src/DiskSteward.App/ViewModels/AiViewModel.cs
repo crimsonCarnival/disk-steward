@@ -169,9 +169,16 @@ public sealed class AiViewModel : Observable
     }
 
     /// <summary>Only what is both ticked and on screen, so nothing hidden by a filter is removed.</summary>
-    public IReadOnlyList<Candidate> Selected() => Visible().Where(r => r.IsSelected)
-        .Select(r => new Candidate(r.Path, r.File.Bytes, r.File.Kind == AiKind.History ? "reason.aiHistory" : "reason.aiFile"))
-        .ToList();
+    public IReadOnlyList<Candidate> Selected() => Visible().Where(r => r.IsSelected).Select(ToCandidate).ToList();
+
+    public static Candidate ToCandidate(AiRow row) =>
+        new(row.Path, row.File.Bytes, row.File.Kind == AiKind.History ? "reason.aiHistory" : "reason.aiFile");
+
+    /// <summary>Ticks what is on screen from the same project. Rows that may not be removed refuse the tick.</summary>
+    public void SelectProject(string project)
+    {
+        foreach (var row in Visible().Where(r => r.File.Project == project)) row.IsSelected = true;
+    }
 
     public void AfterChanges()
     {

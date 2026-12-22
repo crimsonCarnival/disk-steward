@@ -36,6 +36,10 @@ public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
         : Action.Status is ActionStatus.Succeeded or ActionStatus.RecoveryNeeded ? Loc.T("recovery.none") : "";
     public bool CanUndo => UndoService.CanUndo(Action) && _inBin;
 
+    public string Details => string.Join(Environment.NewLine,
+        new[] { $"{Date}  {Kind}", Name, IsSetting ? Folder : IsMaintenance ? "" : Path + (Action.Destination is { } to ? " → " + to : ""),
+            Outcome, Recovery }.Where(s => s.Length > 0));
+
     public bool Matches(string filter) => filter.Length == 0
         || Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
         || Name.Contains(filter, StringComparison.OrdinalIgnoreCase)

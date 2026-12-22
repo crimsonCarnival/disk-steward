@@ -7,7 +7,26 @@ namespace DiskSteward.App.Views;
 
 public partial class AiPage : UserControl
 {
-    public AiPage() => InitializeComponent();
+    public AiPage()
+    {
+        InitializeComponent();
+        RowMenu.On<AiRow>(List, row =>
+        [
+            new(Loc.T("ai.open"), () => Open(row), CanOpen(row)),
+            .. RowMenu.Paths(row.Path),
+            null,
+            new(Loc.T("ai.selectProject"), () => Model.SelectProject(row.File.Project), Model.IsIdle && row.File.Project.Length > 0),
+            new(Loc.T("ai.remove"), async () => await ReviewAsync([AiViewModel.ToCandidate(row)]), Model.IsIdle && row.CanSelect),
+        ]);
+    }
+
+    // History files are only ever located, never opened.
+    private static bool CanOpen(AiRow row) => row.File.Kind != Core.AiKind.History;
+
+    private static void Open(AiRow row)
+    {
+        if (CanOpen(row)) Shell.Open(row.Path);
+    }
 
     private AiViewModel Model => (AiViewModel)DataContext;
 
@@ -34,8 +53,7 @@ public partial class AiPage : UserControl
 
     private void OnOpen(object sender, RoutedEventArgs e)
     {
-        // History files are only ever located, never opened.
-        if (List.SelectedItem is AiRow row && row.File.Kind != Core.AiKind.History) Shell.Open(row.Path);
+        if (List.SelectedItem is AiRow row) Open(row);
     }
 
     private void OnReveal(object sender, RoutedEventArgs e)
@@ -43,8 +61,10 @@ public partial class AiPage : UserControl
         if (List.SelectedItem is AiRow row) Shell.Reveal(row.Path);
     }
 
-    private async void OnRemove(object sender, RoutedEventArgs e)
+    private async void OnRemove(object sender, RoutedEventArgs e) => await ReviewAsync(Model.Selected());
+
+    private async Task ReviewAsync(IReadOnlyList<Candidate> files)
     {
-        if (Window.GetWindow(this) is MainWindow window) await window.ReviewAsync(Model.Selected());
+        if (Window.GetWindow(this) is MainWindow window) await window.ReviewAsync(files);
     }
 }

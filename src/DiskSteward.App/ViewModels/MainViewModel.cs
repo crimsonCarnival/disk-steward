@@ -30,7 +30,7 @@ public sealed class MainViewModel : Observable
         Games = new GamesViewModel(games ?? new GameStore(GameStore.DefaultDirectory), history, guard, Monitor, elevated, History.Reload);
         Tuning = new SystemViewModel(history, History.Reload, elevated);
         StorageSense = new StorageSenseViewModel(history, History.Reload);
-        RecycleBin = new RecycleBinViewModel(history, History.Reload);
+        RecycleBin = new RecycleBinViewModel(guard, history, History.Reload);
         Developer = new DeveloperViewModel(guard, elevated);
         WindowsSpace = new WindowsSpaceViewModel(history, elevated, History.Reload);
         Unused = new UnusedViewModel(elevated) { LastScan = () => _scan };
@@ -402,7 +402,9 @@ public sealed class MainViewModel : Observable
     });
 
     public IReadOnlyList<Candidate> SelectedLargeFiles() =>
-        LargeFiles.Where(f => f.IsSelected).Select(f => new Candidate(f.Path, f.Bytes, "reason.large")).ToList();
+        LargeFiles.Where(f => f.IsSelected).Select(LargeCandidate).ToList();
+
+    public static Candidate LargeCandidate(FileRow file) => new(file.Path, file.Bytes, "reason.large");
 
     /// <summary>Null when some group has no copy left to keep.</summary>
     public IReadOnlyList<Candidate>? SelectedDuplicates() => DuplicateCandidates(Duplicates);
@@ -435,9 +437,21 @@ public sealed class MainViewModel : Observable
         return candidates;
     }
 
+    /// <summary>
+    /// Ticks every other copy in the group. Hard links to the kept file stay unticked: they are the same data, so
+    /// removing them frees nothing.
+    /// </summary>
+    internal static void KeepOnly(FileRow keep, IEnumerable<FileRow> duplicates)
+    {
+        foreach (var file in duplicates.Where(f => f.Group == keep.Group))
+            file.IsSelected = file.Copy!.Snapshot.Identity != keep.Copy!.Snapshot.Identity;
+    }
+
+    public static IReadOnlyList<Candidate> CandidatesOf(RecommendationRow row) =>
+        ToCandidates(row.Recommendation, preselected: true).ToList();
+
     public IReadOnlyList<Candidate> SelectedRecommendations() =>
-        Recommendations.Where(r => r.IsSelected)
-            .SelectMany(r => ToCandidates(r.Recommendation, preselected: true)).ToList();
+        Recommendations.Where(r => r.IsSelected).SelectMany(CandidatesOf).ToList();
 
     /// <summary>One click: everything found, with only the safe kinds ticked. Changes nothing.</summary>
     public async Task<IReadOnlyList<Candidate>> OptimizeAsync()

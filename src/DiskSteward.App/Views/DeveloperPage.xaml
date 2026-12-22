@@ -75,7 +75,7 @@
                             Style="{DynamicResource AccentButtonStyle}"
                             Click="OnMeasure" IsEnabled="{Binding IsIdle}"/>
                     <Grid>
-                        <ListBox ItemsSource="{Binding Caches}" ItemContainerStyle="{StaticResource PathRow}"
+                        <ListBox x:Name="CacheList" ItemsSource="{Binding Caches}" ItemContainerStyle="{StaticResource PathRow}"
                                  ItemTemplate="{StaticResource ActionItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="{app:T dev.caches}"/>
                         <TextBlock Text="{Binding CachesEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
@@ -97,7 +97,7 @@
                                 IsEnabled="{Binding IsIdle}"/>
                     </DockPanel>
                     <Grid>
-                        <ListBox ItemsSource="{Binding Projects}" ItemContainerStyle="{StaticResource PathRow}"
+                        <ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}" ItemContainerStyle="{StaticResource PathRow}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
                                  AutomationProperties.Name="{app:T dev.projects}">
                             <ListBox.ItemTemplate>
@@ -141,7 +141,7 @@
                         <Button HorizontalAlignment="Left" Content="{app:T dev.docker.check}" Click="OnCheckDocker"
                                 IsEnabled="{Binding IsIdle}"/>
                     </StackPanel>
-                    <ListBox ItemsSource="{Binding Docker}" ItemContainerStyle="{StaticResource PathRow}"
+                    <ListBox x:Name="DockerList" ItemsSource="{Binding Docker}" ItemContainerStyle="{StaticResource PathRow}"
                              ItemTemplate="{StaticResource ActionItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              AutomationProperties.Name="Docker"/>
                 </DockPanel>
@@ -151,7 +151,7 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{app:T dev.disks.guide}" Style="{StaticResource Secondary}" Margin="0,8"/>
                     <Grid>
-                        <ListBox ItemsSource="{Binding Disks}" ItemContainerStyle="{StaticResource PathRow}"
+                        <ListBox x:Name="DiskList" ItemsSource="{Binding Disks}" ItemContainerStyle="{StaticResource PathRow}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="{app:T dev.disks}">
                             <ListBox.ItemTemplate>

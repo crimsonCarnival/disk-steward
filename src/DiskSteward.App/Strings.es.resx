@@ -768,4 +768,35 @@
   <data name="reason.aiManaged" xml:space="preserve"><value>Instalado por una herramienta de IA o un complemento. Quitarlo puede romper el complemento.</value></data>
   <data name="reason.aiUnknown" xml:space="preserve"><value>Archivo de una herramienta de IA que la aplicación no reconoce. Puede contener inicios de sesión o ajustes.</value></data>
   <data name="scan.position.admin" xml:space="preserve"><value>Dirección en disco: Windows solo la muestra a administradores, en la unidad {0}. ID de archivo: {1}.</value></data>
+  <data name="app.menu.copyPath" xml:space="preserve"><value>Copiar ruta</value></data>
+  <data name="app.menu.copyFailed" xml:space="preserve"><value>Otro programa está usando el portapapeles y no se copió nada. Inténtalo de nuevo.</value></data>
+  <data name="app.menu.tick" xml:space="preserve"><value>Marcar</value></data>
+  <data name="app.menu.untick" xml:space="preserve"><value>Desmarcar</value></data>
+  <data name="app.menu.explorer" xml:space="preserve"><value>Abrir en el Explorador</value></data>
+  <data name="app.menu.scan" xml:space="preserve"><value>Abrir en Analizar carpeta</value></data>
+  <data name="app.menu.reviewFile" xml:space="preserve"><value>Revisar este archivo...</value></data>
+  <data name="app.menu.reviewFolder" xml:space="preserve"><value>Revisar esta carpeta...</value></data>
+  <data name="app.menu.reviewGroup" xml:space="preserve"><value>Revisar este grupo...</value></data>
+  <data name="storage.duplicates.keepThis" xml:space="preserve"><value>Conservar esta copia y marcar las demás</value></data>
+  <data name="scan.open" xml:space="preserve"><value>Abrir carpeta</value></data>
+  <data name="scan.type.only" xml:space="preserve"><value>Mostrar solo este tipo ({0})</value></data>
+  <data name="scan.position.copy" xml:space="preserve"><value>Copiar ID de archivo y dirección en disco</value></data>
+  <data name="scan.review.count" xml:space="preserve"><value>Revisar y eliminar {0} elementos...</value></data>
+  <data name="unused.apps.openFolder" xml:space="preserve"><value>Abrir carpeta de instalación</value></data>
+  <data name="unused.apps.copyName" xml:space="preserve"><value>Copiar nombre</value></data>
+  <data name="bin.restore" xml:space="preserve"><value>Restaurar</value></data>
+  <data name="bin.deleteOne" xml:space="preserve"><value>Eliminar definitivamente...</value></data>
+  <data name="bin.deleteOne.warning" xml:space="preserve"><value>¿Eliminar definitivamente {0} ({1})? No podrás deshacerlo.</value></data>
+  <data name="bin.restored" xml:space="preserve"><value>Restaurado: {0}</value></data>
+  <data name="bin.notRestored" xml:space="preserve"><value>No se restauró {0}. {1}</value></data>
+  <data name="bin.gone" xml:space="preserve"><value>{0} ya no está en la Papelera de reciclaje.</value></data>
+  <data name="dev.projects.copyCommand" xml:space="preserve"><value>Copiar comando para regenerar</value></data>
+  <data name="ai.selectProject" xml:space="preserve"><value>Marcar todo lo mostrado de este proyecto</value></data>
+  <data name="tasks.copyId" xml:space="preserve"><value>Copiar ID de proceso</value></data>
+  <data name="tasks.filterPublisher" xml:space="preserve"><value>Mostrar solo este editor ({0})</value></data>
+  <data name="games.remove.warning" xml:space="preserve"><value>¿Quitar el perfil de {0}? El juego no se toca, pero tendrías que volver a configurar el perfil.</value></data>
+  <data name="system.features.turnOn" xml:space="preserve"><value>Activar...</value></data>
+  <data name="system.features.turnOff" xml:space="preserve"><value>Desactivar...</value></data>
+  <data name="system.features.copyName" xml:space="preserve"><value>Copiar nombre de la característica</value></data>
+  <data name="history.copy" xml:space="preserve"><value>Copiar detalles</value></data>
 </root>

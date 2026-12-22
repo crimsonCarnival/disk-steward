@@ -43,7 +43,7 @@
         </DockPanel>
 
         <Grid>
-            <ListBox ItemsSource="{Binding Rows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            <ListBox x:Name="BinList" ItemsSource="{Binding Rows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True" HorizontalContentAlignment="Stretch"
                      AutomationProperties.Name="{app:T bin.mine}">
                 <ListBox.ItemTemplate>

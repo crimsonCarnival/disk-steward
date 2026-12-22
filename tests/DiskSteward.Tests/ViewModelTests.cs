@@ -44,6 +44,19 @@ public sealed class ViewModelTests
         Assert.Equal((@"C:\b.bin", 0L), (candidate.Keeper, candidate.Bytes));
     }
 
+    [Fact]
+    public void Keeping_one_copy_ticks_the_others_but_not_its_hard_links_or_other_groups()
+    {
+        var linked = Copy(1, @"C:\a.bin", @"C:\link.bin");
+        FileRow[] rows = [Row(@"C:\a.bin", linked, true), Row(@"C:\link.bin", linked, true), Row(@"C:\b.bin", Copy(2, @"C:\b.bin"), false),
+            Row(@"C:\other.bin", Copy(3, @"C:\other.bin"), false, group: 2)];
+
+        MainViewModel.KeepOnly(rows[0], rows);
+
+        Assert.Equal([false, false, true, false], rows.Select(r => r.IsSelected));
+        Assert.Equal(@"C:\b.bin", Assert.Single(MainViewModel.DuplicateCandidates(rows)!).Path);
+    }
+
     [Theory]
     [InlineData(ChangeKind.RecycleFolder, ChangeKind.PermanentDelete, ChangeKind.DeleteFolder)]
     [InlineData(ChangeKind.RecycleFolder, ChangeKind.Recycle, ChangeKind.RecycleFolder)]
@@ -59,6 +72,24 @@ public sealed class ViewModelTests
 
 public sealed class ProcessRowSearchTests
 {
+    [Fact]
+    public void Showing_one_publisher_matches_its_full_name_only()
+    {
+        static ProcessRow Row(string company)
+        {
+            var row = new ProcessRow();
+            row.Update(new ProcessSample(1, "app", null, null, null, null, 0), null, null, false, new ProcessIdentity(null, company), null, null);
+            return row;
+        }
+        var tasks = new TasksViewModel(elevated: false);
+
+        tasks.ShowPublisher("Contoso Games");
+
+        var query = SearchQuery.Parse(tasks.Search);
+        Assert.True(query.Matches(Row("Contoso Games")));
+        Assert.False(query.Matches(Row("Contoso Tools, not Games")));
+    }
+
     [Fact]
     public void A_process_is_found_by_description_image_publisher_window_service_and_numbers()
     {

@@ -8,7 +8,31 @@ namespace DiskSteward.App.Views;
 
 public partial class DeveloperPage : UserControl
 {
-    public DeveloperPage() => InitializeComponent();
+    public DeveloperPage()
+    {
+        InitializeComponent();
+        RowMenu.On<ActionRow>(CacheList, Menu);
+        RowMenu.On<ActionRow>(DockerList, Menu);
+        RowMenu.On<ProjectRow>(ProjectList, project =>
+        [
+            new(Loc.T("app.menu.reviewFolder"), async () => await ReviewAsync([DeveloperViewModel.ToCandidate(project)]), Model.IsIdle),
+            RowMenu.Tick(project.IsSelected, () => project.IsSelected = !project.IsSelected, Model.IsIdle),
+            null,
+            .. RowMenu.Paths(project.FullPath),
+            new(Loc.T("dev.projects.copyCommand"), () => RowMenu.Copy(project.Folder.RebuildCommand)),
+        ]);
+        RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
+    }
+
+    private IEnumerable<MenuEntry?> Menu(ActionRow row)
+    {
+        yield return new(row.ActionText, async () => await ActAsync(row), row.CanAct && Model.IsIdle);
+        if (row.Command.Length > 0 && !row.Copies) yield return new(Loc.T("dev.copy"), () => RowMenu.Copy(row.Command));
+        // A tool can keep its cache in several folders; one entry could not say which it means.
+        if (row.Folders.Length == 0 || row.Folders.Contains(Environment.NewLine)) yield break;
+        yield return null;
+        foreach (var entry in RowMenu.Paths(row.Folders)) yield return entry;
+    }
 
     private DeveloperViewModel Model => (DeveloperViewModel)DataContext;
 
@@ -36,12 +60,15 @@ public partial class DeveloperPage : UserControl
 
     private async void OnAction(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).DataContext is not ActionRow row) return;
+        if (((FrameworkElement)sender).DataContext is ActionRow row) await ActAsync(row);
+    }
+
+    private async Task ActAsync(ActionRow row)
+    {
         if (row.Source is CacheFolder folder)
         {
             // A folder goes through the same preview as everything else.
-            if (Window.GetWindow(this) is MainWindow window)
-                await window.ReviewAsync([DeveloperViewModel.ToCandidate(folder, row.Bytes)]);
+            await ReviewAsync([DeveloperViewModel.ToCandidate(folder, row.Bytes)]);
         }
         else if (row.Copies)
         {
@@ -66,6 +93,11 @@ public partial class DeveloperPage : UserControl
     private async void OnReviewProjects(object sender, RoutedEventArgs e)
     {
         var selected = Model.SelectedProjects();
-        if (selected.Count > 0 && Window.GetWindow(this) is MainWindow window) await window.ReviewAsync(selected);
+        if (selected.Count > 0) await ReviewAsync(selected);
+    }
+
+    private async Task ReviewAsync(IReadOnlyList<Candidate> candidates)
+    {
+        if (Window.GetWindow(this) is MainWindow window) await window.ReviewAsync(candidates);
     }
 }

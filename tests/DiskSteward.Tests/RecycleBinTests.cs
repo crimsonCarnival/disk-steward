@@ -1,4 +1,5 @@
 using System.Security.Principal;
+using DiskSteward.App.ViewModels;
 using DiskSteward.Core;
 
 namespace DiskSteward.Tests;
@@ -71,6 +72,62 @@ public sealed class RecycleBinTests : IDisposable
         Assert.Equal(ActionDetail.Purged, recorded.Detail);
         Assert.False(UndoService.CanUndo(recorded));
         Assert.Empty(service.AppItems());
+    }
+
+    private async Task<RecycleBinViewModel> Page()
+    {
+        var page = new RecycleBinViewModel(_guard, _history, () => { });
+        await page.ReloadAsync();
+        return page;
+    }
+
+    [Fact]
+    public async Task One_item_is_restored_from_the_bin_page_and_the_rest_stay()
+    {
+        var (first, second) = (_tree.File("first.bin", 10), _tree.File("second.bin", 20));
+        RecycleThroughApp(first);
+        RecycleThroughApp(second);
+        var page = await Page();
+        var row = page.Rows.Single(r => r.FullPath == first);
+
+        await page.RestoreAsync(row);
+
+        Assert.True(File.Exists(first));
+        Assert.False(File.Exists(second));
+        Assert.Equal(second, Assert.Single(page.Rows).FullPath);
+
+        // The row is out of date now. Using it again must not touch the restored file or its record.
+        await page.RestoreAsync(row);
+        Assert.True(File.Exists(first));
+        Assert.Contains(_history.Load().SelectMany(r => r.Actions), a => a.Path == first && a.Status == ActionStatus.Undone);
+    }
+
+    [Fact]
+    public async Task Restoring_never_replaces_a_file_that_took_the_name()
+    {
+        var path = _tree.File("taken.bin", 10);
+        RecycleThroughApp(path);
+        File.WriteAllText(path, "newer");
+        var page = await Page();
+
+        await page.RestoreAsync(Assert.Single(page.Rows));
+
+        Assert.Equal("newer", File.ReadAllText(path));
+        Assert.Single(page.Rows);
+    }
+
+    [Fact]
+    public async Task One_item_is_deleted_from_the_bin_page_and_the_rest_stay()
+    {
+        var first = RecycleThroughApp(_tree.File("first.bin", 10));
+        var second = RecycleThroughApp(_tree.File("second.bin", 20));
+        var page = await Page();
+
+        await page.PurgeAsync([page.Rows.Single(r => r.FullPath == first.Path)]);
+
+        Assert.False(File.Exists(first.RecycledPath));
+        Assert.True(File.Exists(second.RecycledPath));
+        Assert.Equal(second.Path, Assert.Single(page.Rows).FullPath);
     }
 
     [Fact]

@@ -4,6 +4,8 @@ Run `dotnet run --project src/DiskSteward.App` from the repository with the .NET
 
 Use the left navigation to switch pages and **Language** to switch between English and Spanish. The folder picker and UAC follow Windows. Start as your normal user. **Restart as administrator** closes and relaunches Disk Steward for restricted operations. Supplying another account's credentials changes the profile, history and bin you see. Starting a second main window normally brings the existing one forward.
 
+Right-click a row, or press Shift+F10 on it, for a menu with the actions that fit it. The menu acts on that row only, not on ticked rows; in **Folder scan** it acts on the whole selection when the row is part of one. Actions that remove or change something still ask first.
+
 ## Dashboard
 
 Use **Refresh** or press **F5** on any main page. Refresh updates the selected page or subtab. If a page needs a folder before it can scan, pick the folder first. The navigation rail collapses to icons in a narrow window. The language picker stays next to Refresh.
@@ -50,7 +52,7 @@ Selecting a file shows its NTFS file ID. When the app runs as administrator it a
 
 ### Recycle Bin
 
-Compare the whole bin with **Recycled by this app**. Filter the latter by all ages, older than 7 days or older than 30 days. Confirm **Remove these permanently** for the listed app items or **Empty whole Recycle Bin** for everything including other programs' files. Both are irreversible.
+Compare the whole bin with **Recycled by this app**. Filter the latter by all ages, older than 7 days or older than 30 days. Confirm **Remove these permanently** for the listed app items or **Empty whole Recycle Bin** for everything including other programs' files. Both are irreversible. Right-click one item to **Restore** it to its original folder or delete only that item.
 
 ### History
 
