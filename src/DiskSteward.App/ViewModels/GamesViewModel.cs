@@ -262,6 +262,13 @@ public sealed class GamesViewModel : Observable
         (_chosenName, _launch) = (row.Name, GameLaunch.AddressOf(row.Game));
     }
 
+    /// <summary>A program picked by hand. When it belongs to a game in the list, that game's name and launcher are used.</summary>
+    public void Choose(string program)
+    {
+        if (Installed.FirstOrDefault(g => g.Game.Executable.Equals(program, StringComparison.OrdinalIgnoreCase)) is { } row) Use(row);
+        else Executable = program;
+    }
+
     public async Task ToggleGameModeAsync()
     {
         if (!CanToggleGameMode) return;
@@ -294,6 +301,7 @@ public sealed class GamesViewModel : Observable
         Profiles.Add(new ProfileRow(profile));
         SaveProfiles();
         Executable = "";
+        Say("games.saved", profile.Name);
     }
 
     public void Remove(ProfileRow row)

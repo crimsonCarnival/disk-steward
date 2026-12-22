@@ -550,7 +550,7 @@
   <data name="games.browse" xml:space="preserve"><value>Choose game...</value></data>
   <data name="games.animationsOff" xml:space="preserve"><value>Turn animations off</value></data>
   <data name="games.transparencyOff" xml:space="preserve"><value>Turn transparency off</value></data>
-  <data name="games.add" xml:space="preserve"><value>Add profile</value></data>
+  <data name="games.add" xml:space="preserve"><value>Save profile</value></data>
   <data name="games.remove" xml:space="preserve"><value>Remove</value></data>
   <data name="games.session.start" xml:space="preserve"><value>Start session</value></data>
   <data name="games.session.end" xml:space="preserve"><value>End and restore</value></data>
@@ -713,7 +713,7 @@
   <data name="windows.row.needsAdmin" xml:space="preserve"><value>Needs administrator</value></data>
   <data name="tasks.col.name" xml:space="preserve"><value>Name</value></data>
   <data name="tasks.col.id" xml:space="preserve"><value>PID</value></data>
-  <data name="games.profiles.empty" xml:space="preserve"><value>Choose a game below to make a profile. A profile changes only what you tick, and ending the session puts it back.</value></data>
+  <data name="games.profiles.empty" xml:space="preserve"><value>Choose a game below, tick what to change and save the profile. Ending the session puts everything back.</value></data>
   <data name="tasks.col.io" xml:space="preserve"><value>I/O</value></data>
   <data name="tasks.services" xml:space="preserve"><value>{0} services: {1}…</value></data>
   <data name="tasks.search" xml:space="preserve"><value>Search</value></data>
@@ -958,4 +958,5 @@
   <data name="drivers.downloading" xml:space="preserve"><value>Downloading {0} of {1}: {2}</value></data>
   <data name="drivers.downloaded" xml:space="preserve"><value>Downloaded: {0}.</value></data>
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} of {1} finished, {2} of {3} downloaded</value></data>
+  <data name="games.saved" xml:space="preserve"><value>Profile saved for {0}. Play applies it and starts the game.</value></data>
 </root>
