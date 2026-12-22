@@ -132,23 +132,11 @@ public sealed record FrameStats(int Frames, double Seconds, double AverageFps, d
 public static partial class PresentMon
 {
     /// <summary>
-    /// PresentMon needs administrator rights, so only a copy that other programs of this user cannot replace may run:
-    /// one in Program Files, where winget puts it when it installs for all users. PATH is never searched.
+    /// PresentMon needs administrator rights, so only the copy made by Install-PresentMon.ps1 may run: it is signed by Intel
+    /// and in a folder only administrators can change. The one winget installs can be changed by the user who installed it.
     /// </summary>
-    public static string? Find(string programFiles)
-    {
-        try
-        {
-            var packages = Path.Combine(programFiles, "WinGet", "Packages");
-            var folders = Directory.Exists(packages) ? Directory.GetDirectories(packages, "Intel.PresentMon.Console_*") : [];
-            return folders.Append(Path.Combine(programFiles, "PresentMon")).Where(Directory.Exists)
-                .Where(NativeFile.ResolvesToItself)
-                .SelectMany(f => new DirectoryInfo(f).GetFiles("PresentMon*.exe"))
-                .Where(f => !f.Attributes.HasFlag(FileAttributes.ReparsePoint)) // A link could lead out of Program Files.
-                .MaxBy(f => f.LastWriteTimeUtc)?.FullName;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { return null; }
-    }
+    public static string? Find(string programFiles) =>
+        Path.Combine(programFiles, "Disk Steward", "PresentMon", "PresentMon.exe") is var program && File.Exists(program) ? program : null;
 
     /// <summary>Without a game every program is recorded. The import picks out the one it is told to look for.</summary>
     public static string Command(string? executable, string file) => "PresentMon.exe " + Arguments(executable, file);

@@ -23,7 +23,7 @@ disksteward folders "~\Downloads" --depth 2 --limit 20
 disksteward large "~\Downloads" --min-mb 250
 ```
 
-Add `-PresentMon` to also set up the frame rate recorder: `.\Install-Cli.ps1 -PresentMon`. It asks for administrator permission, installs Intel PresentMon for all users, makes sure only administrators can change it and checks its signature. Run it again after PresentMon is updated.
+Add `-PresentMon` to also set up the frame rate recorder: `.\Install-Cli.ps1 -PresentMon`. This runs `Install-PresentMon.ps1`, which release downloads also include. It asks for administrator permission, installs Intel PresentMon if it is missing, and puts a copy signed by Intel in `C:\Program Files\Disk Steward\PresentMon`, where only administrators can change it. Run `Install-PresentMon.ps1` again after PresentMon is updated.
 
 With no arguments, `disksteward` asks whether to open the desktop app. Use `-h` or `--help` to see commands and examples. Paths starting with `~\` work from both PowerShell and Command Prompt.
 

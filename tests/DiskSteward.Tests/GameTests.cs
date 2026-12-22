@@ -230,13 +230,13 @@ public sealed class GameTests : IDisposable
         Assert.StartsWith($"PresentMon.exe --process_name {quoted} --output_file", PresentMon.Command(name, "c.csv"));
 
     [Fact]
-    public void Only_a_recorder_in_program_files_runs_as_administrator_and_by_its_full_path()
+    public void Only_the_checked_copy_of_the_recorder_runs_as_administrator_and_by_its_full_path()
     {
         using var tree = new TempTree();
         Assert.Null(PresentMon.Find(tree.Root));
-        tree.File(@"WinGet\Packages\Other.Tool_x\PresentMon.exe");
+        tree.File(@"WinGet\Packages\Intel.PresentMon.Console_x\PresentMon.exe");
         Assert.Null(PresentMon.Find(tree.Root));
-        var program = tree.File(@"WinGet\Packages\Intel.PresentMon.Console_x\PresentMon-2.6.1-x64.exe");
+        var program = tree.File(@"Disk Steward\PresentMon\PresentMon.exe");
         Assert.Equal(program, PresentMon.Find(tree.Root), ignoreCase: true);
 
         var script = PresentMon.Script(program, "game.exe", @"C:\Docs\c.csv", "close");

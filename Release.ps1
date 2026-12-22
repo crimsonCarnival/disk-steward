@@ -24,6 +24,7 @@ try {
     Invoke-Checked dotnet publish src/DiskSteward.App -c Release -o dist/disk-steward/desktop
     $stamped = (Get-Item dist/disk-steward/desktop/DiskSteward.exe).VersionInfo.ProductVersion
     if ($stamped -notmatch "^$([regex]::Escape($Version))(\+|$)") { throw "Built $stamped, expected $Version." }
+    Copy-Item Install-PresentMon.ps1 dist/disk-steward
     $zip = "dist/disk-steward-$Version-win.zip"
     Compress-Archive -Path dist/disk-steward -DestinationPath $zip
 }
@@ -31,5 +32,5 @@ catch { git tag -d $tag | Out-Null; throw }
 
 Invoke-Checked git push -q origin $tag
 Invoke-Checked gh release create $tag $zip --verify-tag --generate-notes --title "Disk Steward $tag" `
-    --notes "Needs the .NET 10 Desktop Runtime. Unzip anywhere, keep cli and desktop side by side, and run desktop\DiskSteward.exe or cli\disksteward-cli.exe. The exe is not code-signed, so SmartScreen may warn."
+    --notes "Needs the .NET 10 Desktop Runtime. Unzip anywhere, keep cli and desktop side by side, and run desktop\DiskSteward.exe or cli\disksteward-cli.exe. The exe is not code-signed, so SmartScreen may warn. To record frame rates, first run: powershell -ExecutionPolicy Bypass -File .\Install-PresentMon.ps1"
 Write-Output "Released $tag. dist\disk-steward holds the same build."
