@@ -284,7 +284,7 @@
                             </Style>
                         </Border.Style>
                         <Grid>
-                            <TextBlock Text="{app:T storage.summary.empty}">
+                            <TextBlock Text="{Binding ScanHint, Mode=OneWay}" TextWrapping="Wrap">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
                                         <Style.Triggers>
