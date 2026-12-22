@@ -131,7 +131,7 @@ Sort **Installed games** by size or by how long ago you played. The date comes f
 
 ## Drivers
 
-**Installed drivers** shows version and date as Windows recorded them. **Check for updates** asks Windows Update, which receives your device IDs as in its own searches. Nothing is searched or installed on its own. Compare the versions, tick what you want and choose **Install selected**. This needs administrator access and offers a restore point first. Drivers are installed one after another; canceling stops before the next one. Firmware and drivers with a licence to accept are shown but left to Windows Update.
+Opening the page reads the installed drivers and then asks Windows Update for newer ones, once per run of the app. Windows Update receives your device IDs, as in its own searches. **Installed drivers** puts those with an update first, with the installed and the offered version, then the ones without. **Updates** lists the same updates with their size, plus any for devices that have no driver yet. **Check for updates** asks again. Nothing is installed on its own. Compare the versions, tick what you want, or use **Select all drivers**, and choose **Install selected**. This needs administrator access and offers a restore point first. Drivers are installed one after another; canceling stops before the next one. Firmware and drivers with a licence to accept are shown but left to Windows Update.
 
 If everything works, updating is optional. If a new driver causes trouble, use **Open Device Manager**, the device's Properties, Driver, **Roll Back Driver**. Graphics makers often publish newer versions than Windows Update; the buttons open their own pages.
 

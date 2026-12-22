@@ -6,28 +6,96 @@
     <DockPanel Margin="{StaticResource PageMargin}">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.drivers}" Style="{StaticResource PageTitle}"/>
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" Content="{app:T drivers.install}" Click="OnInstall" IsEnabled="{Binding CanInstall, Mode=OneWay}"
+                    app:Busy.On="drivers.installing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T drivers.installing.short}"/>
+            <Button DockPanel.Dock="Right" Content="{Binding SelectAllText, Mode=OneWay}" Click="OnSelectAll" Margin="0,0,8,0"
+                    IsEnabled="{Binding CanSelectAll, Mode=OneWay}"/>
+            <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{app:T drivers.check}" Click="OnCheck" IsEnabled="{Binding IsIdle}" Margin="12,0,0,0"
+                        app:Busy.On="drivers.checking" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T drivers.checking.short}"/>
+                <TextBlock Text="{app:T drivers.note}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
+                           VerticalAlignment="Center"/>
+            </DockPanel>
+            <WrapPanel Margin="0,8,0,0" Visibility="{Binding NeedsAdministrator, Converter={StaticResource Shown}}">
+                <TextBlock Text="{app:T drivers.elevate}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
+                <Button Content="{app:T elevation.restart}" Click="OnRestartElevated"/>
+            </WrapPanel>
+        </StackPanel>
         <TabControl>
-            <TabItem Header="{app:T drivers.updates}">
+            <TabItem Header="{app:T drivers.installed}">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="0,8">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="{app:T drivers.check}" Click="OnCheck" IsEnabled="{Binding IsIdle}" Margin="12,0,0,0"
-                                    app:Busy.On="drivers.checking" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T drivers.checking.short}"/>
-                            <TextBlock Text="{app:T drivers.note}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
-                                       VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <WrapPanel Margin="0,8,0,0" Visibility="{Binding NeedsAdministrator, Converter={StaticResource Shown}}">
-                            <TextBlock Text="{app:T drivers.elevate}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0"/>
-                            <Button Content="{app:T elevation.restart}" Click="OnRestartElevated"/>
+                    <app:SearchBox DockPanel.Dock="Top" Hint="{app:T drivers.search}" Margin="0,8" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                                   AutomationProperties.Name="{app:T drivers.search}"/>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <TextBlock Text="{app:T drivers.rollback}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button Content="{app:T drivers.manager}" Click="OnDeviceManager" Margin="0,0,8,0"/>
+                            <ItemsControl ItemsSource="{Binding Makers}" IsTabStop="False">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="OnMaker" Margin="0,0,8,0" ToolTip="{Binding Address, Mode=OneWay}"
+                                                Content="{Binding Name, Mode=OneWay}" ContentStringFormat="{}{0} ↗"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </WrapPanel>
                     </StackPanel>
-                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <Button DockPanel.Dock="Right" Content="{app:T drivers.install}" Click="OnInstall" IsEnabled="{Binding CanInstall, Mode=OneWay}"
-                                app:Busy.On="drivers.installing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T drivers.installing.short}"/>
-                        <Button DockPanel.Dock="Right" Content="{app:T review.selectAll}" Click="OnSelectAll" Margin="0,0,8,0"
-                                IsEnabled="{Binding CanSelectAll, Mode=OneWay}"/>
-                        <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    </DockPanel>
+                    <ListBox x:Name="InstalledList" ItemsSource="{Binding Installed}" ItemContainerStyle="{StaticResource Row}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                             AutomationProperties.Name="{app:T drivers.installed}">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource Strong}" Margin="0,12,0,2">
+                                            <Run Text="{Binding Name, Mode=OneWay}"/> <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat=({0})}"/>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <CheckBox IsChecked="{Binding Offer.IsSelected}" IsEnabled="{Binding Offer.CanSelect, Mode=OneWay}" VerticalAlignment="Center"
+                                              MinWidth="0" Margin="0,0,8,0" AutomationProperties.Name="{Binding Name, Mode=OneWay}"
+                                              Visibility="{Binding HasUpdate, Mode=OneWay, Converter={StaticResource Shown}}"/>
+                                    <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
+                                    <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
+                                        <TextBlock HorizontalAlignment="Right">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding Version, Mode=OneWay}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasUpdate, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Text" Value="{Binding Offer.Versions, Mode=OneWay}"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Date, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{app:T drivers.updates}">
+                <DockPanel>
                     <Grid>
                         <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=OfferList}"/>
                         <ListBox x:Name="OfferList" ItemsSource="{Binding Offers}" ItemContainerStyle="{StaticResource Row}"
@@ -60,46 +128,6 @@
                         </ListBox>
                         <TextBlock Text="{Binding OffersHint, Mode=OneWay}" Style="{StaticResource EmptyHint}" TextWrapping="Wrap"/>
                     </Grid>
-                </DockPanel>
-            </TabItem>
-            <TabItem Header="{app:T drivers.installed}">
-                <DockPanel>
-                    <app:SearchBox DockPanel.Dock="Top" Hint="{app:T drivers.search}" Margin="0,8" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
-                                   AutomationProperties.Name="{app:T drivers.search}"/>
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <TextBlock Text="{app:T drivers.rollback}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <WrapPanel>
-                            <Button Content="{app:T drivers.manager}" Click="OnDeviceManager" Margin="0,0,8,0"/>
-                            <ItemsControl ItemsSource="{Binding Makers}" IsTabStop="False">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Click="OnMaker" Margin="0,0,8,0" ToolTip="{Binding Address, Mode=OneWay}"
-                                                Content="{Binding Name, Mode=OneWay}" ContentStringFormat="{}{0} ↗"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </WrapPanel>
-                    </StackPanel>
-                    <ListBox x:Name="InstalledList" ItemsSource="{Binding Installed}" ItemContainerStyle="{StaticResource Row}"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
-                             VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{app:T drivers.installed}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="0,4">
-                                    <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
-                                    <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
-                                        <TextBlock Text="{Binding Version, Mode=OneWay}" HorizontalAlignment="Right"/>
-                                        <TextBlock Text="{Binding Date, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"/>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
                 </DockPanel>
             </TabItem>
         </TabControl>

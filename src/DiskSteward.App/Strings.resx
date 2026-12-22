@@ -948,4 +948,9 @@
   <data name="drivers.search" xml:space="preserve"><value>Search drivers</value></data>
   <data name="drivers.rollback" xml:space="preserve"><value>If a new driver causes trouble: Device Manager, the device's Properties, Driver, Roll Back Driver.</value></data>
   <data name="drivers.manager" xml:space="preserve"><value>Open Device Manager</value></data>
+  <data name="drivers.selectAll" xml:space="preserve"><value>Select all drivers</value></data>
+  <data name="drivers.selectNone" xml:space="preserve"><value>Select none</value></data>
+  <data name="drivers.state.UpdateAvailable" xml:space="preserve"><value>Update available</value></data>
+  <data name="drivers.state.NotChecked" xml:space="preserve"><value>Not checked yet</value></data>
+  <data name="drivers.state.NoUpdate" xml:space="preserve"><value>No update found</value></data>
 </root>
