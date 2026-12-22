@@ -177,7 +177,7 @@ public partial class MainWindow : Window
         if (await _model.OptimizeAsync() is { } found) await ReviewAsync(found, "optimization.nothing");
     }
 
-    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked")
+    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked", PathGuard? guard = null)
     {
         if (candidates.Count == 0)
         {
@@ -185,7 +185,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var review = new ReviewViewModel(_model.Guard, _model.Store);
+        var review = new ReviewViewModel(guard ?? _model.Guard, _model.Store);
         // Thousands of files take a moment to inspect. Block input so a second preview cannot start.
         Mouse.OverrideCursor = Cursors.Wait;
         IsEnabled = false;

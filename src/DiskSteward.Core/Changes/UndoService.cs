@@ -107,8 +107,8 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
     {
         var source = action.RecycledPath!;
         if (!RecycleBinService.IsOwnEntry(source, action.Path, userSid)) return Conflict(ActionDetail.NotOwnEntry);
-        if (guard.IsProtected(action.Path)) return Conflict(ActionDetail.Protected);
         var isFolder = action.Kind == ChangeKind.RecycleFolder;
+        if (isFolder ? !guard.MayRestore(action.Path) : guard.IsProtected(action.Path)) return Conflict(ActionDetail.Protected);
         if (!(isFolder ? Directory.Exists(source) : File.Exists(source))) return (ActionStatus.Unrecoverable, ActionDetail.BinPurged);
         if (File.Exists(action.Path) || Directory.Exists(action.Path)) return Conflict(ActionDetail.PathOccupied);
 

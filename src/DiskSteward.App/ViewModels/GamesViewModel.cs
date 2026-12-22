@@ -38,6 +38,22 @@ public sealed record GameRow(InstalledGame Game, FolderStats? Stats = null)
     public bool CanUse => Game.Executable.Length > 0;
 }
 
+public sealed class LeftoverRow(LeftoverFolder folder) : Observable
+{
+    private bool _isSelected;
+
+    public LeftoverFolder Folder => folder;
+    public string Name => System.IO.Path.GetFileName(folder.Path);
+    public string Path => folder.Path;
+    public string Size => Loc.Size(folder.Stats.Bytes);
+    public string Detail => Loc.F("games.leftover.detail", folder.Stats.Files.ToString("N0", Loc.Instance.Culture),
+        folder.Stats.NewestUtc?.ToLocalTime().ToString("d", Loc.Instance.Culture) ?? "–");
+    public string Warning => folder.Program.Length > 0 ? Loc.F("games.leftover.program", System.IO.Path.GetFileName(folder.Program)) : "";
+    public bool HasWarning => Warning.Length > 0;
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+    public void Refresh() => Notify(string.Empty);
+}
+
 public sealed record CaptureRow(Capture Capture)
 {
     public string Name => $"{Capture.TakenUtc.ToLocalTime().ToString("g", Loc.Instance.Culture)}  {Capture.Game}  {Capture.Scenario}";
@@ -53,6 +69,7 @@ public sealed class GamesViewModel : Observable
     private readonly Action _changed;
     private readonly HistoryStore _history;
     private readonly SystemSettings _settings;
+    private readonly PathGuard _guard;
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(3) };
     private (string Key, object[] Args)? _message;
     private bool _seenRunning;
@@ -69,6 +86,7 @@ public sealed class GamesViewModel : Observable
         _store = store;
         _changed = changed;
         Monitor = monitor;
+        _guard = guard;
         _settings = SystemSettings.ForThisPc();
         _history = history;
         _sessions = new GameSessions(store.SessionFile, history, _settings,
@@ -82,6 +100,10 @@ public sealed class GamesViewModel : Observable
     public ObservableCollection<GameRow> Installed { get; } = [];
     /// <summary>Shown in place of an empty list.</summary>
     public string InstalledHint => Installed.Count > 0 ? "" : Loc.T(_searched ? "games.library.empty" : "games.library.searching");
+    public ObservableCollection<LeftoverRow> Leftovers { get; } = [];
+    public string LeftoversHint => Leftovers.Count > 0 ? "" : Loc.T(_searched ? "games.leftover.empty" : "games.library.searching");
+    public string LeftoversTotal => Loc.F("games.leftover.total", Leftovers.Count, Loc.Size(Leftovers.Sum(l => l.Folder.Stats.Bytes)));
+    public bool CanReviewLeftovers => Leftovers.Any(l => l.IsSelected);
 
     private int _sortIndex;
     public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); Sort(); } }
@@ -141,10 +163,20 @@ public sealed class GamesViewModel : Observable
         _searching = true;
         try
         {
-            var games = await Task.Run(GameLibraries.ForThisPc);
+            var (games, leftovers) = await Task.Run(() =>
+                (GameLibraries.ForThisPc(), GameLibraries.Leftovers(Microsoft.Win32.Registry.CurrentUser)));
             _games = games.Select(g => new GameRow(g)).ToList();
             Sort();
+            var ticked = Leftovers.Where(l => l.IsSelected).Select(l => l.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Leftovers.Clear();
+            foreach (var folder in leftovers)
+            {
+                var row = new LeftoverRow(folder) { IsSelected = ticked.Contains(folder.Path) };
+                row.PropertyChanged += (_, _) => Notify(nameof(CanReviewLeftovers));
+                Leftovers.Add(row);
+            }
             _searched = true;
+            LeftoversChanged();
             Notify(nameof(InstalledHint));
             // Large games hold many files, so the list is shown before they are measured.
             _games = await Task.Run(() => games.Select(g => new GameRow(g, FolderStats.Of(g.Folder))).ToList());
@@ -159,6 +191,7 @@ public sealed class GamesViewModel : Observable
         {
             _searching = false;
             Notify(nameof(InstalledHint));
+            LeftoversChanged();
         }
     }
 
@@ -173,6 +206,25 @@ public sealed class GamesViewModel : Observable
                      2 => _games.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase),
                      _ => _games.OrderByDescending(g => g.Stats?.Bytes ?? 0),
                  }) Installed.Add(row);
+    }
+
+    private void LeftoversChanged()
+    {
+        Notify(nameof(LeftoversHint));
+        Notify(nameof(LeftoversTotal));
+        Notify(nameof(CanReviewLeftovers));
+    }
+
+    /// <summary>
+    /// The ticked folders and a guard that lets the review remove exactly those. They are looked up again first:
+    /// Steam may have started to install one of these games since the list was read.
+    /// </summary>
+    public async Task<(IReadOnlyList<Candidate> Folders, PathGuard Guard)> LeftoversToReviewAsync()
+    {
+        var ticked = Leftovers.Where(l => l.IsSelected).Select(l => l.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var folders = (await Task.Run(() => GameLibraries.Leftovers(Microsoft.Win32.Registry.CurrentUser)))
+            .Where(f => ticked.Contains(f.Path)).Select(f => new Candidate(f.Path, f.Stats.Bytes, "reason.gameLeftover", Kind: ChangeKind.RecycleFolder)).ToList();
+        return (folders, _guard.Allowing(folders.Select(f => f.Path)));
     }
 
     /// <summary>Who removes the game, and for an app its name in Windows' list.</summary>
@@ -359,6 +411,7 @@ public sealed class GamesViewModel : Observable
     public void Refresh()
     {
         Sort();
+        foreach (var row in Leftovers) row.Refresh();
         var profiles = Profiles.ToList();
         Profiles.Clear();
         foreach (var row in profiles) Profiles.Add(row with { });
