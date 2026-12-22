@@ -837,4 +837,8 @@
   <data name="move.progress" xml:space="preserve"><value>Moviendo: {0} de {1}</value></data>
   <data name="busy.canceled" xml:space="preserve"><value>Cancelado.</value></data>
   <data name="review.nothingPicked" xml:space="preserve"><value>No hay nada seleccionado. Selecciona primero los elementos que quieres revisar.</value></data>
+  <data name="app.search.clear" xml:space="preserve"><value>Borrar búsqueda</value></data>
+  <data name="storage.folders.empty" xml:space="preserve"><value>Después de un análisis, las carpetas aparecen aquí, con la más grande primero.</value></data>
+  <data name="ai.preview.empty" xml:space="preserve"><value>Selecciona un archivo para ver aquí su contenido.</value></data>
+  <data name="games.executable.empty" xml:space="preserve"><value>Aún no has elegido un juego</value></data>
 </root>

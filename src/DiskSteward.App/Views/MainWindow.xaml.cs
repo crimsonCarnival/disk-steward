@@ -232,6 +232,13 @@ public partial class MainWindow : Window
         _ => _model, // The dashboard and Storage share the drive scan.
     };
 
+    private void OnFind(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (SearchBox.FindVisible(Nav) is not { } box) return;
+        box.Focus();
+        box.SelectAll();
+    }
+
     private void CanRefreshPage(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = _model is { IsIdle: true, Activity.Front: not { IsBusy: true } } && !_refreshingPage;
 

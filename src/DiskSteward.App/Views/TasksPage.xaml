@@ -31,9 +31,7 @@
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.tasks}" Style="{StaticResource PageTitle}"/>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
             <DockPanel>
-                <Label DockPanel.Dock="Left" Content="{app:T tasks.search}" Target="{Binding ElementName=SearchBox}"
-                       VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                <app:SearchBox x:Name="Filter" Hint="{app:T tasks.search}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                          AutomationProperties.Name="{app:T tasks.search}" AutomationProperties.HelpText="{app:T tasks.search.hint}"
                          ToolTip="{app:T tasks.search.hint}"/>
             </DockPanel>
@@ -69,7 +67,7 @@
                     </Grid>
                     <Grid>
                     <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ProcessList}"/>
-                    <ListBox x:Name="ProcessList" ItemsSource="{Binding Processes}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    <ListBox x:Name="ProcessList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding Processes}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="{app:T tasks.processes}">
                         <ListBox.ItemTemplate>
@@ -82,10 +80,17 @@
                                         <ColumnDefinition Width="100"/>
                                         <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Margin="0,0,12,0">
+                                    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
-                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                                                    <Style.Triggers>
+                                                        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding Id, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2" Text="{Binding CpuText, Mode=OneWay}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -129,12 +134,12 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition/>
                         </Grid.RowDefinitions>
-                        <ListBox x:Name="StartupList" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
+                        <ListBox x:Name="StartupList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup}"/>
                         <TextBlock Grid.Row="1" Text="{app:T tasks.startup.signIn}" Style="{StaticResource Strong}" Margin="0,12,0,4"/>
                         <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=SignInList}" Grid.Row="2"/>
-                        <ListBox Grid.Row="2" x:Name="SignInList" ItemsSource="{Binding SignInTasks}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
+                        <ListBox Grid.Row="2" x:Name="SignInList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding SignInTasks}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup.signIn}"/>
                     </Grid>
@@ -156,7 +161,7 @@
                     </Button>
                     <Grid>
                     <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ScheduledList}"/>
-                    <ListBox x:Name="ScheduledList" ItemsSource="{Binding Scheduled}" ItemTemplate="{StaticResource Entry}"
+                    <ListBox x:Name="ScheduledList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding Scheduled}" ItemTemplate="{StaticResource Entry}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                              AutomationProperties.Name="{app:T tasks.scheduled}"/>
                     </Grid>

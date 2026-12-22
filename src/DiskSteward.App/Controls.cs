@@ -1,3 +1,5 @@
+using System.Windows.Media;
+using System.Windows.Input;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,6 +14,52 @@ public sealed class CompactWindowConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         Binding.DoNothing;
+}
+
+/// <summary>
+/// A text box that says what to type while it is empty, and clears with its button or Esc. Ctrl+F goes to the one on
+/// the open page. Read-only, it just shows a value, with the hint standing in until there is one.
+/// </summary>
+public sealed class SearchBox : TextBox
+{
+    public static readonly DependencyProperty HintProperty =
+        DependencyProperty.Register(nameof(Hint), typeof(string), typeof(SearchBox), new PropertyMetadata(""));
+
+    public string Hint { get => (string)GetValue(HintProperty); set => SetValue(HintProperty, value); }
+
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (GetTemplateChild("PART_Clear") is Button clear)
+            clear.Click += (_, _) =>
+            {
+                Clear();
+                Focus();
+            };
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && !IsReadOnly && Text.Length > 0)
+        {
+            Clear();
+            e.Handled = true;
+        }
+        base.OnPreviewKeyDown(e);
+    }
+
+    /// <summary>The search box in use below an element, or null when the page has none.</summary>
+    public static SearchBox? FindVisible(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is UIElement { IsVisible: false }) continue;
+            if (child is SearchBox { IsReadOnly: false, IsEnabled: true } box) return box;
+            if (FindVisible(child) is { } found) return found;
+        }
+        return null;
+    }
 }
 
 /// <summary>True when something is selected.</summary>

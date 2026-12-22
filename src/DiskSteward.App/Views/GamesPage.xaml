@@ -37,7 +37,7 @@
                         <StackPanel>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="{app:T games.browse}" Click="OnBrowse" Margin="8,0,0,0"/>
-                                <TextBox Text="{Binding Executable, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True"
+                                <app:SearchBox Hint="{app:T games.executable.empty}" Text="{Binding Executable, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True"
                                          AutomationProperties.Name="{app:T games.executable}"/>
                             </DockPanel>
                             <WrapPanel Margin="0,8,0,0">

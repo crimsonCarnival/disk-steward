@@ -7,6 +7,7 @@
         Background="{DynamicResource ApplicationBackgroundBrush}" WindowStartupLocation="CenterScreen">
     <Window.CommandBindings>
         <CommandBinding Command="NavigationCommands.Refresh" Executed="OnRefreshPage" CanExecute="CanRefreshPage"/>
+        <CommandBinding Command="ApplicationCommands.Find" Executed="OnFind"/>
     </Window.CommandBindings>
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="NavigationCommands.Refresh"/>
@@ -346,6 +347,7 @@
 
                 <TabControl x:Name="StorageTabs" SelectionChanged="OnStorageTab">
                     <TabItem Header="{app:T storage.folders}">
+                        <Grid>
                         <TreeView x:Name="FolderTree" ItemsSource="{Binding Folders}" VirtualizingPanel.IsVirtualizing="True" SelectedItemChanged="OnFolderSelected"
                                   AutomationProperties.Name="{app:T storage.folders}">
                             <TreeView.ItemContainerStyle>
@@ -365,13 +367,38 @@
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
+                        <TextBlock Text="{app:T storage.folders.empty}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding HasItems, ElementName=FolderTree}" Value="False"/>
+                                                <Condition Binding="{Binding IsBusy}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=FolderTree}"/>
+                        </Grid>
                     </TabItem>
 
                     <TabItem Header="{app:T storage.files.large}">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Click="OnReviewLarge"
-                                    Content="{app:T storage.review.selected}" IsEnabled="{Binding IsIdle}"/>
+                                    Content="{app:T storage.review.selected}">
+                                <Button.IsEnabled>
+                                    <MultiBinding Converter="{StaticResource All}">
+                                        <Binding Path="IsIdle"/>
+                                        <Binding Path="HasItems" ElementName="LargeList"/>
+                                    </MultiBinding>
+                                </Button.IsEnabled>
+                            </Button>
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0">
                                 <Label Content="{app:T storage.large.limit}" Target="{Binding ElementName=LargeLimit}" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="LargeLimit" ItemsSource="{Binding LargeSizes, Mode=OneWay}" SelectedValuePath="Value"
@@ -411,7 +438,14 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                                 <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}"
-                                        Click="OnReviewDuplicates" IsEnabled="{Binding IsIdle}"/>
+                                        Click="OnReviewDuplicates">
+                                    <Button.IsEnabled>
+                                        <MultiBinding Converter="{StaticResource All}">
+                                            <Binding Path="IsIdle"/>
+                                            <Binding Path="HasItems" ElementName="DuplicateList"/>
+                                        </MultiBinding>
+                                    </Button.IsEnabled>
+                                </Button>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="{app:T storage.duplicates.find}" Click="OnFindDuplicates" IsEnabled="{Binding IsIdle}"
                                             app:Busy.On="storage.duplicates.searching" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.comparing}"/>
@@ -452,7 +486,14 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                                 <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}"
-                                        Click="OnReviewRecommendations" IsEnabled="{Binding IsIdle}"/>
+                                        Click="OnReviewRecommendations">
+                                    <Button.IsEnabled>
+                                        <MultiBinding Converter="{StaticResource All}">
+                                            <Binding Path="IsIdle"/>
+                                            <Binding Path="HasItems" ElementName="RecommendationList"/>
+                                        </MultiBinding>
+                                    </Button.IsEnabled>
+                                </Button>
                                 <Button HorizontalAlignment="Left" Content="{app:T storage.analyze}" Click="OnAnalyze"
                                         app:Busy.On="storage.analyzing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.analyzing}"
                                         IsEnabled="{Binding IsIdle}"/>
@@ -642,14 +683,13 @@
             <DockPanel Margin="{StaticResource PageMargin}">
                 <TextBlock DockPanel.Dock="Top" Text="{app:T nav.history}" Style="{StaticResource PageTitle}"/>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <TextBlock DockPanel.Dock="Left" Text="{app:T history.filter}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox Text="{Binding History.Filter, UpdateSourceTrigger=PropertyChanged}"
+                    <app:SearchBox Hint="{app:T history.filter}" Text="{Binding History.Filter, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="{app:T history.filter}"/>
                 </DockPanel>
                 <ContentControl DockPanel.Dock="Bottom" Content="{Binding History.Result, Mode=OneWay}" Style="{StaticResource Outcome}"
                                 Margin="0,8,0,0"/>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" IsEnabled="{Binding History.IsIdle}">
-                    <Button DockPanel.Dock="Right" Content="{app:T history.clear}" Click="OnClearHistory"/>
+                    <Button DockPanel.Dock="Right" Content="{app:T history.clear}" Click="OnClearHistory" IsEnabled="{Binding History.Rows.Count, Mode=OneWay}"/>
                     <WrapPanel>
                         <Button Content="{app:T history.undo.action}" Click="OnUndoAction" Margin="0,0,8,0"
                                 app:Busy.On="action" app:Busy.Work="{Binding History.WorkTarget}" app:Busy.Text="{app:T busy.undoing}"

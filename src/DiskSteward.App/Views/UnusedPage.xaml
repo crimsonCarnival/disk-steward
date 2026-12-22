@@ -26,7 +26,14 @@
                         <TextBlock Text="{Binding Found, Mode=OneWay}" Style="{StaticResource Secondary}" Margin="0,8,0,0"/>
                     </StackPanel>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T unused.files.review}"
-                            Click="OnReview" IsEnabled="{Binding IsIdle}" Margin="0,8,0,0"/>
+                            Click="OnReview" Margin="0,8,0,0">
+                        <Button.IsEnabled>
+                            <MultiBinding Converter="{StaticResource All}">
+                                <Binding Path="IsIdle"/>
+                                <Binding Path="HasItems" ElementName="FileList"/>
+                            </MultiBinding>
+                        </Button.IsEnabled>
+                    </Button>
                     <Grid>
                         <ListBox x:Name="FileList" ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileItem}"
                                  ItemContainerStyle="{StaticResource PathRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -62,7 +69,7 @@
                     </WrapPanel>
                     <Grid>
                     <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=AppList}"/>
-                    <ListBox x:Name="AppList" ItemsSource="{Binding Apps}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    <ListBox x:Name="AppList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding Apps}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="{app:T unused.apps}">
                         <ListBox.ItemTemplate>

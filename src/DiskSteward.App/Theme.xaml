@@ -83,6 +83,7 @@
 
     <!-- Stands in for a list that has no rows yet while its page works. Tag is the list's HasItems. -->
     <Style x:Key="ListBusy" TargetType="ContentControl" BasedOn="{StaticResource ShownWhenSlow}">
+        <Setter Property="Panel.ZIndex" Value="1"/> <!-- Above the list, wherever it stands in the page. -->
         <Setter Property="Content" Value="{Binding WorkText, Mode=OneWay}"/>
         <Setter Property="IsTabStop" Value="False"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
@@ -472,6 +473,53 @@
         <Setter Property="IsHitTestVisible" Value="False"/>
     </Style>
 
+    <Style TargetType="app:SearchBox">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="app:SearchBox">
+                    <Border x:Name="Frame" CornerRadius="6" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <DockPanel Margin="10,0,4,0">
+                            <TextBlock x:Name="Glass" DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource Icon}" FontSize="14"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Button x:Name="PART_Clear" DockPanel.Dock="Right" Padding="6,2" MinHeight="0" MinWidth="0" Focusable="False"
+                                    Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                                    ToolTip="{app:T app.search.clear}" AutomationProperties.Name="{app:T app.search.clear}">
+                                <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" FontSize="12"/>
+                            </Button>
+                            <Grid>
+                                <TextBlock x:Name="HintText" Text="{TemplateBinding Hint}" Style="{StaticResource Secondary}" Margin="2,0,0,0"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           IsHitTestVisible="False" Visibility="Collapsed"/>
+                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="HintText" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_Clear" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsReadOnly" Value="True">
+                            <Setter TargetName="Glass" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Clear" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- List styles live here so every page can use them while it loads. -->
     <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -482,7 +530,7 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="RowSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
                             CornerRadius="6" Margin="2,1" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

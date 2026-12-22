@@ -21,14 +21,14 @@
         </DataTemplate>
     </UserControl.Resources>
     <StackPanel>
-        <UniformGrid Columns="3">
+        <UniformGrid Margin="0,0,-8,0" Columns="3">
             <ContentControl Content="{Binding Cpu, Mode=OneWay}" ContentTemplate="{StaticResource Meter}" IsTabStop="False"/>
             <ContentControl Content="{Binding Memory, Mode=OneWay}" ContentTemplate="{StaticResource Meter}" IsTabStop="False"/>
             <ContentControl Content="{Binding Disk, Mode=OneWay}" ContentTemplate="{StaticResource Meter}" IsTabStop="False"/>
         </UniformGrid>
         <TextBlock Text="{Binding OwnUse, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
                    TextWrapping="Wrap" Margin="4,8,8,8"/>
-        <Expander Header="{app:T monitor.details}" Margin="0,0,8,8">
+        <Expander Header="{app:T monitor.details}" Margin="0,0,0,8">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -62,7 +62,7 @@
                 <TextBlock Text="{Binding RecentNote, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
             </StackPanel>
         </Expander>
-        <Expander Header="{app:T monitor.settings}" Margin="0,0,8,16">
+        <Expander Header="{app:T monitor.settings}" Margin="0,0,0,16">
             <StackPanel>
                 <CheckBox Content="{app:T monitor.alerts}" IsChecked="{Binding AlertsOn}"/>
                 <TextBlock Text="{app:T monitor.scope}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"/>
