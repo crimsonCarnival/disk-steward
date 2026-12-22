@@ -254,4 +254,15 @@ public sealed class GameTests : IDisposable
     [InlineData("GOG", "1", "")]
     public void Only_plain_launcher_addresses_are_used(string library, string id, string expected) =>
         Assert.Equal(expected, GameLaunch.AddressOf(new InstalledGame("G", library, @"C:\g", @"C:\g\g.exe", id)));
+
+    [Fact]
+    public void A_set_of_runs_waits_before_each_and_quotes_every_name()
+    {
+        var script = PresentMon.SetScript("it's.exe", [("a.csv", "Run 1"), ("b.csv", "Run 2")], @"C:\Docs", "missing", "done");
+
+        Assert.Equal(2, script.Split("Read-Host").Length - 1);
+        Assert.Contains("--process_name 'it''s.exe' --output_file a.csv", script);
+        Assert.True(script.IndexOf("'Run 1'", StringComparison.Ordinal) < script.IndexOf("a.csv", StringComparison.Ordinal)
+            && script.IndexOf("a.csv", StringComparison.Ordinal) < script.IndexOf("'Run 2'", StringComparison.Ordinal));
+    }
 }

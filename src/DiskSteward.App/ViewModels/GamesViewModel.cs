@@ -95,7 +95,11 @@ public sealed class GamesViewModel : Observable
         _watch.Tick += (_, _) => Watch();
         foreach (var profile in store.Profiles()) Profiles.Add(new ProfileRow(profile));
         foreach (var capture in store.Captures()) Captures.Add(new CaptureRow(capture));
+        Guided = new GuidedTestViewModel(new(ImportRun, Play, Shell.ElevatedPowerShell, Compare, () => InSession, (key, args) => Say(key, args)),
+            CaptureFolder);
     }
+
+    public GuidedTestViewModel Guided { get; }
 
     public MonitorViewModel Monitor { get; }
     public ObservableCollection<GameRow> Installed { get; } = [];
@@ -377,7 +381,9 @@ public sealed class GamesViewModel : Observable
 
     public void ChooseGame() => Say("games.capture.choose");
 
-    public void Import(string file, ProfileRow game, string scenario)
+    public void Import(string file, ProfileRow game, string scenario) => ImportRun(file, game, scenario);
+
+    private CaptureRow? ImportRun(string file, ProfileRow game, string scenario)
     {
         var executable = Path.GetFileName(game.Profile.Executable);
         try
@@ -385,16 +391,19 @@ public sealed class GamesViewModel : Observable
             if (FrameStats.FromCsv(File.ReadAllText(file), executable) is not { } stats)
             {
                 Say("games.capture.empty", executable);
-                return;
+                return null;
             }
-            Captures.Insert(0, new CaptureRow(new Capture(Guid.NewGuid(), File.GetLastWriteTimeUtc(file), game.Name,
-                scenario.Trim(), "PresentMon CSV", stats)));
+            var row = new CaptureRow(new Capture(Guid.NewGuid(), File.GetLastWriteTimeUtc(file), game.Name,
+                scenario.Trim(), "PresentMon CSV", stats));
+            Captures.Insert(0, row);
             _store.Save(Captures.Select(c => c.Capture).ToList());
             Say("games.capture.added", stats.Frames);
+            return row;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Say("tasks.failed", e.Message);
+            return null;
         }
     }
 
@@ -435,6 +444,7 @@ public sealed class GamesViewModel : Observable
     {
         Sort();
         foreach (var row in Leftovers) row.Refresh();
+        Guided.Refresh();
         var profiles = Profiles.ToList();
         Profiles.Clear();
         foreach (var row in profiles) Profiles.Add(row with { });

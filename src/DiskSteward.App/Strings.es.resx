@@ -908,4 +908,17 @@
   <data name="games.leftover.empty" xml:space="preserve"><value>No se encontraron carpetas de juegos sobrantes.</value></data>
   <data name="games.leftover.total" xml:space="preserve"><value>{0} carpetas, {1}</value></data>
   <data name="reason.gameLeftover" xml:space="preserve"><value>Quedó tras desinstalar un juego de Steam</value></data>
+  <data name="games.guided" xml:space="preserve"><value>Prueba guiada: ¿ayuda un perfil?</value></data>
+  <data name="games.guided.Idle" xml:space="preserve"><value>Graba {2} pasadas sin el perfil y {2} con él, y luego las compara. Elige el juego y describe la escena arriba.</value></data>
+  <data name="games.guided.Before" xml:space="preserve"><value>{0}, sin su perfil: {1} de {2} pasadas grabadas. Inicia el juego normalmente y juega siempre la misma escena.</value></data>
+  <data name="games.guided.Apply" xml:space="preserve"><value>Las pasadas sin el perfil están listas. Cierra {0} y continúa: se aplica el perfil y el juego vuelve a iniciarse.</value></data>
+  <data name="games.guided.After" xml:space="preserve"><value>{0}, con su perfil: {1} de {2} pasadas grabadas. Abre la grabadora cuando estés en la misma escena.</value></data>
+  <data name="games.guided.Done" xml:space="preserve"><value>{0}: todas las pasadas están grabadas. La comparación está abajo.</value></data>
+  <data name="games.guided.start" xml:space="preserve"><value>Iniciar prueba</value></data>
+  <data name="games.guided.record" xml:space="preserve"><value>Abrir grabadora</value></data>
+  <data name="games.guided.apply" xml:space="preserve"><value>Aplicar perfil y jugar</value></data>
+  <data name="games.guided.nothing" xml:space="preserve"><value>El perfil de {0} no cambia nada, así que no hay nada que comparar.</value></data>
+  <data name="games.guided.session" xml:space="preserve"><value>Termina primero la sesión de juego en curso: las primeras pasadas deben ser sin perfil.</value></data>
+  <data name="games.guided.prompt" xml:space="preserve"><value>Pasada {0} de {1}. Pulsa Intro aquí y vuelve al juego; la grabación empieza en {2} segundos y dura 60</value></data>
+  <data name="games.guided.recorded" xml:space="preserve"><value>Todas las pasadas están grabadas. Puedes cerrar esta ventana.</value></data>
 </root>

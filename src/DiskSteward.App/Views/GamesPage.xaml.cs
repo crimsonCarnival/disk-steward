@@ -87,6 +87,10 @@ public partial class GamesPage : UserControl
         if (((Button)sender).DataContext is ProfileRow row) Model.Play(row);
     }
 
+    private void OnGuided(object sender, RoutedEventArgs e) => Model.Guided.Next(Game.SelectedItem as ProfileRow, Scenario.Text);
+
+    private void OnCancelGuided(object sender, RoutedEventArgs e) => Model.Guided.Cancel();
+
     private void Use(GameRow row)
     {
         Model.Use(row);
