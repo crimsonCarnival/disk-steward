@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-Disk Steward, formerly Stewardex, is a local, offline Windows 11 utility for one person's own PC. English and Spanish.
+Disk Steward is a local, offline Windows 11 utility for one person's own PC. English and Spanish. Source: [github.com/crimsonCarnival/disk-steward](https://github.com/crimsonCarnival/disk-steward).
 
 - [Desktop guide](docs/desktop.md) covers each page, recovery, search syntax and launch switches.
 - [CLI reference](docs/cli.md) lists all commands, flags, defaults, JSON output and exit codes.
@@ -36,6 +36,11 @@ The CLI provides storage analysis, system reports and shared desktop history. Fi
 ## Build, test, run
 
 Requires the .NET 10 SDK.
+
+```powershell
+git clone https://github.com/crimsonCarnival/disk-steward.git
+cd disk-steward
+```
 
 ```powershell
 dotnet build
@@ -94,6 +99,7 @@ dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false 
 - Recent alerts: the busiest processes in the minutes before each alert.
 - Unused apps include Store apps, and app sizes measured from the last scan.
 - Crash log: `%LOCALAPPDATA%\stewardex\logs` (paths and errors only, size-capped).
+- Own title bar: round close, minimize and maximize buttons (Snap Layouts on maximize) and the open page's name; dialogs use the same bar.
 
 ## Recovery behaviour
 
