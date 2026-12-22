@@ -265,7 +265,7 @@
   <data name="scan.up" xml:space="preserve"><value>Subir</value></data>
   <data name="scan.reveal" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
   <data name="scan.resize" xml:space="preserve"><value>Cambiar el tamaño de los paneles</value></data>
-  <data name="scan.rest" xml:space="preserve"><value>Todo lo demás</value></data>
+  <data name="scan.rest" xml:space="preserve"><value>{0} elementos más pequeños</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Elige una carpeta, o suéltala aquí, para ver qué ocupa su espacio.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} en {1} archivos</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Analizando. Archivos encontrados: {0}. {1}</value></data>
@@ -742,4 +742,30 @@
   <data name="review.recycled.result" xml:space="preserve"><value>Enviados a la Papelera: {0} ({2}). Sin mover: {1}.</value></data>
   <data name="review.stopping" xml:space="preserve"><value>Esperando a que termine el elemento actual. Se omitirán los restantes.</value></data>
   <data name="dev.close.elevated" xml:space="preserve"><value>Cerrar sesión elevada</value></data>
+  <data name="scan.review" xml:space="preserve"><value>Revisar y eliminar...</value></data>
+  <data name="scan.review.tip" xml:space="preserve"><value>Revisa los elementos seleccionados y luego envíalos a la Papelera o elimínalos</value></data>
+  <data name="scan.picked" xml:space="preserve"><value>{0} seleccionados, {1}</value></data>
+  <data name="scan.all" xml:space="preserve"><value>Mostrar todo</value></data>
+  <data name="scan.insight.Old" xml:space="preserve"><value>Sin cambios en 6 meses: {0} archivos, {1}</value></data>
+  <data name="scan.insight.Recent" xml:space="preserve"><value>Modificados en los últimos 7 días: {0} archivos, {1}</value></data>
+  <data name="scan.insight.Large" xml:space="preserve"><value>100 MB o más: {0} archivos, {1}</value></data>
+  <data name="scan.insight.Type" xml:space="preserve"><value>{2}: {0} archivos, {1}</value></data>
+  <data name="scan.insight.Duplicates" xml:space="preserve"><value>Copias de más: {0} archivos, {1}</value></data>
+  <data name="scan.type.none" xml:space="preserve"><value>Sin extensión</value></data>
+  <data name="scan.duplicates.find" xml:space="preserve"><value>Buscar duplicados</value></data>
+  <data name="scan.duplicates.working" xml:space="preserve"><value>Comparando el contenido de los archivos...</value></data>
+  <data name="scan.duplicates.none" xml:space="preserve"><value>No hay duplicados de 64 KB o más en esta carpeta.</value></data>
+  <data name="scan.duplicates.same" xml:space="preserve"><value>Igual que {0}</value></data>
+  <data name="scan.capped" xml:space="preserve"><value>Se muestran los {0} más grandes de {1} archivos.</value></data>
+  <data name="scan.preparing" xml:space="preserve"><value>Comprobando la selección...</value></data>
+  <data name="scan.tooMany" xml:space="preserve"><value>Esa selección contiene más de {0} archivos. Abre la carpeta y elige menos.</value></data>
+  <data name="scan.nothing" xml:space="preserve"><value>No hay archivos que eliminar en esa selección.</value></data>
+  <data name="scan.position" xml:space="preserve"><value>Dirección en disco: {0} en {1}. Fragmentos: {2}. ID de archivo: {3}.</value></data>
+  <data name="scan.position.table" xml:space="preserve"><value>Dirección en disco: ninguna propia. El archivo está vacío, o es tan pequeño que se guarda en la tabla de archivos de {0}. ID de archivo: {1}.</value></data>
+  <data name="reason.scan" xml:space="preserve"><value>Archivo que elegiste en el análisis de carpetas</value></data>
+  <data name="reason.scanFolder" xml:space="preserve"><value>Dentro de una carpeta que elegiste en el análisis de carpetas</value></data>
+  <data name="reason.aiRecent" xml:space="preserve"><value>Historial reciente de chats de IA. Una sesión abierta puede necesitarlo.</value></data>
+  <data name="reason.aiManaged" xml:space="preserve"><value>Instalado por una herramienta de IA o un complemento. Quitarlo puede romper el complemento.</value></data>
+  <data name="reason.aiUnknown" xml:space="preserve"><value>Archivo de una herramienta de IA que la aplicación no reconoce. Puede contener inicios de sesión o ajustes.</value></data>
+  <data name="scan.position.admin" xml:space="preserve"><value>Dirección en disco: Windows solo la muestra a administradores, en la unidad {0}. ID de archivo: {1}.</value></data>
 </root>

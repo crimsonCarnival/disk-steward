@@ -36,6 +36,45 @@ public sealed record ScanResult(FolderNode Root, IReadOnlyList<ScannedFile> File
     public long CloudLocalBytes { get; init; }
 
     public int Count(SkipReason reason) => Skipped.Count(s => s.Reason == reason);
+
+    /// <summary>Every counted file inside a folder, at any depth.</summary>
+    public IEnumerable<ScannedFile> Under(string folder)
+    {
+        var inside = folder.TrimEnd('\\') + '\\';
+        return Files.Where(f => f.Directory.Equals(folder, StringComparison.OrdinalIgnoreCase)
+            || f.Directory.StartsWith(inside, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The same scan after some files or folders were removed, without reading the disk again.
+    /// The tree is copied, because other pages may still show this one.
+    /// </summary>
+    public ScanResult Without(IReadOnlySet<string> gone)
+    {
+        var byFolder = Files.ToLookup(f => f.Directory, StringComparer.OrdinalIgnoreCase);
+        var kept = new List<ScannedFile>(Files.Count);
+
+        FolderNode Copy(FolderNode node)
+        {
+            var copy = new FolderNode(node.Name, node.Path);
+            foreach (var file in byFolder[node.Path].Where(f => !gone.Contains(f.Path)))
+            {
+                kept.Add(file);
+                copy.Bytes += file.Length;
+                copy.FileCount++;
+            }
+            foreach (var child in node.Children.Where(c => !gone.Contains(c.Path)).Select(Copy))
+            {
+                copy.Children.Add(child);
+                copy.Bytes += child.Bytes;
+                copy.FileCount += child.FileCount;
+            }
+            return copy;
+        }
+
+        var root = Copy(Root);
+        return this with { Root = root, Files = kept };
+    }
 }
 
 public sealed record ScanProgress(int Files, long Bytes, string CurrentPath);

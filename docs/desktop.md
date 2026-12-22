@@ -33,6 +33,14 @@ Sizes count hard-linked files once per path and can exceed used space. Links and
 
 Choose a folder or drop it onto the page. Cancel if needed. Compare treemap areas and list rows, resize the panels and open a folder from the map or by double-clicking the list. Enter opens the selection and Backspace goes up. Use **Up** or the breadcrumb trail to return. **Show in Explorer** reveals the item. Scan again to see changes made elsewhere.
 
+The map draws 40 tiles at a time. The grey **smaller items** tile stands for the rest: select it to draw them, and **Up** to come back.
+
+The buttons above the map narrow the list to files at any depth: 100 MB or more, unchanged for 6 months, changed in the last 7 days, or one of the four largest file types. **Find duplicates** compares the contents of files of 64 KB or more and lists only the extra copies. The oldest copy stays.
+
+Select items (Ctrl or Shift for several) and choose **Review and delete...** or press Delete. Dependency and build folders the app recognizes go as one item. Any other folder goes file by file, up to 5,000 files, and its empty folders stay. In AI tool folders, chat history less than seven days old, plugin files and files the app does not recognize start unticked.
+
+Selecting a file shows its NTFS file ID. When the app runs as administrator it also shows the disk address: the byte offset on the volume where the file starts, and how many pieces it is in. This is not a memory address; only data a program has loaded has one.
+
 ## Review, move and recover files
 
 1. Choose **Review selected** from a results page. Inspect the paths, sizes, reasons, risks and recovery options. Use individual checkboxes, **Select all** or **Select none**.

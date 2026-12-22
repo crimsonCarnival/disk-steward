@@ -6,6 +6,12 @@
     <UserControl.Resources>
         <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
         <BooleanToVisibilityConverter x:Key="Visible"/>
+        <Style x:Key="Finding" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
         <!-- A treemap tile: the colour is a soft wash so text stays readable in light and dark. -->
         <Style x:Key="Tile" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
@@ -61,14 +67,49 @@
             </DockPanel>
             <ContentControl Content="{Binding Warning, Mode=OneWay}" Style="{StaticResource Notice}"/>
             <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" FontSize="16" Margin="0,0,0,8"/>
+            <DockPanel Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
+                <Button DockPanel.Dock="Right" Content="{app:T scan.duplicates.find}" Click="OnFindDuplicates" Margin="0,0,0,8"
+                        Style="{StaticResource Finding}" VerticalAlignment="Top" IsEnabled="{Binding CanFindDuplicates, Mode=OneWay}"/>
+                <Button DockPanel.Dock="Left" Content="{app:T scan.all}" Click="OnShowAll" Style="{StaticResource Finding}" VerticalAlignment="Top"
+                        Visibility="{Binding IsFiltered, Mode=OneWay, Converter={StaticResource Visible}}"/>
+                <ItemsControl ItemsSource="{Binding Insights}" IsTabStop="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button x:Name="Chip" Content="{Binding Text, Mode=OneWay}" Click="OnInsight" Style="{StaticResource Finding}"/>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsActive, Mode=OneWay}" Value="True">
+                                    <Setter TargetName="Chip" Property="FontWeight" Value="SemiBold"/>
+                                    <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
         </StackPanel>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button DockPanel.Dock="Right" Content="{app:T scan.reveal}" Click="OnReveal" IsEnabled="{Binding HasScan, Mode=OneWay}"/>
+            <Button DockPanel.Dock="Right" Content="{app:T scan.review}" Click="OnReview" Margin="0,0,8,0"
+                    ToolTip="{app:T scan.review.tip}" IsEnabled="{Binding CanReview, Mode=OneWay}"/>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Picked, Mode=OneWay}" Style="{StaticResource Secondary}"
+                       VerticalAlignment="Center" Margin="0,0,12,0"/>
             <TextBlock Text="{Binding Message, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                        Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite"/>
         </DockPanel>
 
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Position, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                    <Style.Triggers>
+                        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding About, Mode=OneWay}" Style="{DynamicResource AboutHost}"
                         ContentTemplate="{DynamicResource AboutItem}"/>
 
@@ -83,7 +124,7 @@
             <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"
                           Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}"
                           AutomationProperties.Name="{app:T scan.resize}"/>
-            <ListBox x:Name="List" Grid.Row="2" ItemsSource="{Binding Rows}"
+            <ListBox x:Name="List" Grid.Row="2" SelectionMode="Extended" ItemsSource="{Binding Rows}"
                      Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}" ItemContainerStyle="{StaticResource PathRow}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
                      MouseDoubleClick="OnListDoubleClick" KeyDown="OnListKey" SelectionChanged="OnSelected" AutomationProperties.Name="{app:T nav.folders}">

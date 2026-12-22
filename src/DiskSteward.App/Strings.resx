@@ -265,7 +265,7 @@
   <data name="scan.up" xml:space="preserve"><value>Up</value></data>
   <data name="scan.reveal" xml:space="preserve"><value>Show in Explorer</value></data>
   <data name="scan.resize" xml:space="preserve"><value>Resize panels</value></data>
-  <data name="scan.rest" xml:space="preserve"><value>Everything else</value></data>
+  <data name="scan.rest" xml:space="preserve"><value>{0} smaller items</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Choose a folder, or drop one here, to see what takes up its space.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} in {1} files</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Scanning. Files found: {0}. {1}</value></data>
@@ -742,4 +742,30 @@
   <data name="review.recycled.result" xml:space="preserve"><value>Sent to Recycle Bin: {0} ({2}). Not moved: {1}.</value></data>
   <data name="review.stopping" xml:space="preserve"><value>Waiting for the current item to finish. Remaining items will be skipped.</value></data>
   <data name="dev.close.elevated" xml:space="preserve"><value>Close elevated session</value></data>
+  <data name="scan.review" xml:space="preserve"><value>Review and delete...</value></data>
+  <data name="scan.review.tip" xml:space="preserve"><value>Preview the selected items, then send them to the Recycle Bin or delete them</value></data>
+  <data name="scan.picked" xml:space="preserve"><value>{0} selected, {1}</value></data>
+  <data name="scan.all" xml:space="preserve"><value>Show everything</value></data>
+  <data name="scan.insight.Old" xml:space="preserve"><value>Unchanged for 6 months: {0} files, {1}</value></data>
+  <data name="scan.insight.Recent" xml:space="preserve"><value>Changed in the last 7 days: {0} files, {1}</value></data>
+  <data name="scan.insight.Large" xml:space="preserve"><value>100 MB or more: {0} files, {1}</value></data>
+  <data name="scan.insight.Type" xml:space="preserve"><value>{2}: {0} files, {1}</value></data>
+  <data name="scan.insight.Duplicates" xml:space="preserve"><value>Extra copies: {0} files, {1}</value></data>
+  <data name="scan.type.none" xml:space="preserve"><value>No extension</value></data>
+  <data name="scan.duplicates.find" xml:space="preserve"><value>Find duplicates</value></data>
+  <data name="scan.duplicates.working" xml:space="preserve"><value>Comparing file contents...</value></data>
+  <data name="scan.duplicates.none" xml:space="preserve"><value>No duplicates of 64 KB or more in this folder.</value></data>
+  <data name="scan.duplicates.same" xml:space="preserve"><value>Same as {0}</value></data>
+  <data name="scan.capped" xml:space="preserve"><value>Listing the {0} largest of {1} files.</value></data>
+  <data name="scan.preparing" xml:space="preserve"><value>Checking the selection...</value></data>
+  <data name="scan.tooMany" xml:space="preserve"><value>That selection holds more than {0} files. Open the folder and choose fewer.</value></data>
+  <data name="scan.nothing" xml:space="preserve"><value>There are no files to remove in that selection.</value></data>
+  <data name="scan.position" xml:space="preserve"><value>Disk address: {0} on {1}. Pieces: {2}. File ID: {3}.</value></data>
+  <data name="scan.position.table" xml:space="preserve"><value>Disk address: none of its own. The file is empty, or small enough to live inside the file table of {0}. File ID: {1}.</value></data>
+  <data name="reason.scan" xml:space="preserve"><value>File you selected in Folder scan</value></data>
+  <data name="reason.scanFolder" xml:space="preserve"><value>Inside a folder you selected in Folder scan</value></data>
+  <data name="reason.aiRecent" xml:space="preserve"><value>Recent AI chat history. A session that is still open may need it.</value></data>
+  <data name="reason.aiManaged" xml:space="preserve"><value>Installed by an AI tool or a plugin. Removing it can break the plugin.</value></data>
+  <data name="reason.aiUnknown" xml:space="preserve"><value>AI tool file the app does not recognise. It may hold sign-ins or settings.</value></data>
+  <data name="scan.position.admin" xml:space="preserve"><value>Disk address: Windows shows it only to administrators, for drive {0}. File ID: {1}.</value></data>
 </root>

@@ -11,8 +11,6 @@ namespace DiskSteward.App.Views;
 
 public partial class FolderScanPage : UserControl
 {
-    private const int MaxTiles = 40;
-
     public FolderScanPage()
     {
         InitializeComponent();
@@ -59,14 +57,31 @@ public partial class FolderScanPage : UserControl
 
     private void OnListDoubleClick(object sender, MouseButtonEventArgs e) => OpenSelected();
 
-    private void OnSelected(object sender, SelectionChangedEventArgs e) => Model.Explain((List.SelectedItem as ScanRow)?.Path);
+    private void OnSelected(object sender, SelectionChangedEventArgs e) => Model.Pick(List.SelectedItems.Cast<ScanRow>().ToList());
 
-    private void OnListKey(object sender, KeyEventArgs e)
+    private void OnInsight(object sender, RoutedEventArgs e) => Model.Filter(((InsightRow)((FrameworkElement)sender).DataContext).Insight);
+
+    private void OnShowAll(object sender, RoutedEventArgs e) => Model.Filter(null);
+
+    private async void OnFindDuplicates(object sender, RoutedEventArgs e) => await Model.FindDuplicatesAsync();
+
+    private async void OnReview(object sender, RoutedEventArgs e) => await ReviewAsync();
+
+    /// <summary>Nothing is removed here: the review window asks, and its executor checks every item again.</summary>
+    private async Task ReviewAsync()
+    {
+        if (Window.GetWindow(this) is not MainWindow window || await Model.PrepareAsync() is not { } candidates) return;
+        await window.ReviewAsync(candidates);
+        await Model.AfterReviewAsync(candidates);
+    }
+
+    private async void OnListKey(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) OpenSelected();
         else if (e.Key == Key.Back) Model.Up();
-        else return;
+        else if (e.Key != Key.Delete) return;
         e.Handled = true;
+        if (e.Key == Key.Delete) await ReviewAsync();
     }
 
     private void OpenSelected()
@@ -82,8 +97,9 @@ public partial class FolderScanPage : UserControl
         if (DataContext is not FolderScanViewModel model) return;
 
         var rows = model.Rows.Where(r => r.Entry.Bytes > 0).ToList();
-        var shown = rows.Take(MaxTiles).ToList();
-        var rest = rows.Skip(MaxTiles).Sum(r => r.Entry.Bytes);
+        var shown = rows.Skip(model.MapStart).Take(FolderScanViewModel.MaxTiles).ToList();
+        var smaller = rows.Skip(model.MapStart + FolderScanViewModel.MaxTiles).ToList();
+        var rest = smaller.Sum(r => r.Entry.Bytes);
         var values = shown.Select(r => (double)r.Entry.Bytes).ToList();
         // The remainder goes in at its sorted position so the layout stays squarish.
         var restAt = rest == 0 ? -1 : values.FindIndex(v => v < rest) is var at and >= 0 ? at : values.Count;
@@ -94,7 +110,7 @@ public partial class FolderScanPage : UserControl
         for (var i = 0; i < tiles.Count; i++)
         {
             var row = i == restAt ? null : shown[next++];
-            Add(tiles[i], row, row?.Name ?? Loc.T("scan.rest"), row?.Size ?? Loc.Size(rest));
+            Add(tiles[i], row, row?.Name ?? Loc.F("scan.rest", smaller.Count.ToString("N0", Loc.Instance.Culture)), row?.Size ?? Loc.Size(rest));
         }
     }
 
@@ -121,6 +137,7 @@ public partial class FolderScanPage : UserControl
         {
             if (row?.Entry.Folder is { } folder) Model.Open(folder);
             else if (row is not null) { List.SelectedItem = row; List.ScrollIntoView(row); }
+            else Model.ShowSmaller();
         };
         Canvas.SetLeft(button, tile.X);
         Canvas.SetTop(button, tile.Y);

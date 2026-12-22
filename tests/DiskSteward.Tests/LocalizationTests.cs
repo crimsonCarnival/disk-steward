@@ -56,6 +56,7 @@ public partial class LocalizationTests
         used.UnionWith(Names<DriveArea>("area."));
         used.UnionWith(Names<DriveArea>("area.hint."));
         used.UnionWith(Names<RemovalRisk>("risk."));
+        used.UnionWith(Names<InsightKind>("scan.insight."));
         used.UnionWith(Names<FolderChangeKind>("storage.change."));
         used.UnionWith(SystemSettings.Keys.Select(k => "setting." + k));
         used.UnionWith(Names<RestorePointOutcome>("restore."));

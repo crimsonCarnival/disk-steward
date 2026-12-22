@@ -38,7 +38,7 @@ public static class AiFiles
             foreach (var (file, parts) in Walk(root, [".git"], maxDepth: 16, ct))
                 if (Classify(folder, parts) is { } kind)
                     found.Add(Make(tool, kind, file, Project(parts),
-                        managed: parts.SkipLast(1).Any(p => ManagedFolders.Contains(p, StringComparer.OrdinalIgnoreCase))));
+                        managed: IsManaged(parts)));
         }
 
         foreach (var root in projectRoots)
@@ -63,6 +63,29 @@ public static class AiFiles
     /// <summary>Recent history may belong to a session that is still open.</summary>
     public static bool CanRemove(AiFile file, DateTime nowUtc) =>
         !file.Managed && (file.Kind != AiKind.History || nowUtc - file.ModifiedUtc >= TimeSpan.FromDays(MinimumHistoryAgeDays));
+
+    /// <summary>
+    /// Why a file in an AI tool's folder should not be ticked for the user, as a reason key. Null when it may be,
+    /// or when it is not in such a folder. Lets pages that list any file follow the same rules as this allowlist.
+    /// </summary>
+    public static string? Caution(string profile, string path, DateTime nowUtc)
+    {
+        foreach (var (folder, tool) in Tools)
+        {
+            var root = Path.Combine(profile, folder) + '\\';
+            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) continue;
+            var parts = path[root.Length..].Split('\\');
+            if (Classify(folder, parts) is not { } kind) return "reason.aiUnknown";
+            var file = new FileInfo(path);
+            if (!file.Exists) return null; // The review reports missing files itself.
+            var item = Make(tool, kind, file, "", IsManaged(parts));
+            return CanRemove(item, nowUtc) ? null : item.Managed ? "reason.aiManaged" : "reason.aiRecent";
+        }
+        return null;
+    }
+
+    private static bool IsManaged(string[] parts) =>
+        parts.SkipLast(1).Any(p => ManagedFolders.Contains(p, StringComparer.OrdinalIgnoreCase));
 
     private static AiFile Make(string tool, AiKind kind, FileInfo file, string project, bool managed) =>
         new(tool, kind, file.FullName, project, file.Length, file.LastWriteTimeUtc, managed);
