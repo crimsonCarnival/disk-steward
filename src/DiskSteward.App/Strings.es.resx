@@ -948,4 +948,9 @@
   <data name="drivers.search" xml:space="preserve"><value>Buscar controladores</value></data>
   <data name="drivers.rollback" xml:space="preserve"><value>Si un controlador nuevo da problemas: Administrador de dispositivos, Propiedades del dispositivo, Controlador, Revertir al controlador anterior.</value></data>
   <data name="drivers.manager" xml:space="preserve"><value>Abrir Administrador de dispositivos</value></data>
+  <data name="drivers.selectAll" xml:space="preserve"><value>Seleccionar todos los controladores</value></data>
+  <data name="drivers.selectNone" xml:space="preserve"><value>No seleccionar ninguno</value></data>
+  <data name="drivers.state.UpdateAvailable" xml:space="preserve"><value>Actualización disponible</value></data>
+  <data name="drivers.state.NotChecked" xml:space="preserve"><value>Sin comprobar todavía</value></data>
+  <data name="drivers.state.NoUpdate" xml:space="preserve"><value>Sin actualizaciones</value></data>
 </root>

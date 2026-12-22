@@ -18,7 +18,7 @@ public partial class DriversPage : UserControl
     // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
     private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (IsVisible && !Model.Loaded) await Model.LoadAsync();
+        if (IsVisible) await Model.OpenAsync();
     }
 
     private async void OnCheck(object sender, RoutedEventArgs e) => await Model.CheckAsync();

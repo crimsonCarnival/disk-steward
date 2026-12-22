@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
+using System.Windows.Data;
 using Microsoft.Win32;
 using DiskSteward.Core;
 
@@ -22,8 +23,25 @@ public sealed class DriverOfferRow(DriverOffer offer, InstalledDriver? installed
     public void Refresh() => Notify(string.Empty);
 }
 
-public sealed record DriverRow(InstalledDriver Driver)
+public enum DriverState { UpdateAvailable, NotChecked, NoUpdate }
+
+/// <param name="Offer">Its update, shared with the list of updates, so a tick in one shows in the other.</param>
+public sealed record DriverRow(InstalledDriver Driver, DriverOfferRow? Offer, DriverState State)
 {
+    public bool HasUpdate => Offer is not null;
+    public string Group => Loc.T($"drivers.state.{State}");
+
+    /// <summary>Drivers with an update come first. The rest keeps its order.</summary>
+    internal static IReadOnlyList<DriverRow> Of(IReadOnlyList<InstalledDriver> installed, IEnumerable<DriverOfferRow> offers, bool wasChecked)
+    {
+        // Several drivers can share a hardware ID. The update belongs to the one it is compared with.
+        var updates = offers.Select(o => (Offer: o, Driver: InstalledDrivers.For(o.Offer, installed))).Where(p => p.Driver is not null)
+            .GroupBy(p => p.Driver!).ToDictionary(g => g.Key, g => g.MaxBy(p => p.Offer.Offer.Date).Offer);
+        return installed.Select(d => updates.TryGetValue(d, out var offer) ? new DriverRow(d, offer, DriverState.UpdateAvailable)
+                : new DriverRow(d, null, wasChecked ? DriverState.NoUpdate : DriverState.NotChecked))
+            .OrderBy(r => r.State).ToList();
+    }
+
     public string Name => Driver.Device;
     public string Detail => string.Join("  ·  ", new[] { Driver.Provider, Driver.Class }.Where(s => s.Length > 0));
     public string Version => Driver.Version;
@@ -52,7 +70,7 @@ public static class DriverGlyph
 public sealed record DriverMaker(string Name, string Address);
 
 /// <summary>Installed drivers, and the updates Windows Update has for them.</summary>
-public sealed class DriversViewModel(HistoryStore history, bool elevated, Action changed) : WorkingViewModel
+public sealed class DriversViewModel : WorkingViewModel
 {
     private static readonly DriverMaker[] GraphicsMakers =
     [
@@ -61,11 +79,20 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
         new("Intel", "https://www.intel.com/content/www/us/en/download-center/home.html"),
     ];
 
+    private readonly HistoryStore _history;
+    private readonly bool _elevated;
+    private readonly Action _changed;
     private readonly DriverUpdates _updates = new();
     private IReadOnlyList<InstalledDriver> _installed = [];
     private (string Key, object[] Args)? _message;
     private bool _checked, _selectingAll;
     private string _search = "";
+
+    public DriversViewModel(HistoryStore history, bool elevated, Action changed)
+    {
+        (_history, _elevated, _changed) = (history, elevated, changed);
+        CollectionViewSource.GetDefaultView(Installed).GroupDescriptions.Add(new PropertyGroupDescription(nameof(DriverRow.Group)));
+    }
 
     public override string PageKey => "nav.drivers";
     public ObservableCollection<DriverOfferRow> Offers { get; } = [];
@@ -76,9 +103,11 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
     public string Search { get => _search; set { Set(ref _search, value); ShowInstalled(); } }
     protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string OffersHint => IsBusy || Offers.Count > 0 ? "" : Loc.T(_checked ? "drivers.none" : "drivers.notChecked");
-    public bool NeedsAdministrator => !elevated;
+    public bool NeedsAdministrator => !_elevated;
     public bool CanSelectAll => IsIdle && Offers.Any(o => o.CanSelect);
-    public bool CanInstall => IsIdle && elevated && Selected.Count > 0;
+    private bool AllSelected => Offers.Any(o => o.CanSelect) && Offers.All(o => o.IsSelected || !o.CanSelect);
+    public string SelectAllText => Loc.T(AllSelected ? "drivers.selectNone" : "drivers.selectAll");
+    public bool CanInstall => IsIdle && _elevated && Selected.Count > 0;
     public IReadOnlyList<DriverOfferRow> Selected => Offers.Where(o => o.IsSelected).ToList();
     public string Summary => Offers.Count == 0 ? "" : Loc.F("drivers.summary", Offers.Count, Selected.Count, Loc.Size(Selected.Sum(o => o.Offer.Bytes)));
 
@@ -102,7 +131,15 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
             Makers.Add(maker);
     }
 
-    /// <summary>Only when asked for: it sends this PC's device IDs to Microsoft, as Windows Update itself does.</summary>
+    /// <summary>Reads the installed drivers, then looks for updates of them. Once, when the page is first opened.</summary>
+    public async Task OpenAsync()
+    {
+        if (Loaded || IsBusy) return;
+        await LoadAsync();
+        await CheckAsync();
+    }
+
+    /// <summary>Sends this PC's device IDs to Microsoft, as Windows Update itself does.</summary>
     public async Task CheckAsync()
     {
         if (IsBusy) return;
@@ -124,6 +161,7 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
                 Offers.Add(row);
             }
             _checked = true;
+            ShowInstalled();
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException)
         {
@@ -134,7 +172,7 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
     public void SelectAll()
     {
         _selectingAll = true;
-        var select = Offers.Any(o => o.CanSelect && !o.IsSelected);
+        var select = !AllSelected;
         foreach (var row in Offers) row.IsSelected = select;
         _selectingAll = false;
         SelectionChanged();
@@ -152,10 +190,10 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
             {
                 if (job.Token.IsCancellationRequested) break;
                 job.Report("drivers.installing", results.Count + 1, rows.Count, row.Name);
-                results.Add(await Task.Run(() => _updates.Install(row.Offer, history)));
+                results.Add(await Task.Run(() => _updates.Install(row.Offer, _history)));
             }
         }
-        changed();
+        _changed();
         await LoadAsync();
         await SearchAsync();
         Say(results.Contains(DriverResult.RestartNeeded) ? "drivers.done.restart" : "drivers.done",
@@ -172,14 +210,15 @@ public sealed class DriversViewModel(HistoryStore history, bool elevated, Action
     private void ShowInstalled()
     {
         Installed.Clear();
-        foreach (var driver in _installed.Where(d => new[] { d.Device, d.Provider, d.Class, d.Version }
-                     .Any(t => t.Contains(Search, StringComparison.CurrentCultureIgnoreCase)))) Installed.Add(new DriverRow(driver));
+        foreach (var row in DriverRow.Of(_installed, Offers, _checked).Where(r => new[] { r.Driver.Device, r.Driver.Provider, r.Driver.Class, r.Driver.Version }
+                     .Any(t => t.Contains(Search, StringComparison.CurrentCultureIgnoreCase)))) Installed.Add(row);
     }
 
     private void SelectionChanged()
     {
         Notify(nameof(CanInstall));
         Notify(nameof(CanSelectAll));
+        Notify(nameof(SelectAllText));
         Notify(nameof(Summary));
     }
 

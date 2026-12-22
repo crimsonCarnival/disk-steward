@@ -1,3 +1,4 @@
+using DiskSteward.App.ViewModels;
 using DiskSteward.Core;
 using Microsoft.Win32;
 
@@ -53,5 +54,20 @@ public sealed class DriverTests : IDisposable
         Assert.True(Offer().CanInstall);
         Assert.False(Offer("Firmware").CanInstall);
         Assert.False(Offer(license: false).CanInstall);
+    }
+
+    [Fact]
+    public void Installed_drivers_with_an_update_come_first_and_share_its_tick()
+    {
+        InstalledDriver Card(string device, string id) => new(device, "Display", "1.0", null, "Maker", id);
+        var installed = new[] { Card("A", "x"), Card("B", @"PCI\VEN_1&DEV_2"), Card("C", "") };
+        var offer = new DriverOfferRow(Offer(), installed[1]);
+
+        Assert.All(DriverRow.Of(installed, [], wasChecked: false), r => Assert.Equal(DriverState.NotChecked, r.State));
+        var rows = DriverRow.Of(installed, [offer], wasChecked: true);
+
+        Assert.Equal([("B", DriverState.UpdateAvailable), ("A", DriverState.NoUpdate), ("C", DriverState.NoUpdate)], rows.Select(r => (r.Name, r.State)));
+        rows[0].Offer!.IsSelected = true;
+        Assert.True(offer.IsSelected);
     }
 }
