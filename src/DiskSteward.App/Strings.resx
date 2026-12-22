@@ -920,7 +920,7 @@
   <data name="games.guided.Done" xml:space="preserve"><value>{0}: all runs are recorded. The comparison is below.</value></data>
   <data name="games.guided.start" xml:space="preserve"><value>Start test</value></data>
   <data name="games.guided.record" xml:space="preserve"><value>Open recorder</value></data>
-  <data name="games.guided.apply" xml:space="preserve"><value>Apply profile and play</value></data>
+  <data name="games.guided.play" xml:space="preserve"><value>Apply profile and play</value></data>
   <data name="games.guided.nothing" xml:space="preserve"><value>The profile of {0} changes nothing, so there is nothing to compare.</value></data>
   <data name="games.guided.session" xml:space="preserve"><value>End the running game session first: the first runs must be without a profile.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Run {0} of {1}. Press Enter here and return to the game; recording starts in {2} seconds and lasts 60</value></data>

@@ -42,7 +42,7 @@ public sealed class GuidedTestViewModel : Observable
     public string ActionText => Loc.T(Step switch
     {
         GuidedStep.Before or GuidedStep.After => "games.guided.record",
-        GuidedStep.Apply => "games.guided.apply",
+        GuidedStep.Apply => "games.guided.play",
         _ => "games.guided.start",
     });
 

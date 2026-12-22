@@ -39,6 +39,7 @@ public sealed class GuidedTestTests : IDisposable
         Assert.Equal((GuidedStep.Before, 0), (_test.Step, _played));
         Recorded();
         Assert.Equal(GuidedStep.Apply, _test.Step);
+        Assert.DoesNotContain("games.guided", _test.ActionText);
         _test.Next(null, "");
         Assert.Equal((GuidedStep.After, 1), (_test.Step, _played));
         _test.Next(null, "");

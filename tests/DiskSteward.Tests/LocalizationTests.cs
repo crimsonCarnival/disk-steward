@@ -26,6 +26,11 @@ public partial class LocalizationTests
         }
     }
 
+    /// <summary>The build ignores case in names and drops the second of two that differ only by it.</summary>
+    [Fact]
+    public void No_two_keys_differ_only_by_case() =>
+        Assert.Empty(Load("Strings.resx").Keys.GroupBy(k => k, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key));
+
     [Fact]
     public void Every_key_the_app_asks_for_exists()
     {
