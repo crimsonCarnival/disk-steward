@@ -35,7 +35,7 @@ public sealed record InsightRow(Insight Insight, bool IsActive)
         Loc.Size(Insight.Bytes), Insight.Type.Length == 0 ? Loc.T("scan.type.none") : Insight.Type);
 }
 
-public sealed class FolderScanViewModel : WorkingViewModel
+public sealed class FolderScanViewModel : WorkingViewModel, IScanHolder
 {
     /// <summary>Tiles drawn at once. More would be too small to read or click.</summary>
     public const int MaxTiles = 40;
@@ -55,6 +55,7 @@ public sealed class FolderScanViewModel : WorkingViewModel
     private FolderMap? _map;
     private AreaClassifier? _areas;
     private IReadOnlyDictionary<FolderNode, DriveArea>? _folderAreas;
+    private (string Root, string[] Open)? _freed; // What was on screen, to scan and open it again.
     private (string Key, object[] Args)? _message;
 
     public ObservableCollection<FolderNode> Crumbs { get; } = [];
@@ -88,7 +89,8 @@ public sealed class FolderScanViewModel : WorkingViewModel
     /// <summary>Where the selected file starts on disk. Empty for folders and when Windows does not say.</summary>
     public string Position { get => _position; private set => Set(ref _position, value); }
     public bool HasScan => _scan is not null;
-    public string Hint => _scan is null && !IsBusy ? Loc.T("scan.drop") : "";
+    public string Hint => _scan is not null || IsBusy ? ""
+        : _freed is { } freed ? Loc.F("scan.freed", freed.Root) : Loc.T("scan.drop");
     protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
 
     public string Summary => Crumbs.LastOrDefault() is { } folder
@@ -137,11 +139,29 @@ public sealed class FolderScanViewModel : WorkingViewModel
 
     public async Task RescanAsync()
     {
-        if (IsBusy || _scan is not { } scan) return;
-        var path = Crumbs.Skip(1).Select(folder => folder.Path).ToArray();
-        await ScanAsync(scan.Root.Path);
-        if (ReferenceEquals(scan, _scan) || _scan is not { Canceled: false }) return;
-        Reopen(path);
+        var before = _scan;
+        if (IsBusy || (before is null ? _freed : OnScreen(before)) is not { } last) return;
+        await ScanAsync(last.Root);
+        if (ReferenceEquals(before, _scan) || _scan is not { Canceled: false }) return;
+        Reopen(last.Open);
+    }
+
+    private (string Root, string[] Open) OnScreen(ScanResult scan) =>
+        (scan.Root.Path, Crumbs.Skip(1).Select(folder => folder.Path).ToArray());
+
+    bool IScanHolder.CanFree => _scan is not null && IsIdle;
+
+    void IScanHolder.Free()
+    {
+        _freed = OnScreen(_scan!);
+        (_scan, _areas, _folderAreas, _map, _message) = (null, null, null, null, null);
+        (_filter, _insights, _keepers, MapStart) = (null, [], new Dictionary<string, string>(), 0);
+        Crumbs.Clear();
+        Rows.Clear();
+        Insights.Clear();
+        Pick([]);
+        Notify(string.Empty);
+        Changed?.Invoke();
     }
 
     /// <summary>Walks back down to the folder that was open, as far as it still exists.</summary>

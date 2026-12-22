@@ -4,7 +4,7 @@ using DiskSteward.Core;
 
 namespace DiskSteward.App.ViewModels;
 
-public sealed class MainViewModel : WorkingViewModel
+public sealed class MainViewModel : WorkingViewModel, IScanHolder
 {
     private const long Mb = 1024 * 1024;
     private long _largeMb = 100, _duplicateMb = 1;
@@ -18,6 +18,7 @@ public sealed class MainViewModel : WorkingViewModel
     private readonly Dictionary<string, AreaScan> _maps = new(StringComparer.OrdinalIgnoreCase);
 
     private ScanResult? _scan;
+    private string? _freed; // The place of a scan that was cleared.
     private (string Key, object[] Args)? _status;
 
     public MainViewModel(PathGuard guard, HistoryStore history, bool elevated, int interrupted,
@@ -46,6 +47,7 @@ public sealed class MainViewModel : WorkingViewModel
         History.Reload();
         Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
             WindowsSpace, Drivers, Tuning, History) { Front = this };
+        IdleScans = new IdleScans(this, FolderScan, Unused);
         Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
         FolderScan.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
     }
@@ -150,6 +152,22 @@ public sealed class MainViewModel : WorkingViewModel
 
     public string VolumeNote { get; private set; } = "";
 
+    internal IdleScans IdleScans { get; }
+
+    // Ticked files are a choice the user has not finished making.
+    bool IScanHolder.CanFree => _scan is not null && IsIdle && !LargeFiles.Concat(Duplicates).Any(f => f.IsSelected);
+
+    void IScanHolder.Free()
+    {
+        _freed = _scan!.Root.Path;
+        _scan = null;
+        About = null;
+        LargeFiles.Clear();
+        Duplicates.Clear();
+        ShowScanText();
+    }
+
+    public string ScanHint => _freed is not null ? Loc.F("scan.freed", _freed) : Loc.T("storage.summary.empty");
     public bool HasScan => _scan is not null;
     public string ScanSize => _scan is null ? "" : Loc.Size(_scan.Root.Bytes);
     public string ScanDetail => _scan is null ? "" : Loc.F("storage.summary.detail",
@@ -386,6 +404,7 @@ public sealed class MainViewModel : WorkingViewModel
         Notify(nameof(PartialWarning));
         Notify(nameof(ScanFacts));
         Notify(nameof(HasScan));
+        Notify(nameof(ScanHint));
         Notify(nameof(ScanSize));
         Notify(nameof(ScanDetail));
         Notify(nameof(TitleDetail));

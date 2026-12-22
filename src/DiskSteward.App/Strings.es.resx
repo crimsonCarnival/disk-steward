@@ -264,6 +264,7 @@
   <data name="scan.up" xml:space="preserve"><value>Subir</value></data>
   <data name="scan.reveal" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
   <data name="scan.resize" xml:space="preserve"><value>Cambiar el tamaño de los paneles</value></data>
+  <data name="scan.freed" xml:space="preserve"><value>El análisis de {0} se borró para usar menos memoria. Actualiza esta página para analizarlo de nuevo.</value></data>
   <data name="scan.rest" xml:space="preserve"><value>{0} elementos más pequeños</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Elige una carpeta, o suéltala aquí, para ver qué ocupa su espacio.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} en {1} archivos</value></data>

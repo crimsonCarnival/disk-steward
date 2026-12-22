@@ -31,11 +31,21 @@ public partial class MainWindow : Window
         Loaded += (_, _) => _model.RefreshOverview();
         IsVisibleChanged += (_, _) => WatchProcesses();
         StateChanged += (_, _) => WatchProcesses();
+        _model.Monitor.Ticked += () => _model.IdleScans.Check(ScanOnScreen(), DateTime.UtcNow);
     }
 
     /// <summary>Listing every process is the costly part of monitoring, so it runs only while its figures can be seen.</summary>
     private void WatchProcesses() => _model.Monitor.ShowProcesses = IsVisible && WindowState != WindowState.Minimized
         && (Nav.SelectedIndex == 0 || Nav.SelectedItem == GamesTab);
+
+    /// <summary>The page whose scan the user can see now. A minimized or hidden window shows none.</summary>
+    private IScanHolder? ScanOnScreen() => !IsVisible || WindowState == WindowState.Minimized ? null : Nav.SelectedItem switch
+    {
+        var tab when tab == StorageTab || tab == AppsTab => _model, // Apps shows sizes the drive scan measured.
+        var tab when tab == FolderTab => _model.FolderScan,
+        var tab when tab == UnusedTab => _model.Unused,
+        _ => null, // The dashboard keeps its own totals.
+    };
 
     private void AddMenus()
     {

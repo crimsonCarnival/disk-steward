@@ -264,6 +264,7 @@
   <data name="scan.up" xml:space="preserve"><value>Up</value></data>
   <data name="scan.reveal" xml:space="preserve"><value>Show in Explorer</value></data>
   <data name="scan.resize" xml:space="preserve"><value>Resize panels</value></data>
+  <data name="scan.freed" xml:space="preserve"><value>The scan of {0} was cleared to use less memory. Refresh this page to scan it again.</value></data>
   <data name="scan.rest" xml:space="preserve"><value>{0} smaller items</value></data>
   <data name="scan.drop" xml:space="preserve"><value>Choose a folder, or drop one here, to see what takes up its space.</value></data>
   <data name="scan.summary" xml:space="preserve"><value>{0} in {1} files</value></data>
