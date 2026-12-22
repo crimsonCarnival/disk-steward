@@ -95,6 +95,9 @@ public sealed class FolderScanViewModel : WorkingViewModel
         ? Loc.F("scan.summary", Loc.Size(folder.Bytes), folder.FileCount.ToString("N0", Loc.Instance.Culture))
         : "";
 
+    /// <summary>The open folder and its size, for the title bar.</summary>
+    public string TitleText => Crumbs.LastOrDefault() is { } folder ? $"{ScanStatus.Shorten(folder.Path, 50)} ({Loc.Size(folder.Bytes)})" : "";
+
     public string Warning => string.Join(" ",
         new[] { ScanNotes.Warning(_scan), ScanNotes.Facts(_scan) }.Where(s => s.Length > 0));
 

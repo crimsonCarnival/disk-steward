@@ -42,8 +42,8 @@ public sealed class MainViewModel : WorkingViewModel
         LoadDrives();
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
         History.Reload();
-        Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, RecycleBin, Developer, Ai, Tasks,
-            WindowsSpace, Tuning, History) { Front = this };
+        Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
+        FolderScan.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
     }
 
     public PathGuard Guard { get; }
@@ -117,6 +117,21 @@ public sealed class MainViewModel : WorkingViewModel
     public override string PageKey => "nav.storage";
     public PreparingViewModel Preparing { get; } = new();
     public ActivityViewModel Activity { get; }
+
+    /// <summary>Beside the page name in the title bar: what is scanned, free space on the Windows drive, and elevation.</summary>
+    public string TitleDetail
+    {
+        get
+        {
+            var scanned = Activity.Front == FolderScan ? FolderScan.TitleText
+                : Activity.Front == this && _scan is { } scan ? $"{ScanStatus.Shorten(scan.Root.Path, 50)} ({Loc.Size(scan.Root.Bytes)})"
+                : "";
+            var system = Path.GetPathRoot(Environment.SystemDirectory)!;
+            var free = Drives.FirstOrDefault(d => d.Root.Equals(system, StringComparison.OrdinalIgnoreCase)) is { } drive
+                ? $"{system.TrimEnd('\\')} {drive.Free}" : "";
+            return string.Join("  ·  ", new[] { scanned, free, _elevated ? Loc.T("app.administrator") : "" }.Where(s => s.Length > 0));
+        }
+    }
 
     public string Status => _status is { } s
         ? Loc.F(s.Key, s.Args.Select(a => a is Bytes b ? Loc.Size(b.Value) : a).ToArray())
@@ -202,6 +217,7 @@ public sealed class MainViewModel : WorkingViewModel
             catch (IOException) { } // Removed while listing.
         }
         ScanPath = path;
+        Notify(nameof(TitleDetail));
     }
 
     private DriveRow ToRow(DriveInfo drive)
@@ -366,6 +382,7 @@ public sealed class MainViewModel : WorkingViewModel
         Notify(nameof(HasScan));
         Notify(nameof(ScanSize));
         Notify(nameof(ScanDetail));
+        Notify(nameof(TitleDetail));
         RefreshOverview();
     }
 

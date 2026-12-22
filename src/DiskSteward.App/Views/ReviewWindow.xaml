@@ -14,7 +14,7 @@
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
     <DockPanel>
-    <views:CaptionBar DockPanel.Dock="Top"/>
+    <views:CaptionBar DockPanel.Dock="Top" Detail="{Binding TitleDetail, Mode=OneWay}"/>
     <DockPanel Margin="{StaticResource DialogMargin}">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{app:T optimization.preview.title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>

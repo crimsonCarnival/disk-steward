@@ -66,7 +66,8 @@
     </WindowChrome.WindowChrome>
 
     <DockPanel x:Name="WindowRoot">
-    <views:CaptionBar DockPanel.Dock="Top" Caption="{Binding SelectedItem.Header, ElementName=Nav}"/>
+    <views:CaptionBar DockPanel.Dock="Top" Caption="{Binding SelectedItem.Header, ElementName=Nav}"
+                      Detail="{Binding TitleDetail, Mode=OneWay}"/>
 
     <TabControl x:Name="Nav" Style="{StaticResource Rail}" Tag="{app:T app.title}" SelectionChanged="OnPageChanged">
         <!-- Dashboard -->

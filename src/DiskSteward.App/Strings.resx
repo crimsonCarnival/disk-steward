@@ -840,11 +840,13 @@
   <data name="storage.folders.empty" xml:space="preserve"><value>After a scan, folders appear here with the largest first.</value></data>
   <data name="ai.preview.empty" xml:space="preserve"><value>Select a file to preview it here.</value></data>
   <data name="games.executable.empty" xml:space="preserve"><value>No game chosen yet</value></data>
+  <data name="app.administrator" xml:space="preserve"><value>Administrator</value></data>
   <data name="scan.status.files" xml:space="preserve"><value>in {0} files</value></data>
   <data name="scan.status.percent" xml:space="preserve"><value>About {0}</value></data>
   <data name="scan.status.largest" xml:space="preserve"><value>Largest folders so far</value></data>
   <data name="scan.status.reading" xml:space="preserve"><value>Reading</value></data>
   <data name="scan.status.soon" xml:space="preserve"><value>Results appear here when the scan finishes.</value></data>
+  <data name="review.items" xml:space="preserve"><value>{0} items, {1}</value></data>
   <data name="review.stats.of" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="review.stats.perSecond" xml:space="preserve"><value>{0} per second</value></data>
   <data name="review.stats.done" xml:space="preserve"><value>Done</value></data>

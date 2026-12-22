@@ -7,8 +7,11 @@
          The window needs a WindowChrome with CaptionHeight 36 for the dragging. -->
     <Grid>
     <!-- What is open: the page in the main window, the window title in dialogs. -->
-    <TextBlock Text="{Binding Caption, ElementName=Bar}" HorizontalAlignment="Center" VerticalAlignment="Center"
-               FontSize="12" Margin="96,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+               FontSize="12" Margin="112,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+        <Run Text="{Binding Caption, ElementName=Bar, Mode=OneWay}" FontWeight="SemiBold"
+             Foreground="{DynamicResource TextFillColorPrimaryBrush}"/><Run
+             Text="{Binding Detail, ElementName=Bar, Mode=OneWay, StringFormat='  ·  {0}', TargetNullValue=''}"/>
         <TextBlock.Style>
             <Style TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
