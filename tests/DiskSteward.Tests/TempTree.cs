@@ -11,6 +11,7 @@ public sealed partial class TempTree : IDisposable
 {
     private readonly List<string> _junctions = [];
     private readonly List<string> _denied = [];
+    private readonly List<string> _undeletable = [];
 
     public string Root { get; }
 
@@ -61,6 +62,28 @@ public sealed partial class TempTree : IDisposable
         _denied.Add(directory);
     }
 
+    /// <summary>As with files an elevated installer left behind: readable, but not this user's to delete.</summary>
+    public void DenyDeleting(string file)
+    {
+        DenyDeleting(file, add: true);
+        _undeletable.Add(file);
+    }
+
+    private static void DenyDeleting(string file, bool add)
+    {
+        var user = WindowsIdentity.GetCurrent().User!;
+        var info = new FileInfo(file);
+        var security = info.GetAccessControl();
+        var rule = new FileSystemAccessRule(user, FileSystemRights.Delete, AccessControlType.Deny);
+        // The right to delete children of the folder would be enough on its own.
+        var parent = info.Directory!.GetAccessControl();
+        var children = new FileSystemAccessRule(user, FileSystemRights.DeleteSubdirectoriesAndFiles, AccessControlType.Deny);
+        if (add) { security.AddAccessRule(rule); parent.AddAccessRule(children); }
+        else { security.RemoveAccessRule(rule); parent.RemoveAccessRule(children); }
+        info.SetAccessControl(security);
+        info.Directory!.SetAccessControl(parent);
+    }
+
     private static void Deny(string directory, bool add)
     {
         var info = new DirectoryInfo(directory);
@@ -75,6 +98,7 @@ public sealed partial class TempTree : IDisposable
     public void Dispose()
     {
         foreach (var directory in _denied) Deny(directory, add: false);
+        foreach (var file in _undeletable) DenyDeleting(file, add: false);
         foreach (var junction in _junctions)
             if (Directory.Exists(junction)) Directory.Delete(junction);
         if (!Directory.Exists(Root)) return;

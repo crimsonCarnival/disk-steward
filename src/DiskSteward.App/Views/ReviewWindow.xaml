@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:DiskSteward.App"
         xmlns:views="clr-namespace:DiskSteward.App.Views"
-        Title="{app:T optimization.preview.title}" Width="900" Height="600" MinWidth="620" MinHeight="430"
+        Title="{app:T optimization.preview.title}" Width="940" Height="680" MinWidth="660" MinHeight="520"
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
         WindowStartupLocation="CenterOwner" Closing="OnClosing" PreviewKeyDown="OnPreviewKeyDown" ShowInTaskbar="False">
     <Window.Resources>
@@ -19,9 +19,12 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{app:T optimization.preview.title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
             <TextBlock Text="{app:T review.explain}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
+            <ContentControl Style="{StaticResource Notice}" Content="{Binding Notice, Mode=OneWay}"/>
             <WrapPanel Margin="0,0,0,8">
-                <Button Content="{app:T review.selectAll}" Click="OnSelectAll" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0"/>
-                <Button Content="{app:T review.selectNone}" Click="OnSelectNone" IsEnabled="{Binding IsIdle}"/>
+                <Button Content="{app:T review.selectAll}" Click="OnSelectAll" IsEnabled="{Binding CanSelectAny, Mode=OneWay}" Margin="0,0,8,0"/>
+                <Button Content="{app:T review.selectNone}" Click="OnSelectNone" IsEnabled="{Binding CanSelectAny, Mode=OneWay}" Margin="0,0,8,0"/>
+                <Button Content="{app:T elevation.restart}" Click="OnElevate"
+                        Visibility="{Binding CanElevate, Mode=OneWay, Converter={StaticResource Visible}}"/>
             </WrapPanel>
         </StackPanel>
 
@@ -30,12 +33,54 @@
             <Border Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,8"
                     Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
                 <StackPanel>
-                    <TextBlock Text="{Binding Result, Mode=OneWay}" TextWrapping="Wrap" FontWeight="SemiBold"
-                               AutomationProperties.LiveSetting="Polite"/>
-                    <ProgressBar Margin="0,8,0,0" Height="6" Value="{Binding Applied, Mode=OneWay}" Maximum="{Binding Total, Mode=OneWay}"
-                                 AutomationProperties.Name="{Binding Result, Mode=OneWay}"
-                                 Foreground="{DynamicResource AccentFillColorDefaultBrush}"
-                                 Visibility="{Binding IsRunning, Converter={StaticResource Visible}}"/>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding PercentText, Mode=OneWay}" FontWeight="SemiBold" Margin="12,0,0,0"
+                                   Visibility="{Binding IsRunning, Converter={StaticResource Visible}}"/>
+                        <TextBlock Text="{Binding Result, Mode=OneWay}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                    <StackPanel Visibility="{Binding IsRunning, Converter={StaticResource Visible}}">
+                        <ProgressBar Margin="0,8" Height="6" Value="{Binding Percent, Mode=OneWay}"
+                                     AutomationProperties.Name="{Binding Result, Mode=OneWay}"
+                                     Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                        <TextBlock Text="{Binding Current, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <UniformGrid Rows="1" Margin="0,8,0,0" Visibility="{Binding HasStats, Mode=OneWay, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.done}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding DoneText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.size}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding BytesText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.failed}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding FailedText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.speed}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding SpeedText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.elapsed}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding ElapsedText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{app:T review.stats.left}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            <TextBlock Text="{Binding LeftText, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="{Binding Reasons, Mode=OneWay}" FontSize="12" MaxHeight="64" Margin="0,8,0,0" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Secondary}">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Border>
             <DockPanel Margin="0,12,0,0">

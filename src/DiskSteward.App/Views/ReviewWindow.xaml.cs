@@ -18,6 +18,15 @@ public partial class ReviewWindow : Window
         RowMenu.On<ReviewRow>(ItemList, row => RowMenu.Paths(row.Path));
     }
 
+    /// <summary>The user asked to restart as administrator. The main window does that once this one is closed.</summary>
+    public bool WantsElevation { get; private set; }
+
+    private void OnElevate(object sender, RoutedEventArgs e)
+    {
+        WantsElevation = true;
+        Close();
+    }
+
     private void OnSelectAll(object sender, RoutedEventArgs e) => _model.SelectAll(true);
 
     private void OnSelectNone(object sender, RoutedEventArgs e) => _model.SelectAll(false);

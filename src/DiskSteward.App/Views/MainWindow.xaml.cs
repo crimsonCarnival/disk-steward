@@ -199,9 +199,12 @@ public partial class MainWindow : Window
             Mouse.OverrideCursor = null;
         }
 
-        new ReviewWindow(review) { Owner = this }.ShowDialog();
+        var window = new ReviewWindow(review) { Owner = this };
+        window.ShowDialog();
         _model.AfterChanges();
         if (review.HasResult) _model.ShowResult(review.Result);
+        // Later, so the page that asked for the review has finished with it first.
+        if (window.WantsElevation) _ = Dispatcher.BeginInvoke(RequestElevation, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>A finished operation's message belongs to the page it came from.</summary>
