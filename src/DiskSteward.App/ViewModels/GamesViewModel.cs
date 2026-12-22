@@ -140,6 +140,10 @@ public sealed class GamesViewModel : Observable
     public string NewPlan { get; set; } = ""; // Empty keeps the current plan.
     public bool AnimationsOff { get; set; }
     public bool TransparencyOff { get; set; }
+    public bool BestPerformance { get; set; }
+    public bool FastGpu { get; set; }
+    public bool WindowedOptimizations { get; set; }
+    public bool RecordingOff { get; set; }
     public bool CanAdd => Executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
     public async Task LoadAsync()
@@ -280,7 +284,8 @@ public sealed class GamesViewModel : Observable
     public void Add()
     {
         var profile = new GameProfile(Guid.NewGuid(), _chosenName ?? Path.GetFileNameWithoutExtension(Executable), Executable,
-            string.IsNullOrEmpty(NewPlan) ? null : NewPlan, AnimationsOff, TransparencyOff);
+            string.IsNullOrEmpty(NewPlan) ? null : NewPlan, AnimationsOff, TransparencyOff,
+            BestPerformance, FastGpu, WindowedOptimizations, RecordingOff);
         Profiles.Add(new ProfileRow(profile));
         SaveProfiles();
         Executable = "";

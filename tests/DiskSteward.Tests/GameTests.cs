@@ -226,4 +226,23 @@ public sealed class GameTests : IDisposable
     [InlineData("a.exe\n", "'a.exe\n'")]
     public void A_game_name_cannot_add_commands_to_the_capture(string name, string quoted) =>
         Assert.StartsWith($"PresentMon.exe --process_name {quoted} --output_file", PresentMon.Command(name, "c.csv"));
+
+    [Fact]
+    public void Every_profile_setting_is_applied_and_put_back()
+    {
+        const string gpu = @"gpu:C:\Games\game.exe";
+        _settings[SystemSettings.PowerMode] = "efficiency";
+        _settings[SystemSettings.Windowed] = "default";
+        _settings[SystemSettings.Recording] = "on";
+        _settings[gpu] = "default";
+        var sessions = Sessions();
+
+        sessions.Start(Profile() with { BestPerformance = true, FastGpu = true, WindowedOptimizations = true, RecordingOff = true });
+        Assert.Equal(("performance", "on", "off", "high"),
+            (_settings[SystemSettings.PowerMode], _settings[SystemSettings.Windowed], _settings[SystemSettings.Recording], _settings[gpu]));
+
+        Assert.Empty(sessions.End());
+        Assert.Equal(("efficiency", "default", "on", "default"),
+            (_settings[SystemSettings.PowerMode], _settings[SystemSettings.Windowed], _settings[SystemSettings.Recording], _settings[gpu]));
+    }
 }

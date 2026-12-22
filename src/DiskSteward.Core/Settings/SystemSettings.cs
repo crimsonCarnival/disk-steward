@@ -34,7 +34,14 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
     private const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string Privacy = @"Software\Microsoft\Windows\CurrentVersion\Privacy";
     private const string GameBar = @"Software\Microsoft\GameBar";
-    public const string GameMode = "gaming.gameMode";
+    private const string GameDvr = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+    // One text per program, plus one for all, each a list such as "GpuPreference=2;". Not documented; what is not ours stays.
+    private const string Graphics = @"Software\Microsoft\DirectX\UserGpuPreferences";
+    public const string GameMode = "gaming.gameMode", Recording = "gaming.recording", Windowed = "graphics.windowed";
+    /// <summary>The power mode used while plugged in.</summary>
+    public const string PowerMode = "power.mode";
+    /// <summary>Followed by the path of a program.</summary>
+    public const string GpuPrefix = "gpu:";
     private const string AdvertisingPolicy = @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo";
     private const string CollectionPolicy = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
     private const int MaxMinutes = 24 * 60;
@@ -52,14 +59,17 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
 
     public static IReadOnlyList<string> Keys { get; } =
     [
-        "power.plan", "power.screen.ac", "power.screen.dc", "power.sleep.ac", "power.sleep.dc", "power.hibernate",
+        "power.plan", PowerMode, "power.screen.ac", "power.screen.dc", "power.sleep.ac", "power.sleep.dc", "power.hibernate",
         "effects.animations", "effects.minimize", "effects.transparency",
         "privacy.advertisingId", "privacy.tailored", "privacy.diagnostics",
     ];
 
     public static SystemSettings ForThisPc() => new(new ProcessToolRunner(),
         Path.Combine(Environment.SystemDirectory, "powercfg.exe"), Registry.CurrentUser, Registry.LocalMachine,
-        new WindowsEffects()) { Elevated = IsAdministrator() };
+        new WindowsEffects()) { Elevated = IsAdministrator(), Modes = new WindowsPowerModes() };
+
+    /// <summary>Null where Windows has no power modes.</summary>
+    public IPowerModes? Modes { get; init; }
 
     /// <summary>powercfg changes the hibernation file only for an administrator.</summary>
     public bool Elevated { get; init; }
@@ -76,6 +86,11 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
             // This app puts power values back itself, so they need no restore point (REC-02).
             return new(key, plans.FirstOrDefault(p => p.Active).Id, !managed && plans.Count > 1, managed, true, false,
                 plans.Select(p => new SettingChoice(p.Id, p.Name)).ToList());
+        }
+        if (key == PowerMode)
+        {
+            var value = Read(key);
+            return new(key, value, value is not null, false, true, false, WindowsPowerModes.Names.Select(n => new SettingChoice(n, n)).ToList());
         }
         if (Timeouts.ContainsKey(key))
         {
@@ -108,8 +123,13 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
                 ? (long.Parse(values[^timeout.Index].Groups[1].Value, NumberStyles.HexNumber) / 60).ToString(CultureInfo.InvariantCulture)
                 : null;
         }
+        if (key.StartsWith(GpuPrefix, StringComparison.Ordinal))
+            return GraphicsValue(key[GpuPrefix.Length..], "GpuPreference") switch { "2" => "high", "1" => "low", _ => "default" };
         return key switch
         {
+            PowerMode => Modes?.Get(),
+            Recording => OnOff(Number(user, GameDvr, "HistoricalCaptureEnabled") == 1),
+            Windowed => GraphicsValue(AllPrograms, "SwapEffectUpgradeEnable") switch { "1" => "on", "0" => "off", _ => "default" },
             "effects.animations" or "effects.minimize" => OnOff(effects.Get(key)),
             "effects.transparency" => OnOff(Number(user, Personalize, "EnableTransparency") != 0),
             "privacy.advertisingId" => OnOff(Number(user, Advertising, "Enabled") == 1),
@@ -131,6 +151,14 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
             return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) && minutes <= MaxMinutes
                 && Run("/change", timeout.Change, minutes.ToString(CultureInfo.InvariantCulture)) is { ExitCode: 0 };
 
+        if (key == PowerMode) return Modes?.Set(value) == true;
+        if (key.StartsWith(GpuPrefix, StringComparison.Ordinal))
+            return Path.IsPathFullyQualified(key[GpuPrefix.Length..]) && value is "high" or "low" or "default"
+                && SetGraphicsValue(key[GpuPrefix.Length..], "GpuPreference", value switch { "high" => "2", "low" => "1", _ => null });
+        if (key == Windowed)
+            return value is "on" or "off" or "default"
+                && SetGraphicsValue(AllPrograms, "SwapEffectUpgradeEnable", value switch { "on" => "1", "off" => "0", _ => null });
+
         if (value is not ("on" or "off")) return false;
         var on = value == "on";
         switch (key)
@@ -138,6 +166,7 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
             case "effects.animations" or "effects.minimize": return effects.Set(key, on);
             case "effects.transparency": return SetNumber(Personalize, "EnableTransparency", on);
             case "privacy.advertisingId": return SetNumber(Advertising, "Enabled", on);
+            case Recording: return SetNumber(GameDvr, "HistoricalCaptureEnabled", on);
             case GameMode: return SetNumber(GameBar, "AutoGameModeEnabled", on);
             default: return false;
         }
@@ -166,6 +195,28 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
         key.SetValue(name, on ? 1 : 0, RegistryValueKind.DWord);
         return true;
     }
+
+    private const string AllPrograms = "DirectXUserGlobalSettings";
+
+    private string? GraphicsValue(string program, string name)
+    {
+        using var key = user.OpenSubKey(Graphics);
+        return Parts(key?.GetValue(program) as string).Where(p => p.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase))
+            .Select(p => p[(name.Length + 1)..]).FirstOrDefault();
+    }
+
+    /// <summary>Changes one entry of the list. Without a value the entry goes, and with the last one the whole text.</summary>
+    private bool SetGraphicsValue(string program, string name, string? value)
+    {
+        using var key = user.CreateSubKey(Graphics);
+        var parts = Parts(key.GetValue(program) as string).Where(p => !p.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (value is not null) parts.Add($"{name}={value}");
+        if (parts.Count == 0) key.DeleteValue(program, throwOnMissingValue: false);
+        else key.SetValue(program, string.Concat(parts.Select(p => p + ";")));
+        return true;
+    }
+
+    private static string[] Parts(string? text) => (text ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static int? Number(RegistryKey root, string path, string name)
     {
