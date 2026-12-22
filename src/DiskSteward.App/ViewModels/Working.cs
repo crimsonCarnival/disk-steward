@@ -1,3 +1,4 @@
+using DiskSteward.Core;
 using System.Windows.Threading;
 
 namespace DiskSteward.App.ViewModels;
@@ -24,6 +25,8 @@ public abstract class WorkingViewModel : Observable
     /// <summary>The row being worked on, for buttons inside lists.</summary>
     public string WorkTarget => Latest?.Target ?? "";
     public string WorkText => Latest?.Text ?? "";
+    /// <summary>Figures of the running scan, null until it reports some, so a quick scan shows no card.</summary>
+    public ScanStatus? Scan => Latest?.Scan;
     public bool CanCancel => Latest?.CanCancel ?? false;
     internal DateTime? BusySince => _jobs.Count == 0 ? null : _jobs[0].StartedUtc;
 
@@ -59,6 +62,7 @@ public abstract class WorkingViewModel : Observable
     {
         Notify(nameof(WorkText));
         Notify(nameof(CanCancel));
+        Notify(nameof(Scan));
     }
 
     protected sealed class Job : IDisposable
@@ -79,6 +83,8 @@ public abstract class WorkingViewModel : Observable
         public DateTime StartedUtc { get; } = DateTime.UtcNow;
         public CancellationToken Token { get; }
 
+        internal ScanStatus? Scan { get; private set; }
+
         internal bool CanCancel => _source is { IsCancellationRequested: false };
         internal string Text => Token.IsCancellationRequested ? Loc.T("busy.canceling") : Loc.F(_text.Key, _text.Args);
 
@@ -88,6 +94,13 @@ public abstract class WorkingViewModel : Observable
             if (!_page._jobs.Contains(this)) return;
             _text = (key, args);
             _page.TextChanged();
+        }
+
+        /// <summary>The strip gets the totals; the folder being read is on the scan card, where it does not push them out.</summary>
+        public void Report(ScanProgress progress, long? expected)
+        {
+            Scan = ScanStatus.Of(progress, expected);
+            Report("storage.scan.progress", Scan.Files, Scan.Size);
         }
 
         internal void Cancel()

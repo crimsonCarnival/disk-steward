@@ -44,11 +44,11 @@ public sealed class ActivityTests
         var page = new Page();
         using (page.Start("busy.scanning"))
         {
-            page.Report!("scan.progress", ["12", @"C:\x"]);
-            Assert.Equal((Loc.F("scan.progress", "12", @"C:\x"), "busy.scanning"), (page.WorkText, page.Work));
+            page.Report!("storage.scan.progress", ["12", "1 MB"]);
+            Assert.Equal((Loc.F("storage.scan.progress", "12", "1 MB"), "busy.scanning"), (page.WorkText, page.Work));
         }
 
-        page.Report!("scan.progress", ["13", @"C:\y"]);
+        page.Report!("storage.scan.progress", ["13", "2 MB"]);
 
         Assert.Equal("", page.WorkText);
     }
@@ -61,7 +61,7 @@ public sealed class ActivityTests
         Assert.True(page.CanCancel);
 
         page.Cancel();
-        page.Report!("scan.progress", ["12", @"C:\x"]);
+        page.Report!("storage.scan.progress", ["12", "1 MB"]);
 
         Assert.Equal((false, true, Loc.T("busy.canceling")), (page.CanCancel, page.IsBusy, page.WorkText));
     }

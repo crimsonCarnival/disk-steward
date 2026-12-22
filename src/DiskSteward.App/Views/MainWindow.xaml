@@ -259,7 +259,7 @@
                     </DockPanel>
                     <CheckBox IsChecked="{Binding UseFastScan}" Content="{app:T storage.fast}" ToolTip="{app:T storage.fast.note}"
                               Visibility="{Binding CanFastScan, Converter={StaticResource Visible}}" Margin="0,-4,0,8"/>
-                    <WrapPanel Visibility="{Binding CanElevate, Converter={StaticResource Visible}}" Margin="0,-4,0,8">
+                    <WrapPanel Visibility="{Binding CanElevate, Converter={StaticResource Visible}}" IsEnabled="{Binding IsIdle}" Margin="0,-4,0,8">
                         <TextBlock Text="{app:T storage.fast.admin}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
                         <Button Content="{app:T elevation.restart}" Click="OnRestartElevated" Margin="8,0,0,0"/>
                     </WrapPanel>
@@ -267,8 +267,19 @@
                     <TextBlock Text="{Binding ScanFacts, Mode=OneWay}" Style="{StaticResource Secondary}" TextWrapping="Wrap"
                                Margin="0,0,0,8"/>
 
-                    <!-- The space map: what the scanned location is made of. -->
-                    <Border Style="{StaticResource Card}" Padding="16,12">
+                    <ContentControl Style="{StaticResource ScanCard}"/>
+                    <!-- The space map: what the scanned location is made of. It gives way to the scan card during a scan. -->
+                    <Border Padding="16,12">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Scan}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <Grid>
                             <TextBlock Text="{app:T storage.summary.empty}">
                                 <TextBlock.Style>

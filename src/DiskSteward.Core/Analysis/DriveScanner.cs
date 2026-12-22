@@ -119,10 +119,15 @@ public sealed record ScanResult(FolderNode Root, FileList Files,
     }
 }
 
-public sealed record ScanProgress(int Files, long Bytes, string CurrentPath);
+public sealed record FolderSize(string Name, long Bytes);
+
+/// <param name="Largest">The biggest folders directly inside the root so far. Null when the scan does not work folder by folder.</param>
+public sealed record ScanProgress(int Files, long Bytes, string CurrentPath, IReadOnlyList<FolderSize>? Largest = null);
 
 public static class DriveScanner
 {
+    private const int LargestReported = 5;
+
     private static readonly EnumerationOptions Everything = new()
     {
         AttributesToSkip = 0,
@@ -138,7 +143,9 @@ public static class DriveScanner
         var files = new FileList();
         var skipped = new List<SkippedPath>();
         var visited = new List<(FolderNode Node, FolderNode? Parent)> { (rootNode, null) };
-        var pending = new Stack<FolderNode>([rootNode]);
+        // Each folder travels with the top-level folder it is in, so progress can say where the space is.
+        var pending = new Stack<(FolderNode Folder, FolderNode? Top)>([(rootNode, null)]);
+        var tops = new Dictionary<FolderNode, long>();
         // Folder names repeat a lot (src, bin, node_modules), so equal ones share a string.
         var names = new HashSet<string>(StringComparer.Ordinal);
         var knownNames = names.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -146,11 +153,12 @@ public static class DriveScanner
 
         while (pending.Count > 0 && !ct.IsCancellationRequested)
         {
-            var folder = pending.Pop();
+            var (folder, top) = pending.Pop();
             var path = folder.Path;
             if (sinceReport.ElapsedMilliseconds >= 200)
             {
-                progress?.Report(new ScanProgress(files.Count, bytes, path));
+                progress?.Report(new ScanProgress(files.Count, bytes, path,
+                    tops.OrderByDescending(t => t.Value).Take(LargestReported).Select(t => new FolderSize(t.Key.Name, t.Value)).ToList()));
                 sinceReport.Restart();
             }
 
@@ -190,7 +198,7 @@ public static class DriveScanner
                         if (!knownNames.TryGetValue(entry.FileName, out var name)) names.Add(name = entry.FileName.ToString());
                         var child = folder.Add(name);
                         visited.Add((child, folder));
-                        pending.Push(child);
+                        pending.Push((child, top ?? child));
                     }
                     return false;
                 }
@@ -203,6 +211,7 @@ public static class DriveScanner
             {
                 skipped.Add(new SkippedPath(path, SkipReason.IoError));
             }
+            if (top is not null) tops[top] = tops.GetValueOrDefault(top) + folder.Bytes;
         }
 
         // Children were discovered after their parents, so one reverse pass rolls totals up.
