@@ -32,6 +32,7 @@ public sealed class MainViewModel : WorkingViewModel
         RecycleBin = new RecycleBinViewModel(guard, history, History.Reload);
         Developer = new DeveloperViewModel(guard, elevated);
         WindowsSpace = new WindowsSpaceViewModel(history, elevated, History.Reload);
+        Drivers = new DriversViewModel(history, elevated, History.Reload);
         Unused = new UnusedViewModel();
         Apps = new AppsViewModel(elevated) { LastScan = () => _scan };
         Tasks = new TasksViewModel(elevated, history, History.Reload);
@@ -44,7 +45,7 @@ public sealed class MainViewModel : WorkingViewModel
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
         History.Reload();
         Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
-            WindowsSpace, Tuning, History) { Front = this };
+            WindowsSpace, Drivers, Tuning, History) { Front = this };
         Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
         FolderScan.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
     }
@@ -72,6 +73,7 @@ public sealed class MainViewModel : WorkingViewModel
     public DeveloperViewModel Developer { get; }
     public StorageSenseViewModel StorageSense { get; }
     public WindowsSpaceViewModel WindowsSpace { get; }
+    public DriversViewModel Drivers { get; }
     public FolderScanViewModel FolderScan { get; } = new();
     public AiViewModel Ai { get; } = new();
     public UnusedViewModel Unused { get; }
@@ -529,6 +531,7 @@ public sealed class MainViewModel : WorkingViewModel
         Explain(About?.Path);
         StorageSense.Refresh();
         WindowsSpace.Refresh();
+        Drivers.Refresh();
         RefreshOverview();
         FolderScan.Refresh();
         Ai.Refresh();

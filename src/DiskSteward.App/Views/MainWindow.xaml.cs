@@ -231,6 +231,7 @@ public partial class MainWindow : Window
         var tab when tab == AiTab => _model.Ai,
         var tab when tab == TasksTab => _model.Tasks,
         var tab when tab == WindowsTab => _model.WindowsSpace,
+        var tab when tab == DriversTab => _model.Drivers,
         var tab when tab == SystemTab => _model.Tuning,
         var tab when tab == HistoryTab => _model.History,
         var tab when tab == GamesTab => null,
@@ -286,6 +287,7 @@ public partial class MainWindow : Window
                 await _model.Games.FindGamesAsync();
                 await _model.Monitor.TickAsync();
             }
+            else if (tab == DriversTab) await _model.Drivers.LoadAsync();
             else if (tab == SystemTab) await SystemView.RefreshPageAsync();
             else if (tab == HistoryTab) _model.History.Reload();
             else await _model.RefreshDashboardAsync();

@@ -876,6 +876,7 @@
   <data name="games.library.noProgram" xml:space="preserve"><value>no program found</value></data>
   <data name="games.library.searching" xml:space="preserve"><value>Looking for games...</value></data>
   <data name="games.library.empty" xml:space="preserve"><value>No games found. Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net Riot Games and folders such as C:\Games were checked. You can still choose a program under Profiles.</value></data>
+  <data name="nav.drivers" xml:space="preserve"><value>Drivers</value></data>
   <data name="setting.power.mode" xml:space="preserve"><value>Power mode (plugged in)</value></data>
   <data name="setting.graphics.windowed" xml:space="preserve"><value>Optimizations for windowed games</value></data>
   <data name="setting.gaming.recording" xml:space="preserve"><value>Background game recording</value></data>
@@ -908,6 +909,7 @@
   <data name="games.leftover.empty" xml:space="preserve"><value>No leftover game folders found.</value></data>
   <data name="games.leftover.total" xml:space="preserve"><value>{0} folders, {1}</value></data>
   <data name="reason.gameLeftover" xml:space="preserve"><value>Left behind by an uninstalled Steam game</value></data>
+  <data name="reason.driver" xml:space="preserve"><value>Driver from Windows Update</value></data>
   <data name="games.guided" xml:space="preserve"><value>Guided test: does a profile help?</value></data>
   <data name="games.guided.Idle" xml:space="preserve"><value>Records {2} runs without the profile and {2} with it, then compares them. Choose the game and describe the scene above.</value></data>
   <data name="games.guided.Before" xml:space="preserve"><value>{0}, without its profile: {1} of {2} runs recorded. Start the game normally and play the same scene each time.</value></data>
@@ -921,4 +923,28 @@
   <data name="games.guided.session" xml:space="preserve"><value>End the running game session first: the first runs must be without a profile.</value></data>
   <data name="games.guided.prompt" xml:space="preserve"><value>Run {0} of {1}. Press Enter here and return to the game; recording starts in {2} seconds and lasts 60</value></data>
   <data name="games.guided.recorded" xml:space="preserve"><value>All runs are recorded. You can close this window.</value></data>
+  <data name="drivers.updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="drivers.installed" xml:space="preserve"><value>Installed drivers</value></data>
+  <data name="drivers.check" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="drivers.checking.short" xml:space="preserve"><value>Checking...</value></data>
+  <data name="drivers.checking" xml:space="preserve"><value>Asking Windows Update for drivers. This can take a minute.</value></data>
+  <data name="drivers.loading" xml:space="preserve"><value>Reading installed drivers</value></data>
+  <data name="drivers.note" xml:space="preserve"><value>Drivers come only from Windows Update, which checks that they are signed and fit this PC. If everything works, an update is optional.</value></data>
+  <data name="drivers.elevate" xml:space="preserve"><value>You can check now. Installing needs administrator access.</value></data>
+  <data name="drivers.install" xml:space="preserve"><value>Install selected...</value></data>
+  <data name="drivers.installing.short" xml:space="preserve"><value>Installing...</value></data>
+  <data name="drivers.installing" xml:space="preserve"><value>Installing {0} of {1}: {2}</value></data>
+  <data name="drivers.versions" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="drivers.firmware" xml:space="preserve"><value>Firmware: install it in Windows Update or with the PC maker's tool, with the charger connected.</value></data>
+  <data name="drivers.license" xml:space="preserve"><value>Has a licence to accept first. Install it in Windows Update.</value></data>
+  <data name="drivers.none" xml:space="preserve"><value>Windows Update has no newer drivers for this PC.</value></data>
+  <data name="drivers.notChecked" xml:space="preserve"><value>Choose "Check for updates" to ask Windows Update.</value></data>
+  <data name="drivers.summary" xml:space="preserve"><value>{0} available, {1} selected ({2})</value></data>
+  <data name="drivers.checkFailed" xml:space="preserve"><value>Windows Update could not be asked: {0}</value></data>
+  <data name="drivers.warning" xml:space="preserve"><value>Download and install {0} drivers ({1})? The screen, sound or network may cut out for a moment, so save your work and keep the charger connected. A restore point is made first. A new driver can cause problems the old one did not have.</value></data>
+  <data name="drivers.done" xml:space="preserve"><value>{0} installed, {1} failed, {2} not started.</value></data>
+  <data name="drivers.done.restart" xml:space="preserve"><value>{0} installed, {1} failed, {2} not started. Restart the PC to finish.</value></data>
+  <data name="drivers.search" xml:space="preserve"><value>Search drivers</value></data>
+  <data name="drivers.rollback" xml:space="preserve"><value>If a new driver causes trouble: Device Manager, the device's Properties, Driver, Roll Back Driver.</value></data>
+  <data name="drivers.manager" xml:space="preserve"><value>Open Device Manager</value></data>
 </root>
