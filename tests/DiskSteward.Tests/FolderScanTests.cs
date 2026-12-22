@@ -55,6 +55,20 @@ public sealed class FolderScanTests : IDisposable
     }
 
     [Fact]
+    public void A_dependency_folder_inside_an_ai_tool_folder_goes_whole_but_unticked()
+    {
+        _tree.File(@"home\.claude\plugins\p\package.json");
+        _tree.File(@"home\.claude\plugins\p\node_modules\dep\index.js");
+        _tree.File(@"home\app\package.json");
+        _tree.File(@"home\app\node_modules\dep\index.js");
+
+        var found = Review("home")!.ToDictionary(c => Path.GetRelativePath(_tree.Root, c.Path), c => (c.ReasonKey, c.Preselected));
+
+        Assert.Equal(("reason.aiManaged", false), found[@"home\.claude\plugins\p\node_modules"]);
+        Assert.Equal(("reason.project", true), found[@"home\app\node_modules"]);
+    }
+
+    [Fact]
     public void A_selection_too_large_to_review_is_refused()
     {
         var root = new FolderNode("x", @"C:\x");

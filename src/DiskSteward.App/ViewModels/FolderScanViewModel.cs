@@ -345,8 +345,12 @@ public sealed class FolderScanViewModel : Observable
         while (pending.TryPop(out var folder))
         {
             if (guard.IsKnownFolder(folder.Path) || IsArtifact(folder.Path))
-                found.Add(new Candidate(folder.Path, folder.Bytes, guard.IsKnownFolder(folder.Path) ? "reason.cache" : "reason.project",
-                    Kind: ChangeKind.RecycleFolder));
+            {
+                var caution = AiFiles.CautionFolder(profile, folder.Path);
+                found.Add(new Candidate(folder.Path, folder.Bytes,
+                    caution ?? (guard.IsKnownFolder(folder.Path) ? "reason.cache" : "reason.project"),
+                    Preselected: caution is null, Kind: ChangeKind.RecycleFolder));
+            }
             else
             {
                 foreach (var file in files[folder.Path]) Add(file.Path, file.Length, "reason.scanFolder");

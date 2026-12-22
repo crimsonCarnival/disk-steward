@@ -84,6 +84,23 @@ public static class AiFiles
         return null;
     }
 
+    /// <summary>
+    /// <see cref="Caution"/> for a folder that goes to review whole, such as node_modules under a plugin. Anything
+    /// inside an AI tool's folder is the tool's own, so it is never ticked for the user.
+    /// </summary>
+    public static string? CautionFolder(string profile, string path)
+    {
+        foreach (var (folder, _) in Tools)
+        {
+            var root = Path.Combine(profile, folder);
+            if (path.Equals(root, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(root + '\\', StringComparison.OrdinalIgnoreCase))
+                return path.Length > root.Length && IsManaged([.. path[(root.Length + 1)..].Split('\\'), ""])
+                    ? "reason.aiManaged" : "reason.aiUnknown";
+        }
+        return null;
+    }
+
     private static bool IsManaged(string[] parts) =>
         parts.SkipLast(1).Any(p => ManagedFolders.Contains(p, StringComparer.OrdinalIgnoreCase));
 
