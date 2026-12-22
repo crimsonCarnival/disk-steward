@@ -9,7 +9,8 @@ namespace DiskSteward.App.ViewModels;
 
 public sealed record Meter(string Name, string Text, double Percent);
 
-public sealed record Consumer(string Name, string Value);
+/// <param name="Program">Its program file, for the icon.</param>
+public sealed record Consumer(string Name, string Value, string Program);
 
 /// <summary>Live processor, memory and disk readings, alerts, and the widget's choices.</summary>
 public sealed class MonitorViewModel : Observable, IDisposable
@@ -169,12 +170,15 @@ public sealed class MonitorViewModel : Observable, IDisposable
         // After a pause the difference would average over minutes, so it is not shown as current use.
         if (elapsed > Every * 3) _previous = [];
         var uses = SpikeRecorder.Uses(_previous, samples, elapsed, Environment.ProcessorCount);
+        // Only the few that are shown are asked for their path; asking every process each time would cost more than the sample.
+        var ids = samples.Zip(uses).ToDictionary(p => p.Second, p => p.First.Id, ReferenceEqualityComparer.Instance);
+        string Program(ProcessUse use) => Processes.PathOf(ids[use]) ?? ".exe";
         Replace(TopCpu, uses.Where(u => u.CpuPercent >= 1).OrderByDescending(u => u.CpuPercent).Take(3)
-            .Select(u => new Consumer(u.Name, u.CpuPercent!.Value.ToString("N0", Loc.Instance.Culture) + " %")));
+            .Select(u => new Consumer(u.Name, u.CpuPercent!.Value.ToString("N0", Loc.Instance.Culture) + " %", Program(u))));
         Replace(TopMemory, uses.Where(u => u.Memory is not null).OrderByDescending(u => u.Memory).Take(3)
-            .Select(u => new Consumer(u.Name, Loc.Size(u.Memory!.Value))));
+            .Select(u => new Consumer(u.Name, Loc.Size(u.Memory!.Value), Program(u))));
         Replace(TopIo, uses.Where(u => u.IoBytesPerSecond >= 1024).OrderByDescending(u => u.IoBytesPerSecond).Take(3)
-            .Select(u => new Consumer(u.Name, Loc.F("monitor.perSecond", Loc.Size((long)u.IoBytesPerSecond!.Value)))));
+            .Select(u => new Consumer(u.Name, Loc.F("monitor.perSecond", Loc.Size((long)u.IoBytesPerSecond!.Value)), Program(u))));
         _ownUse = samples.Zip(uses).FirstOrDefault(p => p.First.Id == Environment.ProcessId).Second; // Uses keep the samples' order.
         (_previous, _previousAt) = (samples.ToDictionary(s => s.Id), now);
         return uses;

@@ -13,7 +13,7 @@ public sealed record ScanRow(MapEntry Entry, DriveArea Area, bool Mostly, string
     public string Size => Loc.Size(Entry.Bytes);
     public double Percent => Entry.Share * 100;
     public string PercentText => Entry.Share.ToString("P1", Loc.Instance.Culture);
-    public string Icon => Entry.IsFolder ? "\uE8B7" : "\uE8A5";
+    public bool IsFolder => Entry.IsFolder;
     public string Detail => Entry.Folder is { } f
         ? Loc.F("storage.recommendations.files", f.FileCount.ToString("N0", Loc.Instance.Culture))
         : Loc.T($"category.{Categorizer.Of(Entry.Name)}");

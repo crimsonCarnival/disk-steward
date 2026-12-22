@@ -19,6 +19,12 @@ public static class SettingText
         return Loc.T($"setting.{key}");
     }
 
+    /// <summary>A symbol for the kind of setting.</summary>
+    public static string Glyph(string key) => key.Split('.', ':')[0] switch
+    {
+        "power" => "\uE945", "effects" => "\uE790", "privacy" => "\uE72E", "startup" => "\uE7E8", "task" => "\uE823", _ => "\uE713",
+    };
+
     public static string Value(string key, string? value)
     {
         if (value is null) return Loc.T("value.unknown");
@@ -40,6 +46,7 @@ public sealed record SystemSettingRow(SettingInfo Info)
     private static readonly string[] Minutes = ["1", "3", "5", "10", "15", "30", "60", "120", "240", "0"];
 
     public string Name => SettingText.Name(Info.Key);
+    public string Glyph => SettingText.Glyph(Info.Key);
     public string Scope => Loc.T(Info.Managed ? "system.managed" : Info.ThisPc ? "system.scope.pc" : "system.scope.user");
     public string Current => SettingText.Value(Info.Key, Info.Value);
     public bool CanChange => Info.CanChange;

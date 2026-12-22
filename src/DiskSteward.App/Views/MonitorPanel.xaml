@@ -16,6 +16,7 @@
         <DataTemplate x:Key="Consumer">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Value, Mode=OneWay}" FontSize="12" Margin="8,0,0,0"/>
+                <app:ShellIcon File="{Binding Program, Mode=OneWay}" Width="16" Height="16" Margin="0,0,8,0"/>
                 <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
         </DataTemplate>

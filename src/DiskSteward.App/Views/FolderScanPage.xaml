@@ -150,13 +150,13 @@
                     <DataTemplate>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="28"/>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="140"/>
                                 <ColumnDefinition Width="60"/>
                                 <ColumnDefinition Width="90"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Icon, Mode=OneWay}" Style="{StaticResource Icon}"/>
+                            <app:ShellIcon File="{Binding Path, Mode=OneWay}" IsFolder="{Binding IsFolder, Mode=OneWay}"/>
                             <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                 <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{Binding Caption, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

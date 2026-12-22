@@ -21,6 +21,7 @@
                 </Button>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Figure}"
                            FontSize="18" VerticalAlignment="Center"/>
+                <TextBlock Text="&#xE7B8;" Style="{StaticResource RowGlyph}"/>
                 <StackPanel>
                     <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                     <TextBlock Text="{Binding Command, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap">
@@ -117,6 +118,7 @@
                                         <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0"
                                                   Margin="0,0,8,0" VerticalAlignment="Center"
                                                   AutomationProperties.Name="{Binding FullPath, Mode=OneWay}"/>
+                                        <app:ShellIcon IsFolder="True"/>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}"
                                                    VerticalAlignment="Center" Margin="16,0,0,0"/>
                                         <StackPanel ToolTip="{Binding FullPath, Mode=OneWay}">
@@ -171,7 +173,8 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,4">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Margin="16,0,0,0"/>
-                                        <TextBlock Text="{Binding Path, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <app:ShellIcon File="{Binding Path, Mode=OneWay}"/>
+                                        <TextBlock Text="{Binding Path, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>

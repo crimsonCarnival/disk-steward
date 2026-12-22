@@ -37,6 +37,15 @@ public static class Processes
         return samples;
     }
 
+    /// <summary>The program file of one process. Null when Windows does not say.</summary>
+    public static string? PathOf(int id)
+    {
+        using var handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, id);
+        var path = new char[1024];
+        var length = path.Length;
+        return !handle.IsInvalid && QueryFullProcessImageName(handle, 0, path, ref length) ? new string(path, 0, length) : null;
+    }
+
     /// <summary>Reads and writes per second (all I/O, not only disk); null unless both samples are of the same process.</summary>
     public static double? IoPerSecond(ProcessSample? previous, ProcessSample now, TimeSpan elapsed) =>
         previous is { Io: { } before } && previous.StartedUtc == now.StartedUtc && now.Io is { } after

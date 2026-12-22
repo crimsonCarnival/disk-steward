@@ -260,6 +260,26 @@
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
+    <!-- Rows are read out by name, so their icons are only decoration. -->
+    <Style TargetType="app:ShellIcon">
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"/>
+    </Style>
+    <Style x:Key="RowGlyph" TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+        <Setter Property="FontSize" Value="20"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="TextAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        <Style.Triggers>
+            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- What a running scan has found so far. Its page's Scan is null when there is nothing to show. -->
     <Style x:Key="ScanCard" TargetType="ContentControl">
         <Setter Property="Content" Value="{Binding Scan, Mode=OneWay}"/>
@@ -624,8 +644,11 @@
                 <ColumnDefinition/>
                 <ColumnDefinition Width="110"/>
             </Grid.ColumnDefinitions>
-            <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
-                      AutomationProperties.Name="{Binding Path, Mode=OneWay}"/>
+            <StackPanel Orientation="Horizontal">
+                <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="{Binding Path, Mode=OneWay}"/>
+                <app:ShellIcon File="{Binding Path, Mode=OneWay}"/>
+            </StackPanel>
             <StackPanel Grid.Column="1">
                 <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                 <TextBlock Text="{Binding Folder, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

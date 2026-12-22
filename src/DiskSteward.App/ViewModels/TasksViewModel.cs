@@ -27,6 +27,8 @@ public sealed class ProcessRow : Observable, ISearchable
     }.Where(s => !string.IsNullOrEmpty(s) && !s.Equals(Name, StringComparison.CurrentCultureIgnoreCase))
         .Distinct(StringComparer.CurrentCultureIgnoreCase)); // "Disk Steward · Disk Steward" says nothing new.
     public string Path => Sample.Path ?? "";
+    /// <summary>Windows hides the path of some of its own processes: those get the plain program icon.</summary>
+    public string IconFile => Path.Length > 0 ? Path : ".exe";
     public string? Company => _identity.Company;
     public string Tip => _services.Count > 3 ? Path + "\n" + string.Join("\n", _services) : Path;
     public string Id => Sample.Id.ToString();
@@ -72,6 +74,15 @@ public sealed record StartupRow(StartupEntry Entry) : ISearchable
 {
     public string Name => Entry.Name;
     public string Command => Entry.Command;
+    public string Program => ProgramOf(Command);
+
+    /// <summary>The program in a recorded command line, for its icon only.</summary>
+    internal static string ProgramOf(string command)
+    {
+        command = Environment.ExpandEnvironmentVariables(command);
+        return System.IO.Path.GetExtension(command).Equals(".lnk", StringComparison.OrdinalIgnoreCase) ? command
+            : Uninstaller.Parse(command, _ => true, Environment.SystemDirectory)?.File ?? ".exe";
+    }
     public string State => Loc.T($"tasks.startup.state.{Entry.State}");
     public string Source => Loc.T($"tasks.startup.source.{Entry.Source}");
 
@@ -102,6 +113,7 @@ public sealed record ScheduledRow(ScheduledTaskInfo Info) : ISearchable
 
     public string Name => Info.Path.TrimStart('\\');
     public string Command => Info.Actions;
+    public string Program => StartupRow.ProgramOf(Command);
     public string State => Loc.T(Info.Enabled ? "tasks.startup.state.On" : "tasks.startup.state.Off");
     public string Detail => string.Join("  ", new[]
     {

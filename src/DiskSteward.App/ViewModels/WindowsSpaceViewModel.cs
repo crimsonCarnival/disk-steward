@@ -9,6 +9,11 @@ public sealed class WindowsSpaceRow(WindowsSpaceItem item, bool elevated, string
     public ComponentStoreReport? Report { get; set; }
     public WindowsSpaceKind Kind => Item.Kind;
     public string Name => Loc.T($"windows.{Kind}");
+    public string Glyph => Kind switch
+    {
+        WindowsSpaceKind.ComponentStore => "\uE7B8", WindowsSpaceKind.DeliveryOptimization => "\uE896",
+        WindowsSpaceKind.PreviousWindows => "\uE81C", WindowsSpaceKind.Hibernation => "\uE708", _ => "\uE7FC",
+    };
     public string How => Loc.T($"windows.{Kind}.how");
 
     public string Size => Item switch

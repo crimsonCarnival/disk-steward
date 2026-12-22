@@ -16,6 +16,9 @@ public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
     private bool IsSetting => Action.Kind == ChangeKind.Setting;
     private bool IsMaintenance => Action.Kind == ChangeKind.Maintenance;
     public string Path => Action.Path;
+    public bool IsFolder => Action.Kind is ChangeKind.RecycleFolder or ChangeKind.DeleteFolder;
+    public string IconFile => IsSetting || IsMaintenance ? "" : Path;
+    public string Glyph => IsSetting ? SettingText.Glyph(Path) : IsMaintenance ? "\uEA99" : "";
     public string Name => IsSetting ? SettingText.Name(Action.Path)
         : IsMaintenance ? Loc.T($"windows.{Action.Path}") : System.IO.Path.GetFileName(Action.Path);
     public string Folder => IsSetting

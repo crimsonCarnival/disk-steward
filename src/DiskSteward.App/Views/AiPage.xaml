@@ -115,6 +115,7 @@
                             <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect, Mode=OneWay}"
                                       MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
                                       AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
+                            <app:ShellIcon Picture="{Binding Logo, Mode=OneWay}" File="{Binding Path, Mode=OneWay}"/>
                             <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0">
                                 <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
                                 <TextBlock Text="{Binding Date, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

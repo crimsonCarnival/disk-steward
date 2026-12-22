@@ -77,6 +77,10 @@ public sealed class RecommendationRow(Recommendation recommendation) : Observabl
     public Recommendation Recommendation => recommendation;
     public string Name => Loc.T($"rec.{recommendation.Kind}.name");
     public string Reason => Loc.T($"rec.{recommendation.Kind}.reason");
+    public string Glyph => recommendation.Kind switch
+    {
+        RecommendationKind.CrashDumps => "\uE783", RecommendationKind.OldInstallers => "\uE896", _ => "\uEA99",
+    };
     public string Manual => Loc.T($"rec.{recommendation.Kind}.manual");
     public string Size => Loc.Size(recommendation.EstimatedBytes);
     public string Count => Loc.F("storage.recommendations.files",
@@ -96,6 +100,11 @@ public sealed record Candidate(string Path, long Bytes, string ReasonKey, bool P
 public sealed record FreeSourceRow(FreeSource Source)
 {
     public string Name => Loc.T($"free.{Source.Kind}");
+    public string Glyph => Source.Kind switch
+    {
+        FreeSourceKind.LargeFiles => "\uE8A5", FreeSourceKind.Duplicates => "\uE8C8", FreeSourceKind.Downloads => "\uE896",
+        FreeSourceKind.Developer => "\uE943", FreeSourceKind.RecycleBin => "\uE74D", FreeSourceKind.Windows => "\uE713", _ => "\uEA99",
+    };
     public string Size => Source.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("free.unmeasured");
     public string Recovery => Loc.T($"free.recovery.{Source.Recovery}");
 }

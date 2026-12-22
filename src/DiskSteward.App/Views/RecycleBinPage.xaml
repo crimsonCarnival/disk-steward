@@ -55,6 +55,7 @@
                                 <TextBlock Text="{Binding Date, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"
                                            HorizontalAlignment="Right"/>
                             </StackPanel>
+                            <app:ShellIcon File="{Binding FullPath, Mode=OneWay}" IsFolder="{Binding IsFolder, Mode=OneWay}"/>
                             <StackPanel>
                                 <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                                 <TextBlock Text="{Binding Folder, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>

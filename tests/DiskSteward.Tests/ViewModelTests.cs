@@ -126,4 +126,12 @@ public sealed class ProcessRowSearchTests
     public void Long_paths_lose_folders_from_the_middle(string path, int max, string expected) =>
         Assert.Equal(expected, ScanStatus.Shorten(path, max));
 
+    [InlineData(@"""C:\a\app.exe"",3", false, @"own:C:\a\app.exe"",3")]
+    [InlineData(@"\\server\share\app.exe", false, "type:.exe")]
+    [InlineData(@"C:\a\folder.exe", true, "folder")]
+    [InlineData(@"C:\", false, @"own:C:\")]
+    [InlineData(".exe", false, "type:.exe")]
+    [InlineData("", false, "")]
+    public void Only_local_programs_are_opened_for_their_icon(string file, bool isFolder, string key) =>
+        Assert.Equal(key, Icons.Key(file, isFolder, null));
 }

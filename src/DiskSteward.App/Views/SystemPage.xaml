@@ -29,6 +29,7 @@
                                                   ItemsSource="{Binding Choices, Mode=OneWay}" DisplayMemberPath="Name"
                                                   SelectedValuePath="Value" SelectedValue="{Binding Selected, Mode=OneTime}"
                                                   DropDownClosed="OnChoose" AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
+                                        <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding Scope, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"

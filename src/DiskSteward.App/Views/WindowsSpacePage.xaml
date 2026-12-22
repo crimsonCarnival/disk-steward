@@ -23,15 +23,17 @@
                     <Border Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}" Margin="0,0,0,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
+                            <TextBlock Text="{Binding Glyph, Mode=OneWay}" Style="{StaticResource RowGlyph}"/>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                 <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
                                 <TextBlock Text="{Binding Size, Mode=OneWay}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding How, Mode=OneWay}" Style="{StaticResource Secondary}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center"
                                         IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                                 <Button Content="{app:T windows.analyze}" Click="OnAnalyze" app:Busy.On="windows.analyzing" app:Busy.Text="{app:T busy.analyzing}"
                                         app:Busy.Work="{Binding DataContext.Work, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}" Margin="0,0,0,4"
