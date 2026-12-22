@@ -146,6 +146,8 @@ public sealed class ProcessRowSearchTests
     [InlineData(@"C:\a\app.exe", false, @"own:C:\a\app.exe")]
     [InlineData(@"""C:\a\app.exe"",3", false, @"own:C:\a\app.exe"",3")]
     [InlineData(@"\\server\share\app.exe", false, "type:.exe")]
+    [InlineData(@"C:\a\app.lnk", false, "type:.lnk")]
+    [InlineData(@"C:\a\site.url", false, "type:.url")]
     [InlineData(@"C:\a\folder.exe", true, "folder")]
     [InlineData(@"C:\", false, @"own:C:\")]
     [InlineData(".exe", false, "type:.exe")]
