@@ -31,6 +31,7 @@ public sealed class CliTests
     [InlineData("recycle file --apply --typo")]
     [InlineData("move file dir extra --apply")]
     [InlineData("undo invalid invalid")]
+    [InlineData("scan . --json --compact")]
     public void Invalid_syntax_is_rejected(string line) => Invoke(2, line.Split(' '));
 
     [Fact]
@@ -39,7 +40,7 @@ public sealed class CliTests
         Assert.Equal(Invoke(0, "--help"), Invoke(0, "-h"));
         Assert.Equal(Invoke(0, "help", "move"), Invoke(0, "move", "--help"));
         Assert.Contains("--keep-both", Invoke(0, "move", "-h"));
-        Assert.Contains("stewardex move \"~\\Videos\\example.mp4\"", Invoke(0, "move", "--help"));
+        Assert.Contains("disksteward move \"~\\Videos\\example.mp4\"", Invoke(0, "move", "--help"));
     }
 
     [Theory]
@@ -77,7 +78,7 @@ public sealed class CliTests
         Assert.Equal(exitCode, result);
         Assert.Equal(expectedLaunches, launches);
         if (answer is not null)
-            Assert.Contains("Open Stewardex Desktop? [y/N]", output.ToString());
+            Assert.Contains("Open Disk Steward Desktop? [y/N]", output.ToString());
     }
 
     [Fact]
@@ -90,8 +91,8 @@ public sealed class CliTests
             var desktop = dist.CreateSubdirectory("desktop");
             var installation = dist.CreateSubdirectory("installed").CreateSubdirectory("cli");
             var installedDesktop = installation.CreateSubdirectory("desktop");
-            var desktopExe = Path.Combine(desktop.FullName, "Stewardex.exe");
-            var installedExe = Path.Combine(installedDesktop.FullName, "Stewardex.exe");
+            var desktopExe = Path.Combine(desktop.FullName, "DiskSteward.exe");
+            var installedExe = Path.Combine(installedDesktop.FullName, "DiskSteward.exe");
             File.WriteAllText(installedExe, "");
             Assert.Equal(installedExe, Program.FindDesktop(cli.FullName, installation.FullName));
             File.WriteAllText(desktopExe, "");
@@ -113,7 +114,7 @@ public sealed class CliTests
             Assert.Equal("parent", folder.GetProperty("Name").GetString());
             Assert.Equal(1m, folder.GetProperty("SizeMB").GetDecimal());
             Assert.Equal(1_000_000L, folder.GetProperty("Bytes").GetInt64());
-            Assert.Contains("MB    " + "parent", Invoke(0, "folders", dir.FullName, "--limit", "1"));
+            Assert.Contains("100%  parent", Invoke(0, "folders", dir.FullName, "--limit", "1"));
             Assert.Contains("nested", Invoke(0, "folders", dir.FullName, "--depth", "2"));
         }
         finally { dir.Delete(true); }
@@ -133,12 +134,42 @@ public sealed class CliTests
             using var report = JsonDocument.Parse(json);
             Assert.Equal(2, report.RootElement.GetProperty("FileCount").GetInt32());
             Assert.Equal(1, report.RootElement.GetProperty("Items").GetArrayLength());
-            using var preview = JsonDocument.Parse(Invoke(0, "recycle", file));
+            using var preview = JsonDocument.Parse(Invoke(0, "recycle", file, "--json"));
             Assert.True(preview.RootElement.GetProperty("Preview").GetBoolean());
             Assert.Equal("sample", File.ReadAllText(file));
         }
         finally { dir.Delete(true); }
     }
+
+    [Fact]
+    public void Results_print_as_plain_tables_unless_json_is_asked_for()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir.FullName, "photo.jpg"), new byte[2048]);
+            var text = Invoke(0, "scan", dir.FullName);
+            Assert.Contains("Categories", text);
+            Assert.Contains("Images", text);
+            Assert.Contains("photo.jpg", text);
+            Assert.DoesNotContain('\u001b', text);
+            Assert.DoesNotContain("{", text);
+            Assert.Equal(JsonValueKind.Object, JsonDocument.Parse(Invoke(0, "scan", dir.FullName, "--json")).RootElement.ValueKind);
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(0L, "0 B")]
+    [InlineData(999L, "999 B")]
+    [InlineData(1_048_576L, "1.0 MB")]
+    [InlineData(1_072_693_248L, "1.0 GB")]
+    public void Sizes_use_the_largest_unit_under_a_thousand(long bytes, string expected) =>
+        Assert.Equal(expected, Terminal.Size(bytes).Replace(",", "."));
+
+    [Fact]
+    public void Long_paths_are_shortened_in_the_middle() =>
+        Assert.Equal(@"C:\Use...ile.txt", Terminal.Shorten(@"C:\Users\someone\deep\folder\file.txt", 16));
 
     [Fact]
     public void Cancellation_has_a_distinct_exit_code()

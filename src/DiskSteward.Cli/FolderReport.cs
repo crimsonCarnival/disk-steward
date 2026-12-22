@@ -1,4 +1,3 @@
-using System.Globalization;
 using DiskSteward.Core;
 
 namespace DiskSteward.Cli;
@@ -35,25 +34,6 @@ internal sealed record FolderReport(FolderSize Root, IReadOnlyList<FolderSize> F
                 foreach (var descendant in Descendants(child, depth + 1, maxDepth, ct))
                     yield return descendant;
             }
-        }
-    }
-
-    public void Write(TextWriter output)
-    {
-        WriteRow(Root, Root.Path);
-        foreach (var folder in Folders)
-            WriteRow(folder, folder.Name);
-        if (Partial)
-            output.WriteLine("Scan is partial. Some locations could not be read.");
-        if (SkippedCount > 0)
-            output.WriteLine($"Skipped locations: {SkippedCount}. Use scan for details.");
-        if (Limited)
-            output.WriteLine("More folders are available. Increase --limit to show them.");
-
-        void WriteRow(FolderSize folder, string label)
-        {
-            var size = folder.SizeMB.ToString("N2", CultureInfo.CurrentCulture);
-            output.WriteLine($"{size,14} MB  {new string(' ', folder.Depth * 2)}{label}");
         }
     }
 }

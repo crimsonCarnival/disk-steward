@@ -15,7 +15,7 @@ public static class Program
     [
         new("drives", "Ready fixed drives, total and available bytes", "drives"),
         new("scan DIR [--limit N]", "Totals, categories, largest immediate entries and skipped paths", "scan \"~\\Documents\" --limit 10"),
-        new("folders DIR [--depth N] [--limit N] [--json]", "Folder and subfolder sizes in MB", "folders \"~\\Downloads\" --depth 2 --limit 20"),
+        new("folders DIR [--depth N] [--limit N]", "Folder and subfolder sizes in MB", "folders \"~\\Downloads\" --depth 2 --limit 20"),
         new("large DIR [--min-mb N] [--limit N]", "Largest files, minimum 100 MiB by default", "large \"~\\Downloads\" --min-mb 500"),
         new("duplicates DIR [--min-mb N] [--limit N]", "Exact duplicate groups, minimum 1 MiB by default", "duplicates \"~\\Pictures\" --min-mb 5"),
         new("old DIR [--months N] [--limit N]", "Files last modified over N months ago (default 6)", "old \"~\\Documents\" --months 12"),
@@ -25,8 +25,8 @@ public static class Program
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
         new("compare BEFORE AFTER", "Compare two snapshot IDs for the same root", "compare $beforeId $afterId"),
-        new("apps", "Registered desktop applications", "apps --compact"),
-        new("processes", "One process sample without command lines", "processes --compact"),
+        new("apps", "Registered desktop applications", "apps"),
+        new("processes", "One process sample without command lines", "processes"),
         new("startup", "Startup entries and states", "startup"),
         new("scheduled", "Scheduled tasks", "scheduled"),
         new("monitor", "One resource sample after a one-second warmup", "monitor"),
@@ -52,14 +52,14 @@ public static class Program
                 OpenDesktop);
         using var cancel = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
-        return Run(args, Console.Out, Console.Error, cancel.Token);
+        return Run(args, Console.Out, Console.Error, cancel.Token, Terminal.Detect());
     }
 
     internal static int PromptForDesktop(TextReader? input, TextWriter output, TextWriter error, Action launch)
     {
         if (input is null)
         {
-            error.WriteLine("An interactive terminal is required to open Stewardex. Use stewardex --help for commands.");
+            error.WriteLine("An interactive terminal is required to open Disk Steward. Use disksteward --help for commands.");
             return 2;
         }
 
@@ -67,7 +67,7 @@ public static class Program
         {
             while (true)
             {
-                output.Write("Open Stewardex Desktop? [y/N] ");
+                output.Write("Open Disk Steward Desktop? [y/N] ");
                 output.Flush();
                 var answer = input.ReadLine()?.Trim();
                 if (string.IsNullOrEmpty(answer) || answer.Equals("n", StringComparison.OrdinalIgnoreCase)
@@ -87,24 +87,28 @@ public static class Program
 
     private static void OpenDesktop()
     {
-        var installedDirectory = Path.Combine(GetFolderPath(SpecialFolder.LocalApplicationData), "Stewardex", "cli");
+        var installedDirectory = Path.Combine(GetFolderPath(SpecialFolder.LocalApplicationData), "DiskSteward", "cli");
         var desktop = FindDesktop(AppContext.BaseDirectory, installedDirectory)
-            ?? throw new FileNotFoundException("Stewardex Desktop is missing. Run Install-Cli.ps1 to install it.");
+            ?? throw new FileNotFoundException("Disk Steward Desktop is missing. Run Install-Cli.ps1 to install it.");
         using var process = Process.Start(new ProcessStartInfo(desktop) { UseShellExecute = true });
     }
 
     internal static string? FindDesktop(string cliDirectory, string installedDirectory)
     {
-        var siblingDesktop = Path.GetFullPath(Path.Combine(cliDirectory, "..", "desktop", "Stewardex.exe"));
-        var installedDesktop = Path.Combine(installedDirectory, "desktop", "Stewardex.exe");
-        return new[] { siblingDesktop, installedDesktop }.FirstOrDefault(File.Exists);
+        var siblingDesktop = Path.GetFullPath(Path.Combine(cliDirectory, "..", "desktop"));
+        var installedDesktop = Path.Combine(installedDirectory, "desktop");
+        return new[] { siblingDesktop, installedDesktop }
+            .Select(directory => Path.Combine(directory, "DiskSteward.exe"))
+            .FirstOrDefault(File.Exists);
     }
 
-    public static int Run(string[] args, TextWriter output, TextWriter error, CancellationToken ct = default)
+    public static int Run(string[] args, TextWriter output, TextWriter error, CancellationToken ct = default,
+        Terminal? terminal = null)
     {
+        var t = terminal ?? Terminal.Plain;
         try
         {
-            if (args.Length == 0) throw new UsageError("Use stewardex in an interactive terminal to open the desktop app.");
+            if (args.Length == 0) throw new UsageError("Use disksteward in an interactive terminal to open the desktop app.");
             var help = args[0] is "help" or "--help" or "-h";
             var name = help ? args.ElementAtOrDefault(1) : args[0];
             var command = Commands.SingleOrDefault(c => c.Usage.Split(' ')[0] == name);
@@ -112,19 +116,24 @@ public static class Program
             if (help || args is [_, "--help" or "-h"])
             {
                 if (args.Length > 2) throw new UsageError("Expected help [COMMAND].");
-                output.WriteLine("stewardex COMMAND [arguments] [--compact] | help [COMMAND] | -h | --help");
-                output.WriteLine("Run stewardex by itself to choose whether to open the desktop app.");
-                foreach (var c in Commands.Where(c => command == null || command == c))
-                    output.WriteLine($"  {c.Usage,-45} {c.Description}");
-                output.WriteLine("--compact prints single-line JSON. --limit defaults to 50. N must be positive.");
-                if (name is null or "folders")
-                    output.WriteLine("For folders, --depth shows 1 to 32 levels (default 2), and --json prints indented JSON.");
-                output.WriteLine("--keep-both picks a free name. --apply commits the change. Close the desktop app first.");
-                output.WriteLine("Use ~\\ at the start of a path for your home folder in Command Prompt or PowerShell.");
+                output.WriteLine(t.Bold("disksteward") + " COMMAND [arguments] [--json | --compact] | help [COMMAND] | -h | --help");
+                output.WriteLine("Run disksteward by itself to choose whether to open the desktop app.");
                 output.WriteLine();
-                output.WriteLine("Examples");
+                output.WriteLine(t.Heading("Commands"));
+                foreach (var c in Commands.Where(c => command == null || command == c))
+                    output.WriteLine($"  {Terminal.Pad(t.Bold(c.Usage), 45)} {t.Dim(c.Description)}");
+                output.WriteLine();
+                output.WriteLine(t.Heading("Options"));
+                output.WriteLine("  Results print as tables. --json prints indented JSON and --compact single-line JSON for scripts.");
+                output.WriteLine("  --limit defaults to 50. N must be positive. NO_COLOR turns colours off.");
+                if (name is null or "folders")
+                    output.WriteLine("  For folders, --depth shows 1 to 32 levels (default 2).");
+                output.WriteLine("  --keep-both picks a free name. --apply commits the change. Close the desktop app first.");
+                output.WriteLine("  Use ~\\ at the start of a path for your home folder in Command Prompt or PowerShell.");
+                output.WriteLine();
+                output.WriteLine(t.Heading("Examples"));
                 foreach (var example in command is null ? Commands : [command])
-                    output.WriteLine($"  stewardex {example.Example}");
+                    output.WriteLine($"  {t.Dim("disksteward")} {example.Example}");
                 return 0;
             }
 
@@ -141,7 +150,7 @@ public static class Program
                     positional.Add(arg);
                     continue;
                 }
-                if (arg != "--compact" && !words.Contains("[" + arg + "]") && !words.Contains("[" + arg))
+                if (arg is not ("--compact" or "--json") && !words.Contains("[" + arg + "]") && !words.Contains("[" + arg))
                     throw new UsageError($"Unknown flag '{arg}' for {name}.");
                 if (!flags.TryAdd(arg, 1)) throw new UsageError($"Repeated flag '{arg}'.");
                 if (words.Contains("[" + arg))
@@ -156,18 +165,22 @@ public static class Program
                 throw new UsageError($"Usage: {command.Usage}");
 
             ct.ThrowIfCancellationRequested();
-            var result = Execute(name!, positional, flags, ct);
+            if (flags.ContainsKey("--json") && flags.ContainsKey("--compact"))
+                throw new UsageError("Choose --json or --compact.");
+            var json = flags.ContainsKey("--json") || flags.ContainsKey("--compact");
+            var progress = json ? null : t.ScanProgress(error);
+            object result;
+            try { result = Execute(name!, positional, flags, progress, ct); }
+            finally { Terminal.EndProgress(progress); }
             ct.ThrowIfCancellationRequested();
-            if (result is FolderReport folders && !flags.ContainsKey("--json") && !flags.ContainsKey("--compact"))
-            {
-                folders.Write(output);
-                return 0;
-            }
-            output.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions
-            {
-                WriteIndented = !flags.ContainsKey("--compact"),
-                Converters = { new JsonStringEnumConverter() }
-            }));
+            if (json)
+                output.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions
+                {
+                    WriteIndented = !flags.ContainsKey("--compact"),
+                    Converters = { new JsonStringEnumConverter() }
+                }));
+            else
+                Renderer.Write(result, output, t);
             return result switch
             {
                 RunRecord run when run.Actions.Any(a => a.Status != ActionStatus.Succeeded) => 1,
@@ -223,7 +236,8 @@ public static class Program
 
     private static bool Elevated() => new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
-    private static object Execute(string name, List<string> args, Dictionary<string, int> flags, CancellationToken ct)
+    private static object Execute(string name, List<string> args, Dictionary<string, int> flags,
+        IProgress<ScanProgress>? progress, CancellationToken ct)
     {
         var snapshots = new SnapshotStore(SnapshotStore.DefaultDirectory);
         var history = new HistoryStore(HistoryStore.DefaultDirectory);
@@ -231,11 +245,11 @@ public static class Program
         {
             case "drives":
                 return DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-                    .Select(d => new DriveSpace(d.Name, d.TotalSize, d.AvailableFreeSpace));
+                    .Select(d => new DriveSpace(d.Name, d.TotalSize, d.AvailableFreeSpace)).ToList();
             case "scan": case "large": case "duplicates": case "old":
-                return Report(name, Folder(args[0]), flags, ct);
+                return Report(name, Folder(args[0]), flags, progress, ct);
             case "folders":
-                return FolderReport.Create(DriveScanner.Scan(Folder(args[0]), ct: ct),
+                return FolderReport.Create(DriveScanner.Scan(Folder(args[0]), progress, ct),
                     flags.GetValueOrDefault("--depth", 2), flags.GetValueOrDefault("--limit", 50), ct);
             case "recommendations": return Recommender.Analyze(CleanupLocation.ForCurrentUser(), DateTime.UtcNow, ct);
             case "projects": return ProjectFinder.Find(Folder(args[0]), PathGuard.ForCurrentUser(), ct);
@@ -278,9 +292,11 @@ public static class Program
         }
     }
 
-    private static object Report(string name, string root, Dictionary<string, int> flags, CancellationToken ct)
+    private static ScanReport Report(string name, string root, Dictionary<string, int> flags,
+        IProgress<ScanProgress>? progress, CancellationToken ct)
     {
-        var scan = DriveScanner.Scan(root, ct: ct);
+        var scan = DriveScanner.Scan(root, progress, ct);
+        Terminal.EndProgress(progress);
         ct.ThrowIfCancellationRequested();
         var limit = flags.GetValueOrDefault("--limit", 50);
         var minimum = flags.GetValueOrDefault("--min-mb", name == "large" ? 100 : 1) * 1048576L;
@@ -300,12 +316,9 @@ public static class Program
         else
             items = OldFiles.In(scan, DateTime.UtcNow, flags.GetValueOrDefault("--months", 6)).Take(limit);
 
-        return new
-        {
-            Root = root, scan.Root.Bytes, scan.Root.FileCount, scan.CloudLocalBytes,
-            Partial = skipped.Any(s => s.Unreadable), SkippedCount = skipped.Count, Skipped = skipped.Take(limit),
-            Categories = Categorizer.Breakdown(scan.Files), Items = items
-        };
+        return new ScanReport(root, scan.Root.Bytes, scan.Root.FileCount, scan.CloudLocalBytes,
+            skipped.Any(s => s.Unreadable), skipped.Count, skipped.Take(limit).ToList(),
+            Categorizer.Breakdown(scan.Files), items);
     }
 
     private static object Change(string name, List<string> args, Dictionary<string, int> flags,
@@ -314,7 +327,7 @@ public static class Program
         var apply = flags.ContainsKey("--apply");
         var first = false;
         using var mutex = apply ? new Mutex(true, @"Local\stewardex", out first) : null;
-        if (mutex != null && !first) throw new IOException("Close Stewardex or wait for the other change to finish.");
+        if (mutex != null && !first) throw new IOException("Close Disk Steward or wait for the other change to finish.");
         if (apply && Elevated()) throw new IOException("Apply file changes from a non-administrator terminal.");
         var guard = PathGuard.ForCurrentUser();
         if (name == "undo")
@@ -334,7 +347,7 @@ public static class Program
         }
 
         var file = RequirePath(args[0], directory: false);
-        if (guard.IsProtected(file)) throw new IOException($"Stewardex protects '{file}' from file changes.");
+        if (guard.IsProtected(file)) throw new IOException($"Disk Steward protects '{file}' from file changes.");
         var root = Path.GetPathRoot(file)!;
         ProposedChange change;
         if (name == "move")
@@ -359,3 +372,7 @@ public static class Program
         return new CleanupExecutor(guard, history, new ShellRecycler()).Execute([change], new HashSet<Guid>(), ct);
     }
 }
+
+/// <summary>What scan, large, duplicates and old return. Property names are the JSON contract.</summary>
+internal sealed record ScanReport(string Root, long Bytes, int FileCount, long CloudLocalBytes, bool Partial,
+    int SkippedCount, IReadOnlyList<SkippedPath> Skipped, IReadOnlyList<CategoryTotal> Categories, object Items);
