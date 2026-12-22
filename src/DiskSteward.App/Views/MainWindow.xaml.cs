@@ -213,7 +213,8 @@ public partial class MainWindow : Window
 
     private void OnFreeSource(object sender, RoutedEventArgs e)
     {
-        var kind = ((FreeSourceRow)((FrameworkElement)sender).DataContext).Source.Kind;
+        if (((FrameworkElement)sender).DataContext is not FreeSourceRow row) return;
+        var kind = row.Source.Kind;
         switch (kind)
         {
             case FreeSourceKind.Recommendations or FreeSourceKind.LargeFiles or FreeSourceKind.Duplicates:
@@ -261,13 +262,16 @@ public partial class MainWindow : Window
         else _model.ShowMessage("storage.duplicates.keepOne");
     }
 
-    private async void OnMapDrive(object sender, RoutedEventArgs e) =>
-        await _model.MapDriveAsync(((DriveRow)((FrameworkElement)sender).DataContext).Root);
+    private async void OnMapDrive(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is DriveRow drive) await _model.MapDriveAsync(drive.Root);
+    }
 
     /// <summary>A card on the dashboard opens the page that deals with its area.</summary>
     private async void OnArea(object sender, RoutedEventArgs e)
     {
-        switch (((AreaPart)((FrameworkElement)sender).DataContext).Area)
+        if (((FrameworkElement)sender).DataContext is not AreaPart part) return;
+        switch (part.Area)
         {
             case DriveArea.Developer: Nav.SelectedItem = DeveloperTab; break;
             case DriveArea.AiFiles: Nav.SelectedItem = AiTab; break;

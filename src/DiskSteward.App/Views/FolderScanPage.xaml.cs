@@ -47,7 +47,12 @@ public partial class FolderScanPage : UserControl
 
     private void OnUp(object sender, RoutedEventArgs e) => Model.Up();
 
-    private void OnCrumb(object sender, RoutedEventArgs e) => Model.Open((FolderNode)((FrameworkElement)sender).DataContext);
+    // A click can reach a button WPF has just removed (opening a crumb rebuilds the trail), whose DataContext is then
+    // a placeholder rather than a row. Such clicks are ignored here and in the other row handlers.
+    private void OnCrumb(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is FolderNode folder) Model.Open(folder);
+    }
 
     private void OnReveal(object sender, RoutedEventArgs e)
     {
@@ -59,7 +64,10 @@ public partial class FolderScanPage : UserControl
 
     private void OnSelected(object sender, SelectionChangedEventArgs e) => Model.Pick(List.SelectedItems.Cast<ScanRow>().ToList());
 
-    private void OnInsight(object sender, RoutedEventArgs e) => Model.Filter(((InsightRow)((FrameworkElement)sender).DataContext).Insight);
+    private void OnInsight(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is InsightRow row) Model.Filter(row.Insight);
+    }
 
     private void OnShowAll(object sender, RoutedEventArgs e) => Model.Filter(null);
 

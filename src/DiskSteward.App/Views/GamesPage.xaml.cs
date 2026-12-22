@@ -21,7 +21,10 @@ public partial class GamesPage : UserControl
 
     private void OnAdd(object sender, RoutedEventArgs e) => Model.Add();
 
-    private void OnRemove(object sender, RoutedEventArgs e) => Model.Remove((ProfileRow)((Button)sender).DataContext);
+    private void OnRemove(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is ProfileRow row) Model.Remove(row);
+    }
 
     private void OnStart(object sender, RoutedEventArgs e)
     {

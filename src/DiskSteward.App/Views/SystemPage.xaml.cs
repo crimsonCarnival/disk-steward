@@ -38,7 +38,10 @@ public partial class SystemPage : UserControl
             await Model.ChangeAsync(row, value);
     }
 
-    private void OnOpenSettings(object sender, RoutedEventArgs e) => Shell.Settings(((SystemSettingRow)((Button)sender).DataContext).Page);
+    private void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is SystemSettingRow row) Shell.Settings(row.Page);
+    }
 
     private void OnSystemRestore(object sender, RoutedEventArgs e) =>
         Open(Path.Combine(Environment.SystemDirectory, "rstrui.exe"));
