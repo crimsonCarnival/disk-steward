@@ -77,6 +77,7 @@ public sealed class GamesViewModel : Observable
     private bool _changingMode;
     private string _plan = "", _executable = "";
     private string? _chosenName;
+    private string _launch = "";
     private bool _searched, _searching;
     private int? _plans;
 
@@ -132,7 +133,7 @@ public sealed class GamesViewModel : Observable
         get => _executable;
         set
         {
-            _chosenName = null;
+            (_chosenName, _launch) = (null, "");
             Set(ref _executable, value);
             Notify(nameof(CanAdd));
         }
@@ -254,7 +255,7 @@ public sealed class GamesViewModel : Observable
     public void Use(GameRow row)
     {
         Executable = row.Game.Executable;
-        _chosenName = row.Name;
+        (_chosenName, _launch) = (row.Name, GameLaunch.AddressOf(row.Game));
     }
 
     public async Task ToggleGameModeAsync()
@@ -285,7 +286,7 @@ public sealed class GamesViewModel : Observable
     {
         var profile = new GameProfile(Guid.NewGuid(), _chosenName ?? Path.GetFileNameWithoutExtension(Executable), Executable,
             string.IsNullOrEmpty(NewPlan) ? null : NewPlan, AnimationsOff, TransparencyOff,
-            BestPerformance, FastGpu, WindowedOptimizations, RecordingOff);
+            BestPerformance, FastGpu, WindowedOptimizations, RecordingOff, _launch);
         Profiles.Add(new ProfileRow(profile));
         SaveProfiles();
         Executable = "";
@@ -297,17 +298,34 @@ public sealed class GamesViewModel : Observable
         SaveProfiles();
     }
 
-    public void Start(ProfileRow row)
+    /// <summary>Applies the profile first: Windows picks the graphics card and window mode when a game starts.</summary>
+    public bool Play(ProfileRow row)
+    {
+        var program = row.Profile.Executable;
+        if (row.Profile.Launch.Length == 0 && !File.Exists(program))
+        {
+            Say("games.play.missing", program);
+            return false;
+        }
+        if (!Start(row)) return false;
+        if (GameLaunch.IsAllowed(row.Profile.Launch)) Shell.Address(row.Profile.Launch);
+        else Shell.Open(program);
+        Say("games.play.started", row.Name);
+        return true;
+    }
+
+    public bool Start(ProfileRow row)
     {
         if (!_sessions.Start(row.Profile))
         {
             Say("games.session.busy", _sessions.Active?.Name ?? "");
-            return;
+            return false;
         }
         _seenRunning = false;
         _watch.Start();
         Say("games.session.started", row.Name);
         _changed();
+        return true;
     }
 
     public void End()

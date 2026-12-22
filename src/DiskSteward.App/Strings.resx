@@ -890,6 +890,9 @@
   <data name="games.fastGpu" xml:space="preserve"><value>Use the high-performance graphics card</value></data>
   <data name="games.windowed" xml:space="preserve"><value>Optimize windowed games</value></data>
   <data name="games.recordingOff" xml:space="preserve"><value>No background recording</value></data>
+  <data name="games.play" xml:space="preserve"><value>Play</value></data>
+  <data name="games.play.started" xml:space="preserve"><value>Profile applied and {0} is starting. Settings return when the game closes.</value></data>
+  <data name="games.play.missing" xml:space="preserve"><value>{0} no longer exists. Remove this profile and make a new one.</value></data>
   <data name="games.sort.played" xml:space="preserve"><value>Not played for longest</value></data>
   <data name="games.library.played" xml:space="preserve"><value>Last played {0}</value></data>
   <data name="games.library.unplayed" xml:space="preserve"><value>Not played since {0}</value></data>

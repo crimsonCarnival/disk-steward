@@ -25,6 +25,7 @@ public partial class GamesPage : UserControl
         ]);
         RowMenu.On<ProfileRow>(ProfileList, profile =>
         [
+            new(Loc.T("games.play"), () => Model.Play(profile), !Model.InSession),
             new(Loc.T("games.session.start"), () => Start(profile), !Model.InSession),
             null,
             .. RowMenu.Paths(profile.Profile.Executable),
@@ -79,6 +80,11 @@ public partial class GamesPage : UserControl
         var (folders, guard) = await Model.LeftoversToReviewAsync();
         await window.ReviewAsync(folders, guard: guard);
         await Model.FindGamesAsync();
+    }
+
+    private void OnPlay(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is ProfileRow row) Model.Play(row);
     }
 
     private void Use(GameRow row)
