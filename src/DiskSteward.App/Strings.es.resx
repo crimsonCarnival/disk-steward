@@ -550,7 +550,7 @@
   <data name="games.browse" xml:space="preserve"><value>Elegir juego...</value></data>
   <data name="games.animationsOff" xml:space="preserve"><value>Desactivar animaciones</value></data>
   <data name="games.transparencyOff" xml:space="preserve"><value>Desactivar transparencia</value></data>
-  <data name="games.add" xml:space="preserve"><value>Añadir perfil</value></data>
+  <data name="games.add" xml:space="preserve"><value>Guardar perfil</value></data>
   <data name="games.remove" xml:space="preserve"><value>Quitar</value></data>
   <data name="games.session.start" xml:space="preserve"><value>Iniciar sesión de juego</value></data>
   <data name="games.session.end" xml:space="preserve"><value>Terminar y restaurar</value></data>
@@ -713,7 +713,7 @@
   <data name="windows.row.needsAdmin" xml:space="preserve"><value>Requiere administrador</value></data>
   <data name="tasks.col.name" xml:space="preserve"><value>Nombre</value></data>
   <data name="tasks.col.id" xml:space="preserve"><value>PID</value></data>
-  <data name="games.profiles.empty" xml:space="preserve"><value>Elige un juego abajo para crear un perfil. Un perfil cambia solo lo que marques, y al terminar la sesión lo deja como estaba.</value></data>
+  <data name="games.profiles.empty" xml:space="preserve"><value>Elige un juego abajo, marca lo que quieres cambiar y guarda el perfil. Al terminar la sesión todo vuelve a como estaba.</value></data>
   <data name="tasks.col.io" xml:space="preserve"><value>E/S</value></data>
   <data name="tasks.services" xml:space="preserve"><value>{0} servicios: {1}…</value></data>
   <data name="tasks.search" xml:space="preserve"><value>Buscar</value></data>
@@ -958,4 +958,5 @@
   <data name="drivers.downloading" xml:space="preserve"><value>Descargando {0} de {1}: {2}</value></data>
   <data name="drivers.downloaded" xml:space="preserve"><value>Descargado: {0}.</value></data>
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} de {1} terminados, {2} de {3} descargados</value></data>
+  <data name="games.saved" xml:space="preserve"><value>Perfil guardado para {0}. Jugar lo aplica e inicia el juego.</value></data>
 </root>

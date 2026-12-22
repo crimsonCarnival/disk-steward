@@ -156,6 +156,26 @@ public sealed class ProcessRowSearchTests
         Assert.Equal(key, Icons.Key(file, isFolder, null));
 
     [Fact]
+    public void A_profile_is_saved_with_the_game_its_program_belongs_to()
+    {
+        using var tree = new TempTree();
+        var store = new GameStore(tree.At("games"));
+        var games = new GamesViewModel(store, new HistoryStore(tree.At("history")), PathGuard.ForCurrentUser(),
+            new MonitorViewModel(new MonitorStore(tree.At("monitor.json"))), false, () => { });
+        games.Installed.Add(new GameRow(new InstalledGame("Real Name", "Steam", @"C:\g", @"C:\g\bin\game-win64.exe", "42")));
+
+        games.Choose(@"c:\g\bin\GAME-win64.exe");
+        games.AnimationsOff = true;
+        games.Add();
+        games.Choose(@"C:\other\tool.exe");
+        games.Add();
+
+        Assert.Equal([("Real Name", "steam://rungameid/42", true), ("tool", "", true)],
+            store.Profiles().Select(p => (p.Name, p.Launch, p.AnimationsOff)));
+        Assert.Equal((Loc.F("games.saved", "tool"), ""), (games.Message, games.Executable));
+    }
+
+    [Fact]
     public void An_app_whose_files_are_gone_takes_no_space_and_can_be_forgotten()
     {
         var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: false), null, state: new AppState(Leftover: true));

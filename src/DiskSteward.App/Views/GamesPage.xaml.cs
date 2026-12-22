@@ -45,7 +45,7 @@ public partial class GamesPage : UserControl
     private void OnBrowse(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "*.exe|*.exe" };
-        if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.Executable = dialog.FileName;
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.Choose(dialog.FileName);
     }
 
     private void OnUse(object sender, RoutedEventArgs e)
