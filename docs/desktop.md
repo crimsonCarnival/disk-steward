@@ -41,6 +41,8 @@ The buttons above the map narrow the list to files at any depth: 100 MB or more,
 
 Select items (Ctrl or Shift for several) and choose **Review and delete...** or press Delete. Dependency and build folders the app recognizes go as one item. Any other folder goes file by file, up to 5,000 files, and its empty folders stay. In AI tool folders, chat history less than seven days old, plugin files and files the app does not recognize start unticked.
 
+To use less memory, the scans of **Storage**, **Folder scan** and **Old files** are cleared after 10 minutes in which their page was not on screen, including while the window is minimized. Refresh the page to scan again. A scan with ticked files is kept.
+
 Selecting a file shows its NTFS file ID. When the app runs as administrator it also shows the disk address: the byte offset on the volume where the file starts, and how many pieces it is in. This is not a memory address; only data a program has loaded has one.
 
 ## Review, move and recover files
@@ -67,14 +69,20 @@ Filter by name, path, operation or outcome. Inspect a run and choose **Undo chan
 
 ## AI files
 
-Select a provider badge to scan that tool's local folder in **Folder scan**. The treemap and file list show the sizes of subfolders and individual files. These totals include local tool data beyond the instructions, skills, memory, and history shown on the AI files page. Refresh the page to update badge totals after files change. Provider marks are bundled for offline use.
+Select a provider badge to scan that tool's local folder in **Folder scan**. The button beside the title, or Alt+Left, goes back. The treemap and file list show the sizes of subfolders and individual files. These totals include local tool data beyond the instructions, skills, memory, and history shown on the AI files page. Refresh the page to update badge totals after files change. Provider marks are bundled for offline use.
 
 Refresh the recognized tool folders or add a projects folder. Search by name, project or tool and filter by instructions, skills, memory or chat history. History age choices are 7, 30 and 90 days. Inspect the preview, open the file or reveal it in Explorer. **Select all shown** applies to the current results. Check the list before **Review removal**. Plugin-managed items are view-only and history less than seven days old is excluded from removal. Back up custom instructions and conversations first.
 
-## Unused
+## Old files
 
-- **Old files** scans a chosen folder for items unchanged for 3, 6 or 12 months. Cancel the scan or select candidates for review. A file can be used daily without its modification date changing.
-- **Apps** includes Store apps. Sort by size, name or time since a recorded launch. Compare reported size with measurements from the last scan. Missing Explorer usage records do not establish inactivity. Use **Uninstall** for an available uninstaller or **Open Installed apps** to manage it in Windows. Elevated sessions restrict per-user uninstall commands. Reinstallation is separate from History.
+- Scan a chosen folder for items unchanged for 3, 6 or 12 months. Cancel the scan or select candidates for review. A file can be used daily without its modification date changing.
+
+## Apps
+
+- Lists desktop and Store apps with their icons. Search, or sort by size, name or time since a recorded launch. Compare the reported size with measurements from the last scan. Missing Explorer usage records do not establish inactivity.
+- **Uninstall** removes the app from here after a confirmation. Windows Installer, Windows Package Manager and Store apps, and apps that recorded a quiet command, go without more questions. Any other app opens its own uninstaller. Windows may ask for administrator permission. Elevated sessions do not run per-user uninstallers. An uninstall is not in History and cannot be undone here.
+- **Files already gone** marks an entry whose folder and uninstaller no longer exist. Uninstall then only removes the entry from Windows' list and frees no space. A copy is saved in `%LOCALAPPDATA%\stewardex\removed-entries`; open it to put the entry back.
+- **Review its folder** appears when an app has no usable uninstaller but its folder remains outside protected locations. It opens the folder in Folder scan.
 
 ## Tasks
 
@@ -112,10 +120,20 @@ Microsoft documents the [Storage Sense schedule and retention policies](https://
 
 ## Games
 
-1. Check graphics activity and memory-heavy programs. Turn **Windows Game Mode** on or off under **Before you play**. This applies to your Windows account and is recorded in History. Choose the game executable, keep or select a power plan, optionally disable animations and transparency, then add the profile. Remove obsolete profiles from the list.
-2. Confirm **Start session**, then launch the game yourself. Only one profile can be active. Disk Steward watches for the game and restores settings when it exits. Use **End and restore** to finish manually. If closing with a session active, follow the prompt to keep watching or restore. Check History if restoration fails.
-3. Record PresentMon CSVs separately. Enter the game and scenario and import captures. Supported frame-time columns are `MsBetweenPresents` and `FrameTime` in milliseconds. When present, Application must match the executable name.
+1. Check graphics activity and memory-heavy programs. Turn **Windows Game Mode** on or off under **Before you play**. This applies to your Windows account and is recorded in History. **Installed games** lists what Steam, Epic Games, GOG, Xbox, Rockstar Games, Ubisoft Connect, EA, Battle.net and Riot Games recorded on this PC, plus each game in a folder named Games, Game or Juegos on a drive or in your user folder, and programs Windows recognized as games. Steam does not mark tools as such, so its apps appear too. **Make a profile** fills in the program; check it, because it can be a guess. You can also choose the game executable yourself. Keep or select a power plan, optionally disable animations and transparency, then add the profile. A profile can also use the best performance power mode while plugged in, the high-performance graphics card for that game, Windows' optimizations for windowed games, and turn background recording off. Remove obsolete profiles from the list.
+2. Choose **Play** to apply the profile and start the game, through Steam or Epic Games where it belongs to one. Or confirm **Start session**, then launch the game yourself. The graphics card and windowed settings only count for a game started afterwards. Only one profile can be active. Disk Steward watches for the game and restores settings when it exits. Use **End and restore** to finish manually. If closing with a session active, follow the prompt to keep watching or restore. Check History if restoration fails.
+3. **Guided test** answers whether a profile helps. It opens an administrator PowerShell window that records three 60-second runs without the profile, applies the profile and starts the game, records three more, imports them and compares both sets. PresentMon must be installed. To do it by hand, record PresentMon CSVs separately. Enter the game and scenario and import captures. Supported frame-time columns are `MsBetweenPresents` and `FrameTime` in milliseconds. When present, Application must match the executable name.
 4. Select before and after runs and compare average FPS, 1% low FPS, median and 99th-percentile frame times and recorded duration. Higher FPS and lower frame times are preferable. Match the game, scenario and capture method. Avoid runs below 30 seconds or durations differing by over 20%. Use at least three runs per set for a verdict. Overlapping ranges can indicate normal variation.
+
+Sort **Installed games** by size or by how long ago you played. The date comes from Steam and from what Windows recorded; no record does not prove that a game was never played. **Uninstall** hands over to Steam or the Apps page. A game from another launcher has to be removed there, and one without an uninstaller opens in Folder scan.
+
+**Leftover folders** lists folders in Steam's game folder that no installed game claims. Steam leaves files it did not install, which can be saves, mods or settings, so nothing is ticked for you. A folder that still contains a program is marked, because it can be a copy that works without Steam. Removed folders go through the usual review to the Recycle Bin and can be restored from History. If any of Steam's records cannot be read, that library is skipped.
+
+## Drivers
+
+**Installed drivers** shows version and date as Windows recorded them. **Check for updates** asks Windows Update, which receives your device IDs as in its own searches. Nothing is searched or installed on its own. Compare the versions, tick what you want and choose **Install selected**. This needs administrator access and offers a restore point first. Drivers are installed one after another; canceling stops before the next one. Firmware and drivers with a licence to accept are shown but left to Windows Update.
+
+If everything works, updating is optional. If a new driver causes trouble, use **Open Device Manager**, the device's Properties, Driver, **Roll Back Driver**. Graphics makers often publish newer versions than Windows Update; the buttons open their own pages.
 
 ## System
 
