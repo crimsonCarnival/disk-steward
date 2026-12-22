@@ -5,6 +5,15 @@ using System.Windows.Data;
 
 namespace DiskSteward.App;
 
+public sealed class CompactWindowConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is double width && width > 0 && width < 980;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
 /// <summary>Lays children side by side, each taking its Share (0 to 1) of the width.</summary>
 public sealed class ProportionalPanel : Panel
 {

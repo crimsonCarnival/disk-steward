@@ -42,6 +42,19 @@ public partial class TasksPage : UserControl
         else if (Tabs.SelectedIndex == 2) await Model.LoadScheduledAsync();
     }
 
+    internal async Task RefreshPageAsync()
+    {
+        switch (Tabs.SelectedIndex)
+        {
+            case 1:
+                Model.LoadStartup();
+                await Task.WhenAll(Model.LoadScheduledAsync(), Model.LoadBootAsync());
+                break;
+            case 2: await Model.LoadScheduledAsync(); break;
+            default: await Model.SampleAsync(); break;
+        }
+    }
+
     private async void OnEnd(object sender, RoutedEventArgs e)
     {
         if (ProcessList.SelectedItem is ProcessRow row

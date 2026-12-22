@@ -95,6 +95,20 @@ public sealed class FolderScanViewModel : Observable
         }
     }
 
+    public async Task RescanAsync()
+    {
+        if (IsBusy || _scan is not { } scan) return;
+        var path = Crumbs.Skip(1).Select(folder => folder.Path).ToArray();
+        await ScanAsync(scan.Root.Path);
+        if (ReferenceEquals(scan, _scan) || _scan is not { Canceled: false }) return;
+        foreach (var step in path)
+        {
+            var next = Crumbs[^1].Children.FirstOrDefault(node => node.Path.Equals(step, StringComparison.OrdinalIgnoreCase));
+            if (next is null) break;
+            Open(next);
+        }
+    }
+
     /// <summary>Draws a scan made elsewhere.</summary>
     public async Task ShowAsync(ScanResult scan)
     {

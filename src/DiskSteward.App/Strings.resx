@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="app.title" xml:space="preserve"><value>Stewardex</value></data>
+  <data name="app.title" xml:space="preserve"><value>Disk Steward</value></data>
   <data name="nav.dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="nav.storage" xml:space="preserve"><value>Storage</value></data>
   <data name="nav.startup" xml:space="preserve"><value>Startup</value></data>
@@ -57,7 +57,7 @@
   <data name="recovery.interrupted" xml:space="preserve"><value>Interrupted operations checked against the disk: {0}. Nothing was repeated. See History.</value></data>
   <data name="recovery.restorePoint.unavailable" xml:space="preserve"><value>A restore point could not be created.</value></data>
   <data name="elevation.limited" xml:space="preserve"><value>Running with your own rights. Cleaning Windows' temporary folder, changing startup entries for all users, the fast scan, restore points and Windows cleanup need administrator access.</value></data>
-  <data name="app.alreadyRunning" xml:space="preserve"><value>Stewardex is already running.</value></data>
+  <data name="app.alreadyRunning" xml:space="preserve"><value>Disk Steward is already running.</value></data>
   <data name="history.undo.action" xml:space="preserve"><value>Undo change</value></data>
   <data name="history.undo.run" xml:space="preserve"><value>Undo reversible changes</value></data>
   <data name="history.clear" xml:space="preserve"><value>Clear history</value></data>
@@ -181,7 +181,7 @@
   <data name="dev.clear" xml:space="preserve"><value>Clear</value></data>
   <data name="dev.copy" xml:space="preserve"><value>Copy command</value></data>
   <data name="dev.clear.warning" xml:space="preserve"><value>Run "{0}"? This empties the cache and cannot be undone. Packages are downloaded again when needed.</value></data>
-  <data name="dev.elevated" xml:space="preserve"><value>The app is running as administrator, so it does not start developer tools. Copy the command and run it in a normal terminal.</value></data>
+  <data name="dev.elevated" xml:space="preserve"><value>Folder scans and cleanup reviews still work. Developer commands such as npm, Docker, and rustup need a normal session. Close this elevated window and reopen Disk Steward normally.</value></data>
   <data name="dev.caches.empty" xml:space="preserve"><value>Measure the caches to see how much space they use.</value></data>
   <data name="dev.cleared" xml:space="preserve"><value>Done: {0}</value></data>
   <data name="dev.failed" xml:space="preserve"><value>The command failed: {0}</value></data>
@@ -194,13 +194,13 @@
   <data name="dev.disks.guide" xml:space="preserve"><value>These are only reported. Docker: run "docker system prune", then compact the disk from Docker Desktop. WSL: delete files inside Linux, stop WSL, then compact the disk with diskpart.</value></data>
   <data name="dev.disks.empty" xml:space="preserve"><value>No Docker or WSL disks found.</value></data>
   <data name="reason.project" xml:space="preserve"><value>Dependency or build folder</value></data>
-  <data name="sense.explain" xml:space="preserve"><value>Storage Sense is Windows' own scheduled cleanup. Pick what you want, change it in Windows Settings, then check it here.</value></data>
-  <data name="sense.source" xml:space="preserve"><value>Your values are read from Windows' internal settings, which Microsoft does not document. Confirm them in Settings.</value></data>
+  <data name="sense.explain" xml:space="preserve"><value>Choose when Windows runs Storage Sense and what it cleans. Select Apply to save the changes for this account.</value></data>
+  <data name="sense.source" xml:space="preserve"><value>Disk Steward reads back the saved preferences. Windows controls when cleanup runs. A Windows update may change how these preferences are stored.</value></data>
   <data name="sense.current" xml:space="preserve"><value>Now: {0}</value></data>
   <data name="sense.want" xml:space="preserve"><value>You want</value></data>
   <data name="sense.open" xml:space="preserve"><value>Open Storage settings</value></data>
   <data name="sense.reread" xml:space="preserve"><value>Check again</value></data>
-  <data name="sense.managed" xml:space="preserve"><value>Set by policy. Settings cannot override it.</value></data>
+  <data name="sense.managed" xml:space="preserve"><value>Set by policy. Disk Steward leaves this value unchanged.</value></data>
   <data name="sense.matches" xml:space="preserve"><value>Matches what you want</value></data>
   <data name="sense.differs" xml:space="preserve"><value>Still different</value></data>
   <data name="sense.unknown" xml:space="preserve"><value>Unknown</value></data>
@@ -266,6 +266,7 @@
   <data name="scan.summary" xml:space="preserve"><value>{0} in {1} files</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Scanning. Files found: {0}. {1}</value></data>
   <data name="ai.refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="ai.usage.open" xml:space="preserve"><value>Show the files and folders behind this total</value></data>
   <data name="ai.addFolder" xml:space="preserve"><value>Add projects folder...</value></data>
   <data name="ai.kind" xml:space="preserve"><value>Kind of file</value></data>
   <data name="ai.kind.Instructions" xml:space="preserve"><value>Instructions</value></data>
@@ -504,7 +505,7 @@
   <data name="system.restore.note" xml:space="preserve"><value>Undo in History puts back one change of this app. System Restore is a separate Windows tool that rolls back system files and settings.</value></data>
   <data name="system.restore.open" xml:space="preserve"><value>Open System Restore</value></data>
   <data name="system.features.onlyOn" xml:space="preserve"><value>Show only features that are on</value></data>
-  <data name="system.features.impact" xml:space="preserve"><value>Turning a feature off removes what depends on it, and may need a restart. To recover it, turn it on again in the same window; Windows may need to download it.</value></data>
+  <data name="system.features.impact" xml:space="preserve"><value>Select a feature to change it. Enabling it can enable dependencies, and changing a feature may require a restart. Disk Steward never restarts Windows automatically.</value></data>
   <data name="system.features.open" xml:space="preserve"><value>Change in Windows</value></data>
   <data name="system.features.loading" xml:space="preserve"><value>Reading features...</value></data>
   <data name="system.features.none" xml:space="preserve"><value>Windows did not report its features.</value></data>
@@ -534,7 +535,7 @@
   <data name="alert.Cpu" xml:space="preserve"><value>The processor has stayed at {0} % or more.</value></data>
   <data name="alert.Memory" xml:space="preserve"><value>Memory use has stayed at {0} % or more.</value></data>
   <data name="alert.LowDisk" xml:space="preserve"><value>{1} has only {0} % free.</value></data>
-  <data name="widget.title" xml:space="preserve"><value>Stewardex widget</value></data>
+  <data name="widget.title" xml:space="preserve"><value>Disk Steward widget</value></data>
   <data name="widget.show" xml:space="preserve"><value>Show the desktop widget</value></data>
   <data name="widget.signIn" xml:space="preserve"><value>Start the widget when I sign in</value></data>
   <data name="widget.open" xml:space="preserve"><value>Open the app</value></data>
@@ -719,4 +720,22 @@
   <data name="tasks.search.hint" xml:space="preserve"><value>Words match any column, on every tab. Or name a field: pid:1234, publisher:microsoft, window:invoice, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Start a word with - to leave it out.</value></data>
   <data name="detail.Unverified" xml:space="preserve"><value>Not undone: running as administrator, the app writes back only settings it recorded itself in this session. Undo this one on its own to check its value first.</value></data>
   <data name="history.undo.unverified" xml:space="preserve"><value>The app is running as administrator and did not record this change in this session, so another program could have edited it in History. Continue only if you recognise both lines.{0}Setting: {1}{0}Value to restore: {2}</value></data>
+  <data name="sense.apply" xml:space="preserve"><value>Apply Storage Sense settings</value></data>
+  <data name="sense.applied" xml:space="preserve"><value>Verified {0} of {1} Storage Sense changes. Check the current values below.</value></data>
+  <data name="sense.retention.warning" xml:space="preserve"><value>If Downloads or Recycle Bin cleanup is enabled, Windows can permanently delete eligible files on a later run. Check those retention settings before continuing.</value></data>
+  <data name="system.features.toggle" xml:space="preserve"><value>Change selected feature</value></data>
+  <data name="system.features.select" xml:space="preserve"><value>Select a Windows feature first.</value></data>
+  <data name="system.features.confirm" xml:space="preserve"><value>Set {0} to {1}? Windows may change dependent features or need a restart.</value></data>
+  <data name="system.features.applying" xml:space="preserve"><value>Windows is changing {0}…</value></data>
+  <data name="system.features.pending" xml:space="preserve"><value>Windows accepted the change to {0}. Restart Windows to finish.</value></data>
+  <data name="system.features.error" xml:space="preserve"><value>Could not verify the change to {0}. Windows servicing exit code: {1}.</value></data>
+  <data name="games.mode.enable" xml:space="preserve"><value>Turn Game Mode on</value></data>
+  <data name="games.mode.disable" xml:space="preserve"><value>Turn Game Mode off</value></data>
+  <data name="app.refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="app.refresh.tip" xml:space="preserve"><value>Refresh the current tab (F5)</value></data>
+  <data name="app.operation.result" xml:space="preserve"><value>{0}</value></data>
+  <data name="review.recycled.row" xml:space="preserve"><value>Sent to Recycle Bin</value></data>
+  <data name="review.recycled.result" xml:space="preserve"><value>Sent to Recycle Bin: {0} ({2}). Not moved: {1}.</value></data>
+  <data name="review.stopping" xml:space="preserve"><value>Waiting for the current item to finish. Remaining items will be skipped.</value></data>
+  <data name="dev.close.elevated" xml:space="preserve"><value>Close elevated session</value></data>
 </root>

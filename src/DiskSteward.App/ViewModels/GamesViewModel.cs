@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Principal;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using DiskSteward.Core;
 
 namespace DiskSteward.App.ViewModels;
@@ -28,10 +27,14 @@ public sealed class GamesViewModel : Observable
     private readonly GameStore _store;
     private readonly GameSessions _sessions;
     private readonly Action _changed;
+    private readonly HistoryStore _history;
+    private readonly SystemSettings _settings;
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(3) };
     private (string Key, object[] Args)? _message;
     private bool _seenRunning;
-    private string _gameMode = "", _plan = "", _executable = "";
+    private string? _gameMode;
+    private bool _changingMode;
+    private string _plan = "", _executable = "";
     private int? _plans;
 
     public GamesViewModel(GameStore store, HistoryStore history, PathGuard guard, MonitorViewModel monitor, Action changed)
@@ -39,9 +42,10 @@ public sealed class GamesViewModel : Observable
         _store = store;
         _changed = changed;
         Monitor = monitor;
-        var settings = SystemSettings.ForThisPc();
-        _sessions = new GameSessions(store.SessionFile, history, settings,
-            new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value, settings: settings));
+        _settings = SystemSettings.ForThisPc();
+        _history = history;
+        _sessions = new GameSessions(store.SessionFile, history, _settings,
+            new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value, settings: _settings));
         _watch.Tick += (_, _) => Watch();
         foreach (var profile in store.Profiles()) Profiles.Add(new ProfileRow(profile));
         foreach (var capture in store.Captures()) Captures.Add(new CaptureRow(capture));
@@ -53,7 +57,9 @@ public sealed class GamesViewModel : Observable
     public ObservableCollection<SettingChoice> Plans { get; } = [];
     public ObservableCollection<Measure> Measures { get; } = [];
     public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
-    public string GameMode => _gameMode;
+    public string GameMode => SettingText.Value(SystemSettings.GameMode, _gameMode);
+    public bool CanToggleGameMode => !_changingMode && _gameMode is not null;
+    public string GameModeAction => Loc.T(_gameMode == "on" ? "games.mode.disable" : "games.mode.enable");
     public string PowerPlan => _plan;
     /// <summary>A profile cannot change the power plan when Windows offers only one (GAME-02).</summary>
     public string PlanNote => _plans is <= 1 ? Loc.T("games.plan.single") : "";
@@ -80,10 +86,32 @@ public sealed class GamesViewModel : Observable
         foreach (var plan in plans.Choices ?? []) Plans.Add(plan);
         _plans = plans.Choices?.Count ?? 0;
         _plan = SettingText.Value("power.plan", plans.Value);
-        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\GameBar");
-        // Windows treats a missing value as on.
-        _gameMode = Loc.T(key?.GetValue("AutoGameModeEnabled") is 0 ? "value.off" : "value.on");
+        _gameMode = _settings.Read(SystemSettings.GameMode);
         Notify(string.Empty);
+    }
+
+    public async Task ToggleGameModeAsync()
+    {
+        if (!CanToggleGameMode) return;
+        var value = _gameMode == "on" ? "off" : "on";
+        _changingMode = true;
+        Notify(nameof(CanToggleGameMode));
+        try
+        {
+            var result = await Task.Run(() => new SettingChanger(_history, _settings).Apply(SystemSettings.GameMode, value));
+            _gameMode = _settings.Read(SystemSettings.GameMode);
+            Say(result.Status == ActionStatus.Succeeded ? "system.changed" : "system.failed", Loc.T("games.gameMode"));
+            _changed();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Say("system.failed", e.Message);
+        }
+        finally
+        {
+            _changingMode = false;
+            Notify(string.Empty);
+        }
     }
 
     public void Add()

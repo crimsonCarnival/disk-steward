@@ -28,7 +28,8 @@ public sealed class MainViewModel : Observable
         History = new HistoryViewModel(guard, history, elevated);
         Monitor = monitor ?? new MonitorViewModel(new MonitorStore(MonitorStore.DefaultFile));
         Games = new GamesViewModel(games ?? new GameStore(GameStore.DefaultDirectory), history, guard, Monitor, History.Reload);
-        Tuning = new SystemViewModel(history, History.Reload);
+        Tuning = new SystemViewModel(history, History.Reload, elevated);
+        StorageSense = new StorageSenseViewModel(history, History.Reload);
         RecycleBin = new RecycleBinViewModel(history, History.Reload);
         Developer = new DeveloperViewModel(guard, elevated);
         WindowsSpace = new WindowsSpaceViewModel(history, elevated, History.Reload);
@@ -65,7 +66,7 @@ public sealed class MainViewModel : Observable
     public SystemViewModel Tuning { get; }
     public RecycleBinViewModel RecycleBin { get; }
     public DeveloperViewModel Developer { get; }
-    public StorageSenseViewModel StorageSense { get; } = new();
+    public StorageSenseViewModel StorageSense { get; }
     public WindowsSpaceViewModel WindowsSpace { get; }
     public FolderScanViewModel FolderScan { get; } = new();
     public AiViewModel Ai { get; } = new();
@@ -333,6 +334,13 @@ public sealed class MainViewModel : Observable
         foreach (var source in FreeSpaceOverview.Build(sizes)) FreeSources.Add(new FreeSourceRow(source));
     }
 
+    public async Task RefreshDashboardAsync()
+    {
+        LoadDrives();
+        RefreshOverview();
+        await Monitor.TickAsync();
+    }
+
     private void ShowScanText()
     {
         Folders.Clear();
@@ -442,6 +450,7 @@ public sealed class MainViewModel : Observable
         recommendation.Files.Select(f => new Candidate(f.Path, f.Length, $"reason.{recommendation.Kind}", preselected));
 
     public void ShowMessage(string key) => SetStatus(key);
+    public void ShowResult(string result) => SetStatus("app.operation.result", result);
 
     public void ClearMessage()
     {

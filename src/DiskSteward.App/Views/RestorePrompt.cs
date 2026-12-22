@@ -13,21 +13,16 @@ internal static class RestorePrompt
     {
         owner ??= Application.Current?.MainWindow;
         var points = RestorePoints.ForThisPc();
-        var (outcome, newest) = await Task.Run(() => (points.Create("stewardex"), points.NewestDate()));
+        var (outcome, newest) = await Task.Run(() => (points.Create("Disk Steward"), points.NewestDate()));
         if (outcome == RestorePointOutcome.Created)
         {
-            Show(owner, Loc.T("restore.Created"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ConfirmDialog.Inform(owner, Loc.T("app.title"), Loc.T("restore.Created"));
             return true;
         }
         var text = Loc.T($"restore.{outcome}")
             + (newest is { } at ? "\n\n" + Loc.F("restore.newest", at.ToString("g", Loc.Instance.Culture)) : "")
             + "\n\n" + Loc.T("restore.continue");
-        return Show(owner, text, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return ConfirmDialog.Ask(owner, Loc.T("app.title"), text);
     }
 
-    // Owned by the window, so the question stays in front of it and screen readers announce it with the app.
-    private static MessageBoxResult Show(Window? owner, string text, MessageBoxButton buttons, MessageBoxImage image) =>
-        owner is null
-            ? MessageBox.Show(text, Loc.T("app.title"), buttons, image, MessageBoxResult.No)
-            : MessageBox.Show(owner, text, Loc.T("app.title"), buttons, image, MessageBoxResult.No);
 }

@@ -9,8 +9,6 @@
     <DockPanel Margin="24,14,24,10">
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="{app:T ai.refresh}" Click="OnRefresh" IsEnabled="{Binding IsIdle}"
-                        VerticalAlignment="Top"/>
                 <Button DockPanel.Dock="Right" Content="{app:T ai.addFolder}" Click="OnAddFolder" IsEnabled="{Binding IsIdle}"
                         VerticalAlignment="Top" Margin="0,0,8,0"/>
                 <StackPanel Orientation="Horizontal">
@@ -24,12 +22,35 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource Card}" Padding="14,8" Margin="0,0,8,8">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Tool, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
-                                <TextBlock Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Strong}" FontSize="16"/>
-                            </StackPanel>
-                        </Border>
+                        <Button Click="OnToolUsage" Padding="12,8" Margin="0,0,8,8"
+                                AutomationProperties.Name="{Binding Tool}" AutomationProperties.HelpText="{Binding Size}"
+                                ToolTip="{app:T ai.usage.open}"
+                                IsEnabled="{Binding DataContext.FolderScan.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <DockPanel LastChildFill="True">
+                                <Grid DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Logo}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Image Source="{Binding Logo}" Stretch="Uniform"/>
+                                </Grid>
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE76C;" Style="{StaticResource Icon}"
+                                           FontSize="10" Margin="8,0,0,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Tool}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                    <TextBlock Text="{Binding Size}" Style="{StaticResource Strong}" FontSize="16"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

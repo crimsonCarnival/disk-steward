@@ -10,10 +10,14 @@ namespace DiskSteward.App.Views;
 public partial class SystemPage : UserControl
 {
     private bool _loaded;
+    private bool _confirmingFeature;
 
     public SystemPage() => InitializeComponent();
 
     private SystemViewModel Model => (SystemViewModel)DataContext;
+
+    internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 && !Model.FeatureIdle ? Task.CompletedTask :
+        Tabs.SelectedIndex == 1 ? Model.LoadFeaturesAsync() : Model.LoadAsync();
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -41,20 +45,26 @@ public partial class SystemPage : UserControl
 
     private async void OnOpenFeatures(object sender, RoutedEventArgs e)
     {
-        var button = (Button)sender;
-        button.IsEnabled = false;
+        if (!Model.IsElevated)
+        {
+            if (Window.GetWindow(this) is MainWindow window) window.RequestElevation();
+            return;
+        }
+        if (!Model.FeatureIdle || _confirmingFeature) return;
+        if (FeatureList.SelectedItem is not FeatureRow row)
+        {
+            Model.Say("system.features.select");
+            return;
+        }
+        var owner = Window.GetWindow(this);
+        if (!ConfirmDialog.Ask(owner, Loc.T("system.features.toggle"),
+                Loc.F("system.features.confirm", row.Name, Loc.T(row.Enabled ? "value.off" : "value.on")))) return;
+        _confirmingFeature = true;
         try
         {
-            if (!await RestorePrompt.AllowAsync(Window.GetWindow(this))) return;
-            using var window = Open(Path.Combine(Environment.SystemDirectory, "OptionalFeatures.exe"));
-            if (window is null) return;
-            await window.WaitForExitAsync();
-            await Model.FeaturesClosedAsync();
+            if (await RestorePrompt.AllowAsync(owner)) await Model.ChangeFeatureAsync(row);
         }
-        finally
-        {
-            button.IsEnabled = true;
-        }
+        finally { _confirmingFeature = false; }
     }
 
     private Process? Open(string target)

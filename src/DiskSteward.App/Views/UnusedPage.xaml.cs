@@ -13,6 +13,8 @@ public partial class UnusedPage : UserControl
 
     public void ShowApps() => Tabs.SelectedIndex = 1;
 
+    internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 ? Model.LoadAppsAsync() : Model.RescanAsync();
+
     private async void OnTab(object sender, SelectionChangedEventArgs e)
     {
         if (e.OriginalSource == Tabs && Tabs.SelectedIndex == 1 && !Model.AppsLoaded) await Model.LoadAppsAsync();

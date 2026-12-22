@@ -55,10 +55,11 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock Text="{app:T system.features.impact}" Style="{StaticResource Secondary}" FontSize="12"
                                    TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <Button Content="{app:T system.features.open}" Click="OnOpenFeatures" HorizontalAlignment="Right"/>
+                        <Button Content="{Binding FeatureAction}" Click="OnOpenFeatures" HorizontalAlignment="Right"
+                                IsEnabled="{Binding FeatureIdle}"/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding FeatureNote, Mode=OneWay}" TextWrapping="Wrap"/>
-                    <ListBox ItemsSource="{Binding Features}" VirtualizingPanel.IsVirtualizing="True"
+                    <ListBox x:Name="FeatureList" ItemsSource="{Binding Features}" VirtualizingPanel.IsVirtualizing="True"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                              ItemContainerStyle="{StaticResource PathRow}" AutomationProperties.Name="{app:T system.features}">
                         <ListBox.ItemTemplate>

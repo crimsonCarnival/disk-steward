@@ -3,19 +3,34 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:DiskSteward.App"
         xmlns:views="clr-namespace:DiskSteward.App.Views"
-        Title="{app:T app.title}" Width="1120" Height="660" MinWidth="900" MinHeight="600"
-        WindowStartupLocation="CenterScreen">
+        Title="{app:T app.title}" Width="1120" Height="660" MinWidth="780" MinHeight="540"
+        Background="{DynamicResource ApplicationBackgroundBrush}" WindowStartupLocation="CenterScreen">
+    <Window.CommandBindings>
+        <CommandBinding Command="NavigationCommands.Refresh" Executed="OnRefreshPage" CanExecute="CanRefreshPage"/>
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="NavigationCommands.Refresh"/>
+    </Window.InputBindings>
     <Window.Resources>
         <app:CategoryBrushConverter x:Key="CategoryBrush"/>
         <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
         <BooleanToVisibilityConverter x:Key="Visible"/>
 
-        <DataTemplate x:Key="RailFooter">
-            <ComboBox SelectedIndex="{Binding LanguageIndex}" Margin="4,0"
-                      AutomationProperties.Name="{app:T language.label}">
-                <ComboBoxItem Content="English"/>
-                <ComboBoxItem Content="Español"/>
-            </ComboBox>
+        <DataTemplate x:Key="RefreshStrip">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,10,24,0">
+                <Button Command="NavigationCommands.Refresh" ToolTip="{app:T app.refresh.tip}"
+                        AutomationProperties.Name="{app:T app.refresh}" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,6,0"/>
+                        <TextBlock Text="{app:T app.refresh}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <ComboBox SelectedIndex="{Binding LanguageIndex}" MinWidth="108"
+                          AutomationProperties.Name="{app:T language.label}">
+                    <ComboBoxItem Content="English"/>
+                    <ComboBoxItem Content="Español"/>
+                </ComboBox>
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="StatusStrip">
@@ -39,7 +54,7 @@
         <TabItem Style="{StaticResource RailItem}" Tag="&#xE80F;" Header="{app:T nav.dashboard}"
                  AutomationProperties.Name="{app:T nav.dashboard}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="24,14,24,10" MaxWidth="820" HorizontalAlignment="Left">
+                <StackPanel Margin="24,14,24,10">
                     <TextBlock Text="{app:T nav.dashboard}" Style="{StaticResource PageTitle}"/>
                     <ContentControl Style="{StaticResource Notice}" Content="{Binding Banner, Mode=OneWay}"/>
                     <WrapPanel Margin="0,-4,0,12" Visibility="{Binding CrashedLastTime, Converter={StaticResource Visible}, Mode=OneWay}">
@@ -121,6 +136,7 @@
 
                                             <DockPanel Margin="0,8,0,0">
                                                 <Button DockPanel.Dock="Right" Content="{Binding ScanText, Mode=OneWay}" Click="OnMapDrive"
+                                                        Style="{DynamicResource AccentButtonStyle}"
                                                         IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                                         VerticalAlignment="Center" Margin="16,0,0,0"/>
@@ -534,7 +550,7 @@
         </TabItem>
 
         <TabItem x:Name="UnusedTab" Style="{StaticResource RailItem}" Tag="&#xE823;" Header="{app:T nav.unused}">
-            <views:UnusedPage DataContext="{Binding Unused}"/>
+            <views:UnusedPage x:Name="UnusedView" DataContext="{Binding Unused}"/>
         </TabItem>
 
         <TabItem x:Name="BinTab" Style="{StaticResource RailItem}" Tag="&#xE74D;" Header="{app:T nav.bin}"
@@ -545,7 +561,7 @@
         <!-- Developer -->
         <TabItem x:Name="DeveloperTab" Style="{StaticResource RailItem}" Tag="&#xE943;" Header="{app:T nav.developer}"
                  AutomationProperties.Name="{app:T nav.developer}">
-            <views:DeveloperPage DataContext="{Binding Developer}"/>
+            <views:DeveloperPage x:Name="DeveloperView" DataContext="{Binding Developer}"/>
         </TabItem>
 
         <!-- Storage Sense -->
@@ -553,14 +569,14 @@
             <views:AiPage DataContext="{Binding Ai}"/>
         </TabItem>
 
-        <TabItem Style="{StaticResource RailItem}" Tag="&#xE9D9;" Header="{app:T nav.tasks}">
-            <views:TasksPage DataContext="{Binding Tasks}"/>
+        <TabItem x:Name="TasksTab" Style="{StaticResource RailItem}" Tag="&#xE9D9;" Header="{app:T nav.tasks}">
+            <views:TasksPage x:Name="TasksView" DataContext="{Binding Tasks}"/>
         </TabItem>
 
         <TabItem x:Name="WindowsTab" Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
                  AutomationProperties.Name="{app:T nav.sense}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="24,14,24,10" MaxWidth="820" HorizontalAlignment="Left">
+                <StackPanel Margin="24,14,24,10">
                     <TextBlock Text="{app:T nav.sense}" Style="{StaticResource PageTitle}"/>
                     <views:WindowsSpacePage DataContext="{Binding WindowsSpace}"/>
                     <views:StorageSensePage DataContext="{Binding StorageSense}"/>
@@ -575,13 +591,13 @@
         </TabItem>
 
         <!-- Power, effects, privacy and Windows features -->
-        <TabItem Style="{StaticResource RailItem}" Tag="&#xE9E9;" Header="{app:T nav.system}"
+        <TabItem x:Name="SystemTab" Style="{StaticResource RailItem}" Tag="&#xE9E9;" Header="{app:T nav.system}"
                  AutomationProperties.Name="{app:T nav.system}">
-            <views:SystemPage DataContext="{Binding Tuning}"/>
+            <views:SystemPage x:Name="SystemView" DataContext="{Binding Tuning}"/>
         </TabItem>
 
         <!-- History -->
-        <TabItem Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
+        <TabItem x:Name="HistoryTab" Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
                  AutomationProperties.Name="{app:T nav.history}">
             <DockPanel Margin="24,14,24,10">
                 <TextBlock DockPanel.Dock="Top" Text="{app:T nav.history}" Style="{StaticResource PageTitle}"/>

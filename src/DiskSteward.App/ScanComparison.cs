@@ -21,7 +21,7 @@ internal static class ScanComparison
         var file = Path.Combine(Path.GetDirectoryName(SnapshotStore.DefaultDirectory)!, "scan-comparison.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, report.ToString());
-        MessageBox.Show($"{report}\n{file}", "stewardex");
+        MessageBox.Show($"{report}\n{file}", "Disk Steward");
     }
 
     private static void Measure(StringBuilder report, string name, Func<ScanResult> scan)

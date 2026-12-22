@@ -1,23 +1,33 @@
-# Stewardex
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/disk-steward-dark.png">
+    <img src="docs/brand/disk-steward-light.png" alt="Disk Steward" width="440">
+  </picture>
+</h1>
 
-Local, offline Windows 11 utility for one person's own PC. English and Spanish.
+Disk Steward, formerly Stewardex, is a local, offline Windows 11 utility for one person's own PC. English and Spanish.
 
 - [Desktop guide](docs/desktop.md) covers each page, recovery, search syntax and launch switches.
 - [CLI reference](docs/cli.md) lists all commands, flags, defaults, JSON output and exit codes.
+- Brand assets are available as PNGs. [Light wordmark](docs/brand/disk-steward-light.png) · [Dark wordmark](docs/brand/disk-steward-dark.png) · [Cap badge](docs/brand/cap-badge.png) · [Cat face](docs/brand/disk-steward-cat.png) · [Original full-body mascot](docs/brand/steward-cat.png)
 
 ## CLI quick start
 
-Install both apps and add `stewardex` to your Windows user PATH. Run the installer from PowerShell with the .NET 10 SDK.
+Install both apps and add `disksteward` to your Windows user PATH. Run the installer from PowerShell with the .NET 10 SDK.
 
 ```powershell
 .\Install-Cli.ps1
-stewardex
-stewardex --help
-stewardex folders "~\Downloads" --depth 2 --limit 20
-stewardex large "~\Downloads" --min-mb 250
+disksteward
+disksteward --help
+disksteward folders "~\Downloads" --depth 2 --limit 20
+disksteward large "~\Downloads" --min-mb 250
 ```
 
-With no arguments, `stewardex` asks whether to open the desktop app. Use `-h` or `--help` to see commands and examples. Paths starting with `~\` work from both PowerShell and Command Prompt.
+With no arguments, `disksteward` asks whether to open the desktop app. Use `-h` or `--help` to see commands and examples. Paths starting with `~\` work from both PowerShell and Command Prompt.
+
+The command was called `stewardex` before; `Install-Cli.ps1` removes the old PATH entry. The local data folder keeps its `stewardex` name so settings and history continue to work.
+
+Results print as coloured tables with bars on a terminal and as plain text when redirected. Add `--json` (indented) or `--compact` (one line) for JSON, and set `NO_COLOR` to turn colours off.
 
 The CLI provides storage analysis, system reports and shared desktop history. File moves, recycling and undo preview by default. Use `--apply` from a non-administrator terminal with the main desktop window closed to commit a change. Use the desktop app for bulk cleanup, permanent deletion and Windows settings changes.
 
@@ -43,20 +53,20 @@ The app runs with your own permissions. The few features that need administrator
 
 ## Publish to `dist`
 
-Publish both Release builds to sibling folders from the repository root.
+Publish both Release builds under `dist/disk-steward` from the repository root.
 
 ```powershell
-dotnet publish src/DiskSteward.Cli -c Release -o dist/cli
-dotnet publish src/DiskSteward.App -c Release -o dist/desktop
-.\dist\cli\stewardex-cli.exe --help
+dotnet publish src/DiskSteward.Cli -c Release -o dist/disk-steward/cli
+dotnet publish src/DiskSteward.App -c Release -o dist/disk-steward/desktop
+.\dist\disk-steward\cli\disksteward-cli.exe --help
 ```
 
-Run the CLI from `dist/cli/stewardex-cli.exe` or the desktop app from `dist/desktop/Stewardex.exe`. Keep the folders side by side so the CLI prompt can find the desktop app. The CLI needs the .NET 10 runtime, and the desktop app needs the .NET 10 Desktop Runtime. To refresh the copy on your PATH, run `Install-Cli.ps1` again.
+Run `disk-steward/cli/disksteward-cli.exe` or `disk-steward/desktop/DiskSteward.exe` from `dist`. Keep the two folders side by side so the CLI prompt can find the desktop app. The CLI needs the .NET 10 runtime, and the desktop app needs the .NET 10 Desktop Runtime. To refresh the copy on your PATH, run `Install-Cli.ps1` again.
 
 For a single-file desktop build, use the following publish command.
 
 ```powershell
-dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/desktop
+dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/disk-steward/desktop
 ```
 
 ## What it does
@@ -74,7 +84,7 @@ dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false 
 - Live processor, memory and disk on the dashboard, optional alerts and desktop widget.
 - Games: temporary per-game profiles that are undone when the game closes, and before/after frame figures from PresentMon files.
 - Fast scan (optional, administrator, NTFS): reads the file table of the drive.
-- Storage Sense: shows current values; you change them in Windows Settings.
+- Storage Sense preferences and Windows Game Mode can be changed in Disk Steward. Storage Sense runs on the Windows schedule and respects managed policy.
 - Folder scan: pick or drop a folder, drill down through a treemap and list.
 - Unused: files not modified for months, and installed apps by size with their uninstallers.
 - AI files: instruction, skill, memory and chat-history files of Claude, Codex, Gemini and others.

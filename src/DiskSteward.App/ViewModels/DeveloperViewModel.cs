@@ -72,6 +72,8 @@ public sealed class DeveloperViewModel : Observable
 
     public string Message => IsBusy ? Loc.T("dev.running") : _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string ElevatedNote => _elevated ? Loc.T("dev.elevated") : "";
+    public bool Elevated => _elevated;
+    private string? _projectRoot;
     public string CachesEmpty => Caches.Count == 0 ? Loc.T("dev.caches.empty") : "";
     public string DockerStatus => _report is null ? Loc.T("dev.docker.unchecked") : Loc.T($"dev.docker.state.{_report.State}");
     public string ProjectsEmpty => Projects.Count > 0 ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
@@ -177,12 +179,15 @@ public sealed class DeveloperViewModel : Observable
     public Task FindProjectsAsync(string root) => RunAsync(async () =>
     {
         var found = await Task.Run(() => ProjectFinder.Find(root, _guard));
+        _projectRoot = root;
         _searched = true;
         Projects.Clear();
         foreach (var folder in found.OrderByDescending(f => f.Bytes)) Projects.Add(new ProjectRow(folder, root));
         Notify(nameof(ProjectsEmpty));
         _message = null;
     });
+
+    public Task RefreshProjectsAsync() => _projectRoot is { } root ? FindProjectsAsync(root) : Task.CompletedTask;
 
     public IReadOnlyList<Candidate> SelectedProjects() =>
         Projects.Where(p => p.IsSelected)

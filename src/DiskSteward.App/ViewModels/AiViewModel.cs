@@ -25,7 +25,29 @@ public sealed class AiRow(AiFile file) : Observable
     public void Refresh() => Notify(string.Empty);
 }
 
-public sealed record ToolTotal(string Tool, string Size);
+public sealed record ToolTotal(string Tool, string Folder, long Bytes)
+{
+    public string Size => Loc.Size(Bytes);
+    public string Initial => Tool[..1];
+    public Uri? Logo
+    {
+        get
+        {
+            var file = Tool switch
+            {
+                "Gemini" => "gemini-color.png",
+                "Codex" => "codex-color.png",
+                "Claude" => "claudecode-color.png",
+                "Copilot" => "githubcopilot.png",
+                "Continue" => "continue.png",
+                "Cursor" => "cursor.png",
+                "Windsurf" => "windsurf.png",
+                _ => null,
+            };
+            return file is null ? null : new Uri($"pack://application:,,,/DiskSteward;component/Assets/Providers/{file}");
+        }
+    }
+}
 
 public sealed class AiViewModel : Observable
 {
@@ -34,7 +56,7 @@ public sealed class AiViewModel : Observable
 
     private readonly List<string> _projects = [];
     private readonly ICollectionView _view;
-    private IReadOnlyList<(string Tool, long Bytes)> _totals = [];
+    private IReadOnlyList<ToolTotal> _totals = [];
     private (string Key, object[] Args)? _message;
 
     public AiViewModel()
@@ -91,11 +113,7 @@ public sealed class AiViewModel : Observable
             var projects = _projects.ToArray();
             var (files, totals) = await Task.Run(() => (
                 AiFiles.Find(Profile, projects),
-                (IReadOnlyList<(string, long)>)AiFiles.Tools
-                    .Select(t => (t.Tool, Folder: System.IO.Path.Combine(Profile, t.Folder)))
-                    .Where(t => Directory.Exists(t.Folder))
-                    .Select(t => (t.Tool, NativeFile.SizeOf(t.Folder)))
-                    .ToList()));
+                MeasureTools(Profile)));
             Rows.Clear();
             // Your own files first; plugin copies would otherwise bury them.
             foreach (var file in files.OrderBy(f => f.Managed).ThenByDescending(f => f.ModifiedUtc)) Rows.Add(new AiRow(file));
@@ -113,6 +131,18 @@ public sealed class AiViewModel : Observable
             IsBusy = false;
             Notify(nameof(Shown));
         }
+    }
+
+    internal static IReadOnlyList<ToolTotal> MeasureTools(string profile)
+    {
+        var totals = new List<ToolTotal>();
+        foreach (var (name, tool) in AiFiles.Tools)
+        {
+            var folder = new DirectoryInfo(Path.Combine(profile, name));
+            if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+            totals.Add(new ToolTotal(tool, folder.FullName, DriveScanner.Scan(folder.FullName).Root.Bytes));
+        }
+        return totals.OrderByDescending(t => t.Bytes).ToList();
     }
 
     public Task AddProjectsAsync(string folder)
@@ -159,7 +189,7 @@ public sealed class AiViewModel : Observable
     private void ShowTotals()
     {
         Totals.Clear();
-        foreach (var (tool, bytes) in _totals.OrderByDescending(t => t.Bytes)) Totals.Add(new ToolTotal(tool, Loc.Size(bytes)));
+        foreach (var total in _totals) Totals.Add(total);
     }
 
     private bool Matches(AiRow row) =>

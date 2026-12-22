@@ -1,5 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="clr-namespace:DiskSteward.App">
+
+    <app:CompactWindowConverter x:Key="CompactWindow"/>
 
     <Style x:Key="AboutHost" TargetType="ContentControl">
         <Setter Property="IsTabStop" Value="False"/>
@@ -161,14 +164,21 @@
                 <ControlTemplate TargetType="TabControl">
                     <Grid KeyboardNavigation.TabNavigation="Local">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="212"/>
+                            <ColumnDefinition x:Name="RailColumn" Width="212"/>
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <DockPanel Margin="8,16,8,12">
-                            <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Tag}" FontWeight="SemiBold"
-                                       TextWrapping="Wrap" Margin="12,0,8,20"/>
-                            <ContentPresenter DockPanel.Dock="Bottom" Content="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=DataContext}"
-                                              ContentTemplate="{DynamicResource RailFooter}"/>
+                            <Border DockPanel.Dock="Top" Margin="4,0,4,16" Padding="4,5"
+                                    CornerRadius="8" Background="#171C23">
+                                <DockPanel>
+                                    <Image DockPanel.Dock="Left" Source="/Assets/DiskStewardCat.png"
+                                           Width="36" Height="36" Margin="0,0,4,0" Focusable="False"
+                                           IsHitTestVisible="False"/>
+                                    <TextBlock x:Name="RailName" Text="{TemplateBinding Tag}" FontWeight="SemiBold"
+                                               FontSize="16" Foreground="#F6EAD6" VerticalAlignment="Center"
+                                               TextWrapping="Wrap"/>
+                                </DockPanel>
+                            </Border>
                             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                                 <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                             </ScrollViewer>
@@ -176,12 +186,20 @@
                         <Border Grid.Column="1" Background="{DynamicResource LayerFillColorDefaultBrush}"
                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
                             <DockPanel>
+                                <ContentPresenter DockPanel.Dock="Top" Content="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=DataContext}"
+                                                  ContentTemplate="{DynamicResource RefreshStrip}"/>
                                 <ContentPresenter DockPanel.Dock="Bottom" Content="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=DataContext}"
                                                   ContentTemplate="{DynamicResource StatusStrip}"/>
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
                             </DockPanel>
                         </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource CompactWindow}}" Value="True">
+                            <Setter TargetName="RailColumn" Property="Width" Value="68"/>
+                            <Setter TargetName="RailName" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -198,7 +216,7 @@
                             <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" Margin="0,0,9,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>
                             <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Margin="0,0,12,0"/>
-                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center">
+                            <ContentPresenter x:Name="RailLabel" ContentSource="Header" VerticalAlignment="Center">
                                 <ContentPresenter.Resources>
                                     <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
                                 </ContentPresenter.Resources>
@@ -206,6 +224,9 @@
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource CompactWindow}}" Value="True">
+                            <Setter TargetName="RailLabel" Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
                         </Trigger>
@@ -255,6 +276,31 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Padding" Value="10,5"/>
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="RowSurface" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                            CornerRadius="6" Margin="2,1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                            <Setter TargetName="RowSurface" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="RowSurface" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="RowSurface" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
         <Setter Property="AutomationProperties.Name" Value="{Binding Path, Mode=OneWay}"/>

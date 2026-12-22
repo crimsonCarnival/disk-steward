@@ -4,11 +4,7 @@
              xmlns:app="clr-namespace:DiskSteward.App"
              Loaded="OnLoaded">
     <UserControl.Resources>
-        <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="10,5"/>
-            <Setter Property="MinHeight" Value="0"/>
-        </Style>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
         <DataTemplate x:Key="ActionItem">
             <DockPanel Margin="0,6">
                 <Button DockPanel.Dock="Right" Content="{Binding ActionText, Mode=OneWay}" Click="OnAction"
@@ -64,13 +60,17 @@
             <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Developer}"/>
             <TextBlock Text="{app:T nav.developer}" Style="{StaticResource PageTitle}"/>
         </StackPanel>
+        <DockPanel DockPanel.Dock="Top" Visibility="{Binding Elevated, Converter={StaticResource Visible}}">
+            <Button DockPanel.Dock="Right" Content="{app:T dev.close.elevated}" Click="OnCloseElevated"
+                    IsEnabled="{Binding IsIdle}" Margin="10,0,0,8" VerticalAlignment="Top"/>
+            <ContentControl Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
+        </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" MaxHeight="60"
                    Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
 
-        <TabControl>
+        <TabControl x:Name="Tabs">
             <TabItem Header="{app:T dev.caches}">
                 <DockPanel>
-                    <ContentControl DockPanel.Dock="Top" Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{app:T dev.measure}"
                             Style="{DynamicResource AccentButtonStyle}"
                             Click="OnMeasure" IsEnabled="{Binding IsIdle}"/>

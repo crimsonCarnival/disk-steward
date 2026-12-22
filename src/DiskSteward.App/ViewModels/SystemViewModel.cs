@@ -11,6 +11,9 @@ public static class SettingText
 
     public static string Name(string key)
     {
+        if (key == SystemSettings.GameMode) return Loc.T("games.gameMode");
+        if (key.StartsWith(StorageSenseSettings.KeyPrefix, StringComparison.Ordinal))
+            return Loc.T("sense." + key[StorageSenseSettings.KeyPrefix.Length..]);
         if (key.StartsWith("startup:", StringComparison.Ordinal)) return Loc.F("setting.startup", key.Split(':', 3)[^1]);
         if (key.StartsWith("task:", StringComparison.Ordinal)) return Loc.F("setting.task", key[5..]);
         return Loc.T($"setting.{key}");
@@ -63,7 +66,7 @@ public sealed record FeatureRow(OptionalFeature Feature)
 }
 
 /// <summary>Power, effects and privacy settings, and optional Windows features.</summary>
-public sealed class SystemViewModel(HistoryStore history, Action changed) : Observable
+public sealed class SystemViewModel(HistoryStore history, Action changed, bool elevated = false) : Observable
 {
     private readonly SystemSettings _settings = SystemSettings.ForThisPc();
     private IReadOnlyList<SettingInfo> _infos = [];
@@ -75,6 +78,10 @@ public sealed class SystemViewModel(HistoryStore history, Action changed) : Obse
     public ObservableCollection<FeatureRow> Features { get; } = [];
     public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string FeatureNote { get; private set; } = "";
+    public bool IsElevated => elevated;
+    public string FeatureAction => Loc.T(IsElevated ? "system.features.toggle" : "elevation.restart");
+    private bool _featureBusy;
+    public bool FeatureIdle => !_featureBusy;
 
     public bool OnlyEnabled { get => _onlyOn; set { Set(ref _onlyOn, value); ShowFeatures(); } }
 
@@ -100,14 +107,35 @@ public sealed class SystemViewModel(HistoryStore history, Action changed) : Obse
         await LoadAsync();
     }
 
-    /// <summary>Re-reads features after Windows' own window closed and reports what differs.</summary>
-    public async Task FeaturesClosedAsync()
+    public async Task ChangeFeatureAsync(FeatureRow row)
     {
-        var before = _features.ToDictionary(f => f.Name, f => f.Enabled);
-        await LoadFeaturesAsync();
-        var differ = _features.Count(f => before.TryGetValue(f.Name, out var was) && was != f.Enabled);
-        var restart = OptionalFeatures.RestartPending(Registry.LocalMachine);
-        Say(restart ? "system.features.restart" : differ == 0 ? "system.features.same" : "system.features.changed", differ);
+        if (!elevated || !FeatureIdle) return;
+        _featureBusy = true;
+        Notify(nameof(FeatureIdle));
+        Say("system.features.applying", row.Name);
+        try
+        {
+            var result = await Task.Run(() => OptionalFeatures.SetEnabled(new ProcessToolRunner(),
+                Environment.SystemDirectory, row.Feature, !row.Enabled, elevated));
+            await LoadFeaturesAsync();
+            var actual = _features.FirstOrDefault(f => f.Name == row.Id);
+            if (result?.ExitCode == 3010 || result?.ExitCode == 0 && OptionalFeatures.RestartPending(Registry.LocalMachine))
+                Say("system.features.pending", row.Name);
+            else if (result?.ExitCode == 0 && actual?.Enabled == !row.Enabled)
+                Say("system.changed", row.Name);
+            else
+                Say("system.features.error", row.Name, result?.ExitCode.ToString() ?? "—");
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or System.IO.IOException
+            or UnauthorizedAccessException or OperationCanceledException)
+        {
+            Say("system.failed", e.Message);
+        }
+        finally
+        {
+            _featureBusy = false;
+            Notify(nameof(FeatureIdle));
+        }
     }
 
     public void Say(string key, params object[] args)

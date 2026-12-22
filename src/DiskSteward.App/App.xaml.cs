@@ -23,10 +23,13 @@ public partial class App : Application
     internal static LocalLog Log { get; } = new(LocalLog.DefaultDirectory);
 
     private bool _tracksRun;
+    private ResourceDictionary? _brandPalette;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ApplyTheme();
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("interface", args.Exception);
@@ -103,8 +106,32 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
         if (_tracksRun) Log.Stopped();
         base.OnExit(e);
+    }
+
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast))
+            Dispatcher.InvokeAsync(ApplyTheme);
+    }
+
+    private void ApplyTheme()
+    {
+#pragma warning disable WPF0001 // WPF exposes ThemeMode through its Fluent theme API.
+        ThemeMode = SystemParameters.HighContrast ? ThemeMode.System : ThemeMode.Dark;
+#pragma warning restore WPF0001
+        if (SystemParameters.HighContrast)
+        {
+            if (_brandPalette is not null) Resources.MergedDictionaries.Remove(_brandPalette);
+            _brandPalette = null;
+        }
+        else if (_brandPalette is null)
+        {
+            _brandPalette = new ResourceDictionary { Source = new Uri("/DiskSteward;component/BrandPalette.xaml", UriKind.Relative) };
+            Resources.MergedDictionaries.Add(_brandPalette);
+        }
     }
 
     private void Listen(EventWaitHandle signal, Func<Task> action) => ThreadPool.RegisterWaitForSingleObject(

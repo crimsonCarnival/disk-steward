@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,6 +13,7 @@ namespace DiskSteward.App.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
+    private bool _refreshingPage;
 
     public MainWindow(MainViewModel model)
     {
@@ -132,6 +134,7 @@ public partial class MainWindow : Window
 
         new ReviewWindow(review) { Owner = this }.ShowDialog();
         _model.AfterChanges();
+        if (review.HasResult) _model.ShowResult(review.Result);
     }
 
     /// <summary>A finished operation's message belongs to the page it came from.</summary>
@@ -144,7 +147,70 @@ public partial class MainWindow : Window
         if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
     }
 
+    private void CanRefreshPage(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _model is { IsIdle: true } && !_refreshingPage;
+
+    private async void OnRefreshPage(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (_refreshingPage || _model.IsBusy) return;
+        _refreshingPage = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            var tab = Nav.SelectedItem;
+            if (tab == StorageTab)
+            {
+                switch (StorageTabs.SelectedIndex)
+                {
+                    case 2:
+                        await _model.ScanAsync();
+                        if (_model.LastScan is { Canceled: false }) await _model.FindDuplicatesAsync();
+                        break;
+                    case 3: await _model.AnalyzeAsync(); break;
+                    case 4: _model.Changes.Refresh(); break;
+                    default: await _model.ScanAsync(); break;
+                }
+            }
+            else if (tab == FolderTab) await _model.FolderScan.RescanAsync();
+            else if (tab == UnusedTab) await UnusedView.RefreshPageAsync();
+            else if (tab == BinTab) await _model.RecycleBin.ReloadAsync();
+            else if (tab == DeveloperTab) await DeveloperView.RefreshPageAsync();
+            else if (tab == AiTab) await _model.Ai.LoadAsync();
+            else if (tab == TasksTab) await TasksView.RefreshPageAsync();
+            else if (tab == WindowsTab)
+            {
+                _model.StorageSense.Reload();
+                await _model.WindowsSpace.LoadAsync();
+            }
+            else if (tab == GamesTab)
+            {
+                await _model.Games.LoadAsync();
+                await _model.Monitor.TickAsync();
+            }
+            else if (tab == SystemTab) await SystemView.RefreshPageAsync();
+            else if (tab == HistoryTab) _model.History.Reload();
+            else await _model.RefreshDashboardAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or Win32Exception or System.Runtime.InteropServices.COMException)
+        {
+            App.Log.Error("refresh", exception);
+            ConfirmDialog.Inform(this, Loc.T("app.refresh"), Loc.F("storage.scan.failed", exception.Message));
+        }
+        finally
+        {
+            _refreshingPage = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     /// <summary>Each source opens the page that reviews it; the overview itself changes nothing (STO-18).</summary>
+    internal Task OpenFolderScanAsync(string folder)
+    {
+        Nav.SelectedItem = FolderTab;
+        return _model.FolderScan.ScanAsync(folder);
+    }
+
     private void OnFreeSource(object sender, RoutedEventArgs e)
     {
         var kind = ((FreeSourceRow)((FrameworkElement)sender).DataContext).Source.Kind;
@@ -160,8 +226,7 @@ public partial class MainWindow : Window
                 };
                 break;
             case FreeSourceKind.Downloads:
-                Nav.SelectedItem = FolderTab;
-                _ = _model.FolderScan.ScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
+                _ = OpenFolderScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
                 break;
             case FreeSourceKind.Developer: Nav.SelectedItem = DeveloperTab; break;
             case FreeSourceKind.RecycleBin: Nav.SelectedItem = BinTab; break;
@@ -282,7 +347,7 @@ public partial class MainWindow : Window
         // A running game session needs its history entries to put the settings back.
         if (_model.Games.InSession)
         {
-            MessageBox.Show(this, Loc.T("history.clear.session"), Loc.T("history.clear"));
+            ConfirmDialog.Inform(this, Loc.T("history.clear"), Loc.T("history.clear.session"));
             return;
         }
         if (ConfirmDialog.Ask(this, Loc.T("history.clear"), Loc.T("history.clear.warning")))

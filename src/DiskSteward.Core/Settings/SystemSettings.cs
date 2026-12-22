@@ -33,6 +33,8 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
     private const string Advertising = @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
     private const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string Privacy = @"Software\Microsoft\Windows\CurrentVersion\Privacy";
+    private const string GameBar = @"Software\Microsoft\GameBar";
+    public const string GameMode = "gaming.gameMode";
     private const string AdvertisingPolicy = @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo";
     private const string CollectionPolicy = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
     private const int MaxMinutes = 24 * 60;
@@ -113,6 +115,7 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
             "privacy.advertisingId" => OnOff(Number(user, Advertising, "Enabled") == 1),
             "privacy.tailored" => OnOff(Number(user, Privacy, "TailoredExperiencesWithDiagnosticDataEnabled") == 1),
             "privacy.diagnostics" => Number(machine, CollectionPolicy, "AllowTelemetry")?.ToString(CultureInfo.InvariantCulture),
+            GameMode => OnOff(Number(user, GameBar, "AutoGameModeEnabled") != 0),
             _ => null,
         };
     }
@@ -135,6 +138,7 @@ public sealed partial class SystemSettings(IToolRunner runner, string powercfg, 
             case "effects.animations" or "effects.minimize": return effects.Set(key, on);
             case "effects.transparency": return SetNumber(Personalize, "EnableTransparency", on);
             case "privacy.advertisingId": return SetNumber(Advertising, "Enabled", on);
+            case GameMode: return SetNumber(GameBar, "AutoGameModeEnabled", on);
             default: return false;
         }
     }

@@ -9,7 +9,7 @@
             <TextBlock Text="{app:T sense.explain}" TextWrapping="Wrap" Margin="0,0,0,4"/>
             <TextBlock Text="{app:T sense.source}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
 
-            <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False">
+            <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False" IsEnabled="{Binding IsIdle}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
@@ -37,9 +37,11 @@
             </ItemsControl>
 
             <WrapPanel Margin="0,4,0,0">
-                <Button Style="{DynamicResource AccentButtonStyle}" Content="{app:T sense.open}" Click="OnOpenSettings"
-                        Margin="0,0,8,0"/>
-                <Button Content="{app:T sense.reread}" Click="OnReread"/>
+                <Button Style="{DynamicResource AccentButtonStyle}" Content="{app:T sense.apply}" Click="OnApply"
+                        IsEnabled="{Binding CanApply}" Margin="0,0,8,0"/>
+                <Button Content="{app:T sense.reread}" Click="OnReread" IsEnabled="{Binding IsIdle}"/>
             </WrapPanel>
+            <TextBlock Text="{Binding Message}" Style="{StaticResource Secondary}" Margin="0,8,0,0"
+                       AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
 </UserControl>

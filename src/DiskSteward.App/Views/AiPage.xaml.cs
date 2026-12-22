@@ -16,7 +16,11 @@ public partial class AiPage : UserControl
         if (!Model.Loaded) await Model.LoadAsync();
     }
 
-    private async void OnRefresh(object sender, RoutedEventArgs e) => await Model.LoadAsync();
+    private async void OnToolUsage(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ToolTotal total } && Window.GetWindow(this) is MainWindow window)
+            await window.OpenFolderScanAsync(total.Folder);
+    }
 
     private async void OnAddFolder(object sender, RoutedEventArgs e)
     {

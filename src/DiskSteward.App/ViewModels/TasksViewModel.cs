@@ -25,7 +25,7 @@ public sealed class ProcessRow : Observable, ISearchable
         Sample.Name, _identity.Company, _window,
         _services.Count switch { 0 => null, <= 3 => string.Join(", ", _services), _ => Loc.F("tasks.services", _services.Count, string.Join(", ", _services.Take(3))) },
     }.Where(s => !string.IsNullOrEmpty(s) && !s.Equals(Name, StringComparison.CurrentCultureIgnoreCase))
-        .Distinct(StringComparer.CurrentCultureIgnoreCase)); // "Stewardex · Stewardex" says nothing new.
+        .Distinct(StringComparer.CurrentCultureIgnoreCase)); // "Disk Steward · Disk Steward" says nothing new.
     public string Path => Sample.Path ?? "";
     public string Tip => _services.Count > 3 ? Path + "\n" + string.Join("\n", _services) : Path;
     public string Id => Sample.Id.ToString();

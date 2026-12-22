@@ -4,7 +4,7 @@ namespace DiskSteward.Core;
 
 public sealed record OptionalFeature(string Name, string Caption, bool Enabled);
 
-/// <summary>Read-only list of optional Windows features. Windows' own window changes them.</summary>
+/// <summary>Reads optional Windows features and changes them through Windows servicing.</summary>
 public static class OptionalFeatures
 {
     public static IReadOnlyList<OptionalFeature> List() =>
@@ -12,6 +12,22 @@ public static class OptionalFeatures
         .Select(f => new OptionalFeature(f[0], f[1].Length > 0 ? f[1] : f[0], f[2] == "1"))
         .OrderBy(f => f.Caption, StringComparer.CurrentCultureIgnoreCase)
         .ToList();
+
+    public static ToolResult? SetEnabled(IToolRunner runner, string systemDirectory, OptionalFeature feature,
+        bool enabled, bool elevated)
+    {
+        if (!elevated || feature.Name.Length == 0 ||
+            feature.Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.')))
+            return null;
+
+        List<string> arguments =
+        [
+            "/Online", enabled ? "/Enable-Feature" : "/Disable-Feature",
+            "/FeatureName:" + feature.Name, "/NoRestart",
+        ];
+        if (enabled) arguments.Add("/All");
+        return runner.Run(Path.Combine(systemDirectory, "dism.exe"), arguments, CancellationToken.None);
+    }
 
     /// <summary>Whether Windows is waiting for a restart to finish a change.</summary>
     public static bool RestartPending(RegistryKey machine)

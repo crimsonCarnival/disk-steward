@@ -9,6 +9,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool 
     private ActionStatus? _status = change is null ? ActionStatus.Stale : isProtected ? ActionStatus.Skipped : null;
     private ActionDetail _detail =
         change is null ? ActionDetail.Missing : isProtected ? ActionDetail.Protected : ActionDetail.None;
+    private ChangeKind? _completedKind;
 
     public ProposedChange? Change => change;
     public long Bytes => candidate.Bytes;
@@ -22,7 +23,8 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool 
     public bool CanSelect => change is not null && !isProtected && _status != ActionStatus.Succeeded;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
 
-    public string Outcome => _status is { } status
+    public bool Recycled => _status == ActionStatus.Succeeded && _completedKind is ChangeKind.Recycle or ChangeKind.RecycleFolder;
+    public string Outcome => Recycled ? Loc.T("review.recycled.row") : _status is { } status
         ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")}".Trim()
         : "";
 
@@ -30,6 +32,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool 
     {
         _status = action.Status;
         _detail = action.Detail;
+        _completedKind = action.Kind;
         if (action.Status == ActionStatus.Succeeded) _isSelected = false;
         Notify(string.Empty);
     }
@@ -42,8 +45,10 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     public ObservableCollection<ReviewRow> Rows { get; } = [];
 
     private bool _isRunning;
-    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); } }
+    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanApply)); } }
     public bool IsIdle => !IsRunning;
+    public bool CanApply => IsIdle && Rows.Any(row => row.IsSelected);
+    public bool HasResult => Result.Length > 0;
 
     public string Summary => Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)))
         + Overflow();
@@ -66,7 +71,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     }
 
     private string _result = "";
-    public string Result { get => _result; private set => Set(ref _result, value); }
+    public string Result { get => _result; private set { Set(ref _result, value); Notify(nameof(HasResult)); } }
 
     public IReadOnlyList<ReviewRow> Selected => Rows.Where(r => r.IsSelected).ToList();
 
@@ -86,10 +91,10 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
         foreach (var row in rows)
         {
-            row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) Notify(nameof(Summary)); };
+            row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) SelectionChanged(); };
             Rows.Add(row);
         }
-        Notify(nameof(Summary));
+        SelectionChanged();
     }
 
     private bool _selectingAll;
@@ -100,10 +105,21 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         _selectingAll = true;
         foreach (var row in Rows) row.IsSelected = selected;
         _selectingAll = false;
-        Notify(nameof(Summary));
+        SelectionChanged();
     }
 
-    public void Cancel() => _run?.Cancel();
+    public void Cancel()
+    {
+        if (_run is null) return;
+        _run.Cancel();
+        Result = Loc.T("review.stopping");
+    }
+
+    private void SelectionChanged()
+    {
+        Notify(nameof(Summary));
+        Notify(nameof(CanApply));
+    }
 
     /// <summary>Folders have their own kinds, so "permanent" maps a folder recycle to a folder delete.</summary>
     internal static IReadOnlyList<ProposedChange> ForButton(IEnumerable<ProposedChange> changes, ChangeKind kind) =>
@@ -115,6 +131,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         var rows = Selected.ToDictionary(r => r.Change!.Id);
         if (IsRunning || rows.Count == 0) return;
 
+        Result = Loc.F("optimization.progress", 0, rows.Count);
         IsRunning = true;
         using var source = _run = new CancellationTokenSource();
         try
@@ -126,17 +143,20 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
             var progress = new Progress<ActionRecord>(a =>
             {
                 rows[a.Id].Report(a);
-                if (IsRunning) Result = Loc.F("optimization.progress", ++applied, rows.Count);
+                if (IsRunning && !source.IsCancellationRequested) Result = Loc.F("optimization.progress", ++applied, rows.Count);
             });
             var volumes = SpaceAccounting.Volumes(changes);
-            var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
-            var run = await Sta.Run(() =>
-                new CleanupExecutor(guard, history, new ShellRecycler()).Execute(changes, approved, source.Token, progress));
-            var after = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
+            var (run, before, after) = await Sta.Run(() =>
+            {
+                var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
+                var run = new CleanupExecutor(guard, history, new ShellRecycler()).Execute(changes, approved, source.Token, progress);
+                return (run, before, SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk));
+            });
 
             foreach (var action in run.Actions) rows[action.Id].Report(action);
             var done = run.Actions.Where(a => a.Status == ActionStatus.Succeeded).ToList();
-            Result = Loc.F("optimization.result", done.Count, run.Actions.Count - done.Count,
+            var key = kind == ChangeKind.Recycle ? "review.recycled.result" : "optimization.result";
+            Result = Loc.F(key, done.Count, run.Actions.Count - done.Count,
                 Loc.Size(done.Sum(a => rows[a.Id].Bytes)))
                 + SpaceText.Describe(SpaceAccounting.Account(run, before, after, id => rows[id].Bytes));
         }
@@ -148,7 +168,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         {
             _run = null;
             IsRunning = false;
-            Notify(nameof(Summary));
+            SelectionChanged();
         }
     }
 }

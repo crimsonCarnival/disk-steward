@@ -4,7 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="app.title" xml:space="preserve"><value>Stewardex</value></data>
+  <data name="app.title" xml:space="preserve"><value>Disk Steward</value></data>
   <data name="nav.dashboard" xml:space="preserve"><value>Panel principal</value></data>
   <data name="nav.storage" xml:space="preserve"><value>Almacenamiento</value></data>
   <data name="nav.startup" xml:space="preserve"><value>Inicio de Windows</value></data>
@@ -57,7 +57,7 @@
   <data name="recovery.interrupted" xml:space="preserve"><value>Operaciones interrumpidas comprobadas con el disco: {0}. No se repitió nada. Consulta el Historial.</value></data>
   <data name="recovery.restorePoint.unavailable" xml:space="preserve"><value>No se pudo crear un punto de restauración.</value></data>
   <data name="elevation.limited" xml:space="preserve"><value>Se ejecuta con tus propios permisos. Limpiar la carpeta temporal de Windows, cambiar entradas de inicio de todos los usuarios, el análisis rápido, los puntos de restauración y la limpieza de Windows necesitan permisos de administrador.</value></data>
-  <data name="app.alreadyRunning" xml:space="preserve"><value>Stewardex ya se está ejecutando.</value></data>
+  <data name="app.alreadyRunning" xml:space="preserve"><value>Disk Steward ya se está ejecutando.</value></data>
   <data name="history.undo.action" xml:space="preserve"><value>Deshacer cambio</value></data>
   <data name="history.undo.run" xml:space="preserve"><value>Deshacer los cambios reversibles</value></data>
   <data name="history.clear" xml:space="preserve"><value>Borrar historial</value></data>
@@ -181,7 +181,7 @@
   <data name="dev.clear" xml:space="preserve"><value>Limpiar</value></data>
   <data name="dev.copy" xml:space="preserve"><value>Copiar comando</value></data>
   <data name="dev.clear.warning" xml:space="preserve"><value>¿Ejecutar "{0}"? Vacía la caché y no se puede deshacer. Los paquetes se vuelven a descargar cuando haga falta.</value></data>
-  <data name="dev.elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia herramientas de desarrollo. Copia el comando y ejecútalo en un terminal normal.</value></data>
+  <data name="dev.elevated" xml:space="preserve"><value>Los análisis de carpetas y las revisiones de limpieza siguen disponibles. Los comandos de npm, Docker y rustup necesitan una sesión normal. Cierra esta ventana y abre Disk Steward sin permisos de administrador.</value></data>
   <data name="dev.caches.empty" xml:space="preserve"><value>Mide las cachés para ver cuánto ocupan.</value></data>
   <data name="dev.cleared" xml:space="preserve"><value>Hecho: {0}</value></data>
   <data name="dev.failed" xml:space="preserve"><value>El comando falló: {0}</value></data>
@@ -194,13 +194,13 @@
   <data name="dev.disks.guide" xml:space="preserve"><value>Solo se informa de ellos. Docker: ejecuta "docker system prune" y luego compacta el disco desde Docker Desktop. WSL: borra archivos dentro de Linux, detén WSL y compacta el disco con diskpart.</value></data>
   <data name="dev.disks.empty" xml:space="preserve"><value>No se encontraron discos de Docker ni de WSL.</value></data>
   <data name="reason.project" xml:space="preserve"><value>Carpeta de dependencias o compilación</value></data>
-  <data name="sense.explain" xml:space="preserve"><value>El sensor de almacenamiento es la limpieza programada de Windows. Elige lo que quieres, cámbialo en la Configuración de Windows y compruébalo aquí.</value></data>
-  <data name="sense.source" xml:space="preserve"><value>Tus valores se leen de ajustes internos de Windows que Microsoft no documenta. Confírmalos en Configuración.</value></data>
+  <data name="sense.explain" xml:space="preserve"><value>Elige cuándo se ejecuta el Sensor de almacenamiento y qué limpia. Selecciona Aplicar para guardar los cambios de esta cuenta.</value></data>
+  <data name="sense.source" xml:space="preserve"><value>Disk Steward vuelve a leer las preferencias guardadas. Windows controla cuándo se ejecuta la limpieza. Una actualización puede cambiar cómo se guardan estas preferencias.</value></data>
   <data name="sense.current" xml:space="preserve"><value>Ahora: {0}</value></data>
   <data name="sense.want" xml:space="preserve"><value>Quieres</value></data>
   <data name="sense.open" xml:space="preserve"><value>Abrir ajustes de almacenamiento</value></data>
   <data name="sense.reread" xml:space="preserve"><value>Comprobar de nuevo</value></data>
-  <data name="sense.managed" xml:space="preserve"><value>Definido por directiva. La Configuración no puede cambiarlo.</value></data>
+  <data name="sense.managed" xml:space="preserve"><value>Definido por directiva. Disk Steward conserva este valor.</value></data>
   <data name="sense.matches" xml:space="preserve"><value>Coincide con lo que quieres</value></data>
   <data name="sense.differs" xml:space="preserve"><value>Todavía distinto</value></data>
   <data name="sense.unknown" xml:space="preserve"><value>Desconocido</value></data>
@@ -266,6 +266,7 @@
   <data name="scan.summary" xml:space="preserve"><value>{0} en {1} archivos</value></data>
   <data name="scan.progress" xml:space="preserve"><value>Analizando. Archivos encontrados: {0}. {1}</value></data>
   <data name="ai.refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="ai.usage.open" xml:space="preserve"><value>Ver los archivos y carpetas que componen este total</value></data>
   <data name="ai.addFolder" xml:space="preserve"><value>Añadir carpeta de proyectos...</value></data>
   <data name="ai.kind" xml:space="preserve"><value>Tipo de archivo</value></data>
   <data name="ai.kind.Instructions" xml:space="preserve"><value>Instrucciones</value></data>
@@ -504,7 +505,7 @@
   <data name="system.restore.note" xml:space="preserve"><value>Deshacer en Historial revierte un cambio de esta aplicación. Restaurar sistema es otra herramienta de Windows que revierte archivos y ajustes del sistema.</value></data>
   <data name="system.restore.open" xml:space="preserve"><value>Abrir Restaurar sistema</value></data>
   <data name="system.features.onlyOn" xml:space="preserve"><value>Mostrar solo las activadas</value></data>
-  <data name="system.features.impact" xml:space="preserve"><value>Al desactivar una característica se quita lo que depende de ella y puede hacer falta reiniciar. Para recuperarla, actívala de nuevo en la misma ventana; puede que Windows tenga que descargarla.</value></data>
+  <data name="system.features.impact" xml:space="preserve"><value>Selecciona una característica para cambiarla. Activarla puede activar dependencias y el cambio puede requerir un reinicio. Disk Steward nunca reinicia Windows automáticamente.</value></data>
   <data name="system.features.open" xml:space="preserve"><value>Cambiar en Windows</value></data>
   <data name="system.features.loading" xml:space="preserve"><value>Leyendo características...</value></data>
   <data name="system.features.none" xml:space="preserve"><value>Windows no informó de sus características.</value></data>
@@ -534,7 +535,7 @@
   <data name="alert.Cpu" xml:space="preserve"><value>El procesador se ha mantenido al {0} % o más.</value></data>
   <data name="alert.Memory" xml:space="preserve"><value>La memoria se ha mantenido al {0} % o más.</value></data>
   <data name="alert.LowDisk" xml:space="preserve"><value>A {1} solo le queda un {0} % libre.</value></data>
-  <data name="widget.title" xml:space="preserve"><value>Widget de Stewardex</value></data>
+  <data name="widget.title" xml:space="preserve"><value>Widget de Disk Steward</value></data>
   <data name="widget.show" xml:space="preserve"><value>Mostrar el widget de escritorio</value></data>
   <data name="widget.signIn" xml:space="preserve"><value>Iniciar el widget al iniciar sesión</value></data>
   <data name="widget.open" xml:space="preserve"><value>Abrir la aplicación</value></data>
@@ -719,4 +720,22 @@
   <data name="tasks.search.hint" xml:space="preserve"><value>Las palabras se buscan en todas las columnas y pestañas. O indica un campo: pid:1234, publisher:microsoft, window:factura, service:update, path:program, state:off, cpu&gt;5, mem&gt;500mb, io&gt;1mb. Empieza una palabra con - para excluirla.</value></data>
   <data name="detail.Unverified" xml:space="preserve"><value>No se deshizo: con permisos de administrador, la aplicación solo restaura ajustes que registró ella misma en esta sesión. Deshaz este por separado para revisar su valor primero.</value></data>
   <data name="history.undo.unverified" xml:space="preserve"><value>La aplicación se ejecuta como administrador y no registró este cambio en esta sesión, así que otro programa pudo editarlo en el Historial. Continúa solo si reconoces las dos líneas.{0}Ajuste: {1}{0}Valor que se restaurará: {2}</value></data>
+  <data name="sense.apply" xml:space="preserve"><value>Aplicar ajustes del Sensor de almacenamiento</value></data>
+  <data name="sense.applied" xml:space="preserve"><value>Se verificaron {0} de {1} cambios del Sensor de almacenamiento. Revisa los valores actuales.</value></data>
+  <data name="sense.retention.warning" xml:space="preserve"><value>Si está activada la limpieza de Descargas o de la Papelera, Windows puede borrar archivos de forma permanente en una ejecución posterior. Revisa esos plazos antes de continuar.</value></data>
+  <data name="system.features.toggle" xml:space="preserve"><value>Cambiar característica seleccionada</value></data>
+  <data name="system.features.select" xml:space="preserve"><value>Selecciona primero una característica de Windows.</value></data>
+  <data name="system.features.confirm" xml:space="preserve"><value>¿Cambiar {0} a {1}? Windows puede cambiar características dependientes o requerir un reinicio.</value></data>
+  <data name="system.features.applying" xml:space="preserve"><value>Windows está cambiando {0}…</value></data>
+  <data name="system.features.pending" xml:space="preserve"><value>Windows aceptó el cambio de {0}. Reinicia Windows para terminar.</value></data>
+  <data name="system.features.error" xml:space="preserve"><value>No se pudo verificar el cambio de {0}. Código de salida del mantenimiento de Windows: {1}.</value></data>
+  <data name="games.mode.enable" xml:space="preserve"><value>Activar Modo Juego</value></data>
+  <data name="games.mode.disable" xml:space="preserve"><value>Desactivar Modo Juego</value></data>
+  <data name="app.refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="app.refresh.tip" xml:space="preserve"><value>Actualizar la pestaña actual (F5)</value></data>
+  <data name="app.operation.result" xml:space="preserve"><value>{0}</value></data>
+  <data name="review.recycled.row" xml:space="preserve"><value>Enviado a la Papelera</value></data>
+  <data name="review.recycled.result" xml:space="preserve"><value>Enviados a la Papelera: {0} ({2}). Sin mover: {1}.</value></data>
+  <data name="review.stopping" xml:space="preserve"><value>Esperando a que termine el elemento actual. Se omitirán los restantes.</value></data>
+  <data name="dev.close.elevated" xml:space="preserve"><value>Cerrar sesión elevada</value></data>
 </root>

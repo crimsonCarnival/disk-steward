@@ -36,6 +36,37 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Storage_sense_writes_selected_preferences_and_respects_machine_policy()
+    {
+        var settings = new StorageSenseSettings(_user, _machine);
+        var downloads = StorageSenseSettings.Key(StorageSenseSetting.DownloadsDays);
+        var cadence = StorageSenseSettings.Key(StorageSenseSetting.Cadence);
+        Assert.True(settings.Write(downloads, "0"));
+        Assert.False(settings.Write(downloads, "366"));
+        Assert.False(settings.Write(cadence, "14"));
+        var change = new SettingChanger(_history, settings).Apply(downloads, "30");
+        Assert.Equal(ActionStatus.Succeeded, change.Status);
+        Assert.Equal("0", change.OldValue);
+        Assert.True(settings.Write(downloads, "0"));
+        Assert.Equal("0", settings.Read(downloads));
+
+        using var policy = _machine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\StorageSense");
+        policy.SetValue("ConfigStorageSenseDownloadsCleanupThreshold", 60);
+        Assert.False(settings.Write(downloads, "14"));
+        Assert.Equal("60", settings.Read(downloads));
+    }
+
+    [Fact]
+    public void Game_mode_saves_and_verifies_the_current_users_preference()
+    {
+        var change = new SettingChanger(_history, _settings).Apply(SystemSettings.GameMode, "off");
+        Assert.Equal(ActionStatus.Succeeded, change.Status);
+        Assert.Equal("on", change.OldValue);
+        Assert.Equal("off", _settings.Read(SystemSettings.GameMode));
+        Assert.True(_settings.Write(SystemSettings.GameMode, "on"));
+    }
+
+    [Fact]
     public void Power_plans_and_sleep_times_are_read_whatever_language_windows_speaks()
     {
         var plan = _settings.Describe("power.plan");

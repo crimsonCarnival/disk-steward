@@ -6,6 +6,7 @@ namespace DiskSteward.Core;
 /// </summary>
 public sealed class AppSettings(ISettingStore system, StartupManager startup) : ISettingStore
 {
+    private readonly ISettingStore _storageSense = StorageSenseSettings.ForThisUser();
     private const string Startup = "startup:", Task = "task:";
 
     public static string StartupKey(StartupEntry entry) => $"{Startup}{entry.Source}:{entry.Name}";
@@ -13,6 +14,7 @@ public sealed class AppSettings(ISettingStore system, StartupManager startup) : 
 
     public string? Read(string key)
     {
+        if (key.StartsWith(StorageSenseSettings.KeyPrefix, StringComparison.Ordinal)) return _storageSense.Read(key);
         if (key.StartsWith(Startup, StringComparison.Ordinal))
             return Entry(key) is { } entry ? entry.State == StartupState.On ? "on" : "off" : null;
         if (key.StartsWith(Task, StringComparison.Ordinal))
@@ -23,6 +25,7 @@ public sealed class AppSettings(ISettingStore system, StartupManager startup) : 
 
     public bool Write(string key, string value)
     {
+        if (key.StartsWith(StorageSenseSettings.KeyPrefix, StringComparison.Ordinal)) return _storageSense.Write(key, value);
         if (!key.StartsWith(Startup, StringComparison.Ordinal) && !key.StartsWith(Task, StringComparison.Ordinal))
             return system.Write(key, value);
         if (value is not ("on" or "off")) return false;

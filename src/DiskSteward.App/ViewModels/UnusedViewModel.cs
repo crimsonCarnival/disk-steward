@@ -89,6 +89,8 @@ public sealed class UnusedViewModel : Observable
 
     public void Cancel() => _work?.Cancel();
 
+    public Task RescanAsync() => _scan is { } scan ? ScanAsync(scan.Root.Path) : Task.CompletedTask;
+
     public IReadOnlyList<Candidate> SelectedFiles() =>
         Files.Where(f => f.IsSelected).Select(f => new Candidate(f.Path, f.Bytes, "reason.oldFile")).ToList();
 

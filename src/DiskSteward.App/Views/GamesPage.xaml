@@ -89,7 +89,8 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel Margin="0,12,8,0">
                         <DockPanel Margin="0,0,0,12">
-                            <Button DockPanel.Dock="Right" Content="{app:T system.open}" Click="OnGameMode"/>
+                            <Button DockPanel.Dock="Right" Content="{Binding GameModeAction}" Click="OnGameMode"
+                                    IsEnabled="{Binding CanToggleGameMode}"/>
                             <StackPanel>
                                 <TextBlock Text="{app:T games.gameMode}" Style="{StaticResource Strong}"/>
                                 <TextBlock Text="{Binding GameMode, Mode=OneWay}"/>

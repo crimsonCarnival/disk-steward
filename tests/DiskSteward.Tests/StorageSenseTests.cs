@@ -4,6 +4,33 @@ namespace DiskSteward.Tests;
 
 public class StorageSenseTests
 {
+    [Fact]
+    public void Feature_controls_use_windows_servicing_without_restarting()
+    {
+        var runner = new FeatureRunner();
+        var feature = new OptionalFeature("Microsoft-Hyper-V", "Hyper-V", false);
+        var directory = Environment.SystemDirectory;
+        Assert.Null(OptionalFeatures.SetEnabled(runner, directory, feature, true, elevated: false));
+        Assert.Null(OptionalFeatures.SetEnabled(runner, directory, feature with { Name = "/Remove" }, true, elevated: true));
+        Assert.Empty(runner.Arguments);
+        Assert.Equal(3010, OptionalFeatures.SetEnabled(runner, directory, feature, true, elevated: true)!.ExitCode);
+        Assert.Equal(["/Online", "/Enable-Feature", "/FeatureName:Microsoft-Hyper-V", "/NoRestart", "/All"], runner.Arguments);
+        OptionalFeatures.SetEnabled(runner, directory, feature, false, elevated: true);
+        Assert.Equal(["/Online", "/Disable-Feature", "/FeatureName:Microsoft-Hyper-V", "/NoRestart"], runner.Arguments);
+    }
+
+    private sealed class FeatureRunner : IToolRunner
+    {
+        public IReadOnlyList<string> Arguments { get; private set; } = [];
+
+        public ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
+        {
+            Assert.Equal("dism.exe", Path.GetFileName(executable));
+            Arguments = arguments;
+            return new ToolResult(3010, "");
+        }
+    }
+
     private static IReadOnlyDictionary<StorageSenseSetting, SettingState> Read(
         Dictionary<string, int>? user = null, Dictionary<string, int>? policy = null) =>
         StorageSense.Read(

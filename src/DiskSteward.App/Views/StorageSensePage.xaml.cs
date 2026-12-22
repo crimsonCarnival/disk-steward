@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using DiskSteward.App.ViewModels;
@@ -16,6 +15,13 @@ public partial class StorageSensePage : UserControl
 
     private void OnReread(object sender, RoutedEventArgs e) => Model.Reload();
 
-    private void OnOpenSettings(object sender, RoutedEventArgs e) =>
-        Shell.Settings(StorageSense.SettingsUri);
+    private async void OnApply(object sender, RoutedEventArgs e)
+    {
+        var changes = Model.Rows.Where(row => row.Pending is not null).ToArray();
+        if (changes.Length == 0) return;
+        var details = string.Join(Environment.NewLine, changes.Select(row => $"{row.Name} → {row.Pending!.Text}"));
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("sense.apply"),
+                details + "\n\n" + Loc.T("sense.retention.warning")))
+            await Model.ApplyAsync();
+    }
 }

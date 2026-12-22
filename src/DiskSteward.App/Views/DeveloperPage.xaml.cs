@@ -14,6 +14,22 @@ public partial class DeveloperPage : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e) => Model.LoadDisks();
 
+    internal Task RefreshPageAsync() => Tabs.SelectedIndex switch
+    {
+        1 => Model.RefreshProjectsAsync(),
+        2 => Model.CheckDockerAsync(),
+        3 => RefreshDisksAsync(),
+        _ => Model.MeasureAsync(),
+    };
+
+    private Task RefreshDisksAsync()
+    {
+        Model.LoadDisks();
+        return Task.CompletedTask;
+    }
+
+    private void OnCloseElevated(object sender, RoutedEventArgs e) => Window.GetWindow(this)?.Close();
+
     private async void OnMeasure(object sender, RoutedEventArgs e) => await Model.MeasureAsync();
 
     private async void OnCheckDocker(object sender, RoutedEventArgs e) => await Model.CheckDockerAsync();

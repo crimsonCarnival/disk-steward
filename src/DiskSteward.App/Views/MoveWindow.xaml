@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:DiskSteward.App"
         Title="{app:T move.title}" Width="900" Height="620" MinWidth="720" MinHeight="460"
-        WindowStartupLocation="CenterOwner" Closing="OnClosing">
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+        WindowStartupLocation="CenterOwner" Closing="OnClosing" ShowInTaskbar="False" PreviewKeyDown="OnPreviewKeyDown">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
         <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -35,7 +36,7 @@
                 <Button DockPanel.Dock="Left" Content="{app:T move.add}" Click="OnAdd" IsEnabled="{Binding IsIdle}"/>
                 <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{app:T move.apply}"
                         Click="OnMove" IsEnabled="{Binding CanMove, Mode=OneWay}" Margin="8,0,0,0"/>
-                <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" IsCancel="True" Click="OnClose" Margin="8,0,0,0"/>
+                <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" Click="OnClose" Margin="10,0,0,0"/>
                 <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel"
                         IsEnabled="{Binding IsRunning}" Margin="8,0,0,0"/>
             </DockPanel>

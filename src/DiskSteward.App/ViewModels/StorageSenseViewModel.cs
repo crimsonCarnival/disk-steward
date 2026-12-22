@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
 using DiskSteward.Core;
 
 namespace DiskSteward.App.ViewModels;
@@ -16,7 +18,7 @@ public sealed class SettingRow(StorageSenseSetting setting) : Observable
 
     public StorageSenseSetting Setting => setting;
     public string Name => Loc.T($"sense.{setting}");
-// The list starts on the current value; a verdict appears once the user picks something.
+    // The list starts on the current value; a verdict appears once the user picks something.
     public SettingState State
     {
         get => _state;
@@ -29,7 +31,9 @@ public sealed class SettingRow(StorageSenseSetting setting) : Observable
     }
     public string Current => Loc.F("sense.current", _state.Effective is { } v ? Text(v) : Loc.T("sense.unknown"));
 
-    public IReadOnlyList<Option> Options => Values().Select(v => new Option(v, Text(v))).ToList();
+    public IReadOnlyList<Option> Options => (_state.Effective is { } current
+            ? Values().Append(current).Distinct().Order()
+            : Values().Order()).Select(v => new Option(v, Text(v))).ToList();
 
     public Option? Wanted
     {
@@ -45,6 +49,7 @@ public sealed class SettingRow(StorageSenseSetting setting) : Observable
     }
 
     public bool CanChoose => !_state.Managed;
+    public Option? Pending => CanChoose && _chosen && _wanted?.Value != _state.Effective ? _wanted : null;
 
     public string Verdict => _state.Managed ? Loc.T("sense.managed")
         : !_chosen || _wanted is null ? ""
@@ -81,13 +86,74 @@ public sealed class SettingRow(StorageSenseSetting setting) : Observable
 
 public sealed class StorageSenseViewModel : Observable
 {
+    private readonly HistoryStore _history;
+    private readonly Action _changed;
+    private bool _busy;
+    private string _message = "";
+
+    public StorageSenseViewModel(HistoryStore history, Action changed)
+    {
+        _history = history;
+        _changed = changed;
+        foreach (var row in Rows) row.PropertyChanged += (_, _) => Notify(nameof(CanApply));
+    }
+
     public ObservableCollection<SettingRow> Rows { get; } =
         new(Enum.GetValues<StorageSenseSetting>().Select(s => new SettingRow(s)));
 
-    /// <summary>Shows what Windows has now. The app never writes these.</summary>
+    public bool IsIdle => !_busy;
+    public bool CanApply => IsIdle && Rows.Any(row => row.Pending is not null);
+    public string Message { get => _message; private set => Set(ref _message, value); }
+
     public void Reload()
     {
-        foreach (var state in StorageSense.ReadCurrent()) Rows.Single(r => r.Setting == state.Setting).State = state;
+        try
+        {
+            foreach (var state in StorageSense.ReadCurrent()) Rows.Single(r => r.Setting == state.Setting).State = state;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Message = Loc.F("system.failed", e.Message);
+        }
+    }
+
+    public async Task ApplyAsync()
+    {
+        if (!CanApply) return;
+        var changes = Rows.Where(row => row.Pending is not null)
+            .Select(row => (row.Setting, Value: row.Pending!.Value))
+            .OrderBy(change => change.Setting != StorageSenseSetting.Enabled ? 0 : change.Value == 0 ? -1 : 1)
+            .ToArray();
+        _busy = true;
+        Notify(string.Empty);
+        try
+        {
+            var applied = await Task.Run(() =>
+            {
+                var changer = new SettingChanger(_history, StorageSenseSettings.ForThisUser());
+                var count = 0;
+                foreach (var (setting, value) in changes)
+                {
+                    if (changer.Apply(StorageSenseSettings.Key(setting), value.ToString(CultureInfo.InvariantCulture))
+                            .Status != ActionStatus.Succeeded)
+                        break;
+                    count++;
+                }
+                return count;
+            });
+            Message = Loc.F("sense.applied", applied, changes.Length);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Message = Loc.F("system.failed", e.Message);
+        }
+        finally
+        {
+            Reload();
+            _changed();
+            _busy = false;
+            Notify(string.Empty);
+        }
     }
 
     public void Refresh()
