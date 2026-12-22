@@ -54,7 +54,7 @@ public sealed class FolderScanViewModel : WorkingViewModel
     private ScanResult? _scan;
     private FolderMap? _map;
     private AreaClassifier? _areas;
-    private IReadOnlyDictionary<string, DriveArea>? _folderAreas;
+    private IReadOnlyDictionary<FolderNode, DriveArea>? _folderAreas;
     private (string Key, object[] Args)? _message;
 
     public ObservableCollection<FolderNode> Crumbs { get; } = [];
@@ -169,13 +169,13 @@ public sealed class FolderScanViewModel : WorkingViewModel
         }
     }
 
-    private static (AreaClassifier, IReadOnlyDictionary<string, DriveArea>) Areas(ScanResult scan)
+    private static (AreaClassifier, IReadOnlyDictionary<FolderNode, DriveArea>) Areas(ScanResult scan)
     {
         var areas = new AreaClassifier(AreaRoots.ForCurrentUser(), scan.Files);
         return (areas, DriveMap.ForFolders(scan, areas));
     }
 
-    private void Load(ScanResult scan, AreaClassifier areas, IReadOnlyDictionary<string, DriveArea> folders)
+    private void Load(ScanResult scan, AreaClassifier areas, IReadOnlyDictionary<FolderNode, DriveArea> folders)
     {
         (_scan, _areas, _folderAreas, _map, _message) = (scan, areas, folders, new FolderMap(scan), null);
         Crumbs.Clear();
@@ -415,11 +415,15 @@ public sealed class FolderScanViewModel : WorkingViewModel
         Pick([]);
         ShowInsights();
         if (_filter is { } filter) ShowFiles(filter);
-        else foreach (var entry in _map!.Of(Crumbs[^1]))
+        else
         {
-            var own = _areas!.Of(entry.IsFolder ? entry.Path : Crumbs[^1].Path);
-            var area = entry.IsFolder ? _folderAreas![entry.Path] : own;
-            Rows.Add(new ScanRow(entry, area, Mostly: area != own));
+            var here = _areas!.Of(Crumbs[^1].Path);
+            foreach (var entry in _map!.Of(Crumbs[^1]))
+            {
+                var own = entry.IsFolder ? _areas.Of(entry.Path) : here;
+                var area = entry.Folder is { } folder ? _folderAreas![folder] : own;
+                Rows.Add(new ScanRow(entry, area, Mostly: area != own));
+            }
         }
         Notify(string.Empty);
         Changed?.Invoke();

@@ -241,6 +241,7 @@ public static class NtfsScanner
         var rootNode = new FolderNode(root, root);
         var folders = new Dictionary<int, FolderNode?> { [RootRecord] = rootNode };
         var files = new FileList();
+        var folderNames = new HashSet<string>(StringComparer.Ordinal); // Equal names share a string.
 
         static bool Linked(Entry e) => (e.Attributes & ReparseAttribute) != 0 && e.ReparseTag != CompressedByWindows;
 
@@ -253,9 +254,8 @@ public static class NtfsScanner
 
             folders[number] = null; // Stops a damaged table from looping.
             if (Folder(name.Parent, name.Sequence, depth + 1) is not { } parent) return null;
-            var node = new FolderNode(name.Name, Path.Combine(parent.Path, name.Name));
-            parent.Children.Add(node);
-            return folders[number] = node;
+            if (!folderNames.TryGetValue(name.Name, out var shared)) folderNames.Add(shared = name.Name);
+            return folders[number] = parent.Add(shared);
         }
 
         for (var number = FirstUserRecord; number < entries.Length; number++)
@@ -274,7 +274,7 @@ public static class NtfsScanner
                     skipped.Add(new SkippedPath(Path.Combine(parent.Path, name), SkipReason.ReparsePoint));
                     continue;
                 }
-                files.Add(parent.Path, name, entry.Size,
+                files.Add(parent, name, entry.Size,
                     entry.Written > 0 ? DateTime.FromFileTimeUtc(entry.Written) : default);
                 parent.Bytes += entry.Size;
                 parent.FileCount++;

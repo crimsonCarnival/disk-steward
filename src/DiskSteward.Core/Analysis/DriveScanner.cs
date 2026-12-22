@@ -9,13 +9,56 @@ public sealed record ScannedFile(string Directory, string Name, long Length, Dat
     public string Path => System.IO.Path.Combine(Directory, Name);
 }
 
-public sealed class FolderNode(string name, string path)
+/// <summary>
+/// A folder of a scan. A drive holds hundreds of thousands, so only the top one stores its path; the others know
+/// their parent and put theirs together when asked. Keep the result when it is needed more than once.
+/// </summary>
+public sealed class FolderNode
 {
-    public string Name { get; } = name;
-    public string Path { get; } = path;
+    private readonly string? _path;
+    private readonly FolderNode? _parent;
+    private List<FolderNode>? _children; // Most folders have no subfolders.
+
+    public FolderNode(string name, string path) => (Name, _path) = (name, path);
+
+    private FolderNode(string name, FolderNode parent) => (Name, _parent) = (name, parent);
+
+    public string Name { get; }
     public long Bytes { get; set; }
     public int FileCount { get; set; }
-    public List<FolderNode> Children { get; } = [];
+    /// <summary>Where a <see cref="FileList"/> last put this folder. The list checks it before trusting it.</summary>
+    internal int Number { get; set; }
+    public IReadOnlyList<FolderNode> Children => (IReadOnlyList<FolderNode>?)_children ?? [];
+
+    public string Path
+    {
+        get
+        {
+            if (_path is not null) return _path;
+            var length = 0;
+            var top = this;
+            for (; top._path is null; top = top._parent!) length += top.Name.Length + 1;
+            if (top._path.EndsWith('\\')) length--; // A drive root brings its own separator.
+            return string.Create(top._path.Length + length, this, static (text, folder) =>
+            {
+                var at = text.Length;
+                for (; folder._path is null; folder = folder._parent!)
+                {
+                    at -= folder.Name.Length;
+                    folder.Name.CopyTo(text[at..]);
+                    text[--at] = '\\';
+                }
+                folder._path.CopyTo(text);
+            });
+        }
+    }
+
+    public FolderNode Add(string name)
+    {
+        var child = new FolderNode(name, this);
+        (_children ??= new(1)).Add(child);
+        return child;
+    }
 }
 
 /// <summary>ReparsePoint means a link that is not followed. CloudOnline means a cloud file stored only online.</summary>
@@ -55,25 +98,23 @@ public sealed record ScanResult(FolderNode Root, FileList Files,
         var byFolder = Files.ByFolder();
         var kept = new FileList();
 
-        FolderNode Copy(FolderNode node)
+        FolderNode Copy(FolderNode node, FolderNode copy)
         {
-            var copy = new FolderNode(node.Name, node.Path);
             foreach (var file in byFolder(node.Path).Where(f => !gone.Contains(f.Path)))
             {
-                kept.Add(file.Directory, file.Name, file.Length, file.LastWriteUtc);
+                kept.Add(copy, file.Name, file.Length, file.LastWriteUtc);
                 copy.Bytes += file.Length;
                 copy.FileCount++;
             }
-            foreach (var child in node.Children.Where(c => !gone.Contains(c.Path)).Select(Copy))
+            foreach (var child in node.Children.Where(c => !gone.Contains(c.Path)).Select(c => Copy(c, copy.Add(c.Name))))
             {
-                copy.Children.Add(child);
                 copy.Bytes += child.Bytes;
                 copy.FileCount += child.FileCount;
             }
             return copy;
         }
 
-        var root = Copy(Root);
+        var root = Copy(Root, new FolderNode(Root.Name, Root.Path));
         return this with { Root = root, Files = kept };
     }
 }
@@ -98,21 +139,25 @@ public static class DriveScanner
         var skipped = new List<SkippedPath>();
         var visited = new List<(FolderNode Node, FolderNode? Parent)> { (rootNode, null) };
         var pending = new Stack<FolderNode>([rootNode]);
+        // Folder names repeat a lot (src, bin, node_modules), so equal ones share a string.
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        var knownNames = names.GetAlternateLookup<ReadOnlySpan<char>>();
         long bytes = 0, cloudLocal = 0;
 
         while (pending.Count > 0 && !ct.IsCancellationRequested)
         {
             var folder = pending.Pop();
+            var path = folder.Path;
             if (sinceReport.ElapsedMilliseconds >= 200)
             {
-                progress?.Report(new ScanProgress(files.Count, bytes, folder.Path));
+                progress?.Report(new ScanProgress(files.Count, bytes, path));
                 sinceReport.Restart();
             }
 
             try
             {
                 // The entries are handled inside the enumeration: a FileInfo for each would be most of the scan's garbage.
-                var entries = new FileSystemEnumerable<bool>(folder.Path, static (ref FileSystemEntry _) => true, Everything)
+                var entries = new FileSystemEnumerable<bool>(path, static (ref FileSystemEntry _) => true, Everything)
                 {
                     ShouldIncludePredicate = Visit,
                 };
@@ -134,7 +179,7 @@ public static class DriveScanner
                     }
                     else if (!entry.IsDirectory)
                     {
-                        files.Add(folder.Path, entry.FileName, entry.Length, entry.LastWriteTimeUtc.UtcDateTime);
+                        files.Add(folder, entry.FileName, entry.Length, entry.LastWriteTimeUtc.UtcDateTime);
                         folder.Bytes += entry.Length;
                         folder.FileCount++;
                         bytes += entry.Length;
@@ -142,8 +187,8 @@ public static class DriveScanner
                     }
                     else
                     {
-                        var child = new FolderNode(entry.FileName.ToString(), entry.ToFullPath());
-                        folder.Children.Add(child);
+                        if (!knownNames.TryGetValue(entry.FileName, out var name)) names.Add(name = entry.FileName.ToString());
+                        var child = folder.Add(name);
                         visited.Add((child, folder));
                         pending.Push(child);
                     }
@@ -152,11 +197,11 @@ public static class DriveScanner
             }
             catch (UnauthorizedAccessException)
             {
-                skipped.Add(new SkippedPath(folder.Path, SkipReason.AccessDenied));
+                skipped.Add(new SkippedPath(path, SkipReason.AccessDenied));
             }
             catch (IOException)
             {
-                skipped.Add(new SkippedPath(folder.Path, SkipReason.IoError));
+                skipped.Add(new SkippedPath(path, SkipReason.IoError));
             }
         }
 
