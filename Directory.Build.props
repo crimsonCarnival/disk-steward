@@ -1,0 +1,14 @@
+<Project>
+  <!--
+    Versions come from git tags (MinVer): tag a commit vMAJOR.MINOR.PATCH and every build of it carries that
+    version. Commits after the latest tag build as the next patch with a pre-release suffix, for example
+    1.0.1-alpha.0.3 (three commits after v1.0.0), so a local build is never mistaken for a release.
+    Pushing a v* tag runs .github/workflows/release.yml, which publishes the GitHub release.
+  -->
+  <PropertyGroup>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

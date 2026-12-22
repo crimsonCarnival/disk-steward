@@ -74,6 +74,10 @@ For a single-file desktop build, use the following publish command.
 dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/disk-steward/desktop
 ```
 
+## Releases and versions
+
+Download a build from [Releases](https://github.com/crimsonCarnival/disk-steward/releases). Versions follow `MAJOR.MINOR.PATCH` and come from git tags: pushing a tag such as `v1.2.0` builds, tests and publishes that release. Untagged builds show the next patch with a pre-release suffix, such as `1.0.1-alpha.0.3`.
+
 ## What it does
 
 - Drive capacity, folder sizes, category breakdown, large files, exact duplicates.
