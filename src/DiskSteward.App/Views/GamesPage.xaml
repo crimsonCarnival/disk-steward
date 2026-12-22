@@ -222,6 +222,19 @@
                             <TextBox x:Name="Scenario" MinWidth="160" Margin="0,0,12,4" AutomationProperties.Name="{app:T games.scenario}"/>
                             <Button Content="{app:T games.import}" Click="OnImport" Margin="0,0,0,4"/>
                         </WrapPanel>
+                        <Border Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}" Margin="0,4,0,12" DataContext="{Binding Guided}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <Button Content="{app:T dialog.cancel}" Click="OnCancelGuided" Margin="0,0,8,0"
+                                            Visibility="{Binding IsActive, Mode=OneWay, Converter={StaticResource Shown}}"/>
+                                    <Button Content="{Binding ActionText, Mode=OneWay}" Click="OnGuided"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{app:T games.guided}" Style="{StaticResource Strong}"/>
+                                    <TextBlock Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" FontSize="12"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                         <TextBlock Text="{app:T games.capture.how}" TextWrapping="Wrap" FontSize="12"/>
                         <DockPanel Margin="0,4,0,8">
                             <Button DockPanel.Dock="Right" Click="OnRunCapture" VerticalAlignment="Center" Margin="8,0,0,0"

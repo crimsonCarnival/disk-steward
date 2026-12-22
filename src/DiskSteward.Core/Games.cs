@@ -140,6 +140,13 @@ public static partial class PresentMon
     public static string Script(string command, string folder, string missing) =>
         InWindow($"Write-Host {Literal(command)}; {command}", folder, missing);
 
+    /// <summary>Several runs in one window, so Windows asks for permission once. Each waits for Enter, then gives time to return to the game.</summary>
+    public static string SetScript(string executable, IReadOnlyList<(string File, string Prompt)> runs, string folder, string missing, string done) =>
+        InWindow(string.Concat(runs.Select(r => $"[void](Read-Host {Literal(r.Prompt)}); Start-Sleep -Seconds {SecondsToReturn}; {Command(executable, r.File)}; "))
+            + $"Write-Host {Literal(done)}", folder, missing);
+
+    public const int SecondsToReturn = 10;
+
     private static string InWindow(string work, string folder, string missing) =>
         $"Set-Location -LiteralPath {Literal(folder)}; "
         + $"if (Get-Command PresentMon.exe -ErrorAction SilentlyContinue) {{ {work} }} "
