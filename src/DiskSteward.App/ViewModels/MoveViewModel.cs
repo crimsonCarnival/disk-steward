@@ -1,0 +1,167 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using DiskSteward.Core;
+
+namespace DiskSteward.App.ViewModels;
+
+public sealed class MoveRow(string source) : Observable
+{
+    private MoveCandidate? _candidate;
+    private bool _isSelected = true;
+    private bool _keepBoth;
+    private ActionRecord? _action;
+
+    public string Source => source;
+    public MoveCandidate? Candidate { get => _candidate; set { _candidate = value; _action = null; _keepBoth = false; Notify(string.Empty); } }
+    public string Name => Path.GetFileName(source);
+    public string Folder => Path.GetDirectoryName(source) ?? "";
+    public long Bytes => _candidate?.Snapshot.Length ?? 0;
+    public string Size => _candidate is null ? "" : Loc.Size(Bytes);
+    public string Target => _candidate is null ? "" : "→ " + (_keepBoth ? _candidate.KeepBothDestination : _candidate.Destination);
+
+    public bool HasConflict => _candidate?.Conflict == true;
+    public string KeepBothLabel => _candidate is null ? "" : Loc.F("move.keepBoth", Path.GetFileName(_candidate.KeepBothDestination));
+    public bool KeepBoth { get => _keepBoth; set { Set(ref _keepBoth, value); Notify(nameof(Target)); } }
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    /// <summary>Ticked, not yet moved, and with a decision made if the name is taken.</summary>
+    public bool IsReady => _isSelected && _candidate is not null && _action?.Status != ActionStatus.Succeeded
+        && (!HasConflict || _keepBoth);
+
+    public string Outcome => _action is { } a
+        ? $"{Loc.T($"status.{a.Status}")} {Loc.T($"detail.{a.Detail}")}".Trim()
+        : "";
+
+    public void Report(ActionRecord action)
+    {
+        _action = action;
+        Notify(string.Empty);
+    }
+}
+
+public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Observable
+{
+    private CancellationTokenSource? _run;
+    private string _result = "";
+
+    public ObservableCollection<MoveRow> Rows { get; } = [];
+
+    private string _destination = "";
+    public string Destination { get => _destination; private set => Set(ref _destination, value); }
+
+    private bool _isRunning;
+    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanMove)); } }
+    public bool IsIdle => !IsRunning;
+
+    public string Result { get => _result; private set => Set(ref _result, value); }
+    private IReadOnlyList<MoveRow> Ready => Rows.Where(r => r.IsReady).ToList();
+    public bool CanMove => IsIdle && Destination.Length > 0 && Ready.Any(r => !SameDrive(r));
+
+    private bool SameDrive(MoveRow row) =>
+        string.Equals(Path.GetPathRoot(row.Source), Path.GetPathRoot(Destination), StringComparison.OrdinalIgnoreCase);
+
+    private long? Available
+    {
+        get
+        {
+            if (Destination.Length == 0) return null;
+            try { return new DriveInfo(Path.GetPathRoot(Destination)!).AvailableFreeSpace; }
+            catch (Exception e) when (e is IOException or ArgumentException) { return null; }
+        }
+    }
+
+    public string Summary => Available is { } free
+        ? Loc.F("move.summary", Ready.Count, Loc.Size(Ready.Sum(r => r.Bytes)), Loc.Size(free))
+        : "";
+
+    /// <summary>The thing to fix before moving, or empty.</summary>
+    public string Problem
+    {
+        get
+        {
+            if (DriveInfo.GetDrives().Count(d => d.IsReady) < 2) return Loc.T("move.oneDrive");
+            if (Destination.Length == 0) return Loc.T("move.choosePrompt");
+            if (Rows.Any(SameDrive)) return Loc.T("move.sameDrive");
+            return Available < Ready.Sum(r => r.Bytes) ? Loc.T("move.noSpace") : "";
+        }
+    }
+
+    public void Add(IEnumerable<string> files)
+    {
+        foreach (var file in files.Where(f => !Rows.Any(r => string.Equals(r.Source, f, StringComparison.OrdinalIgnoreCase))))
+        {
+            var row = new MoveRow(NativeFile.LongPath(file));
+            row.PropertyChanged += (_, _) => Totals();
+            Rows.Add(row);
+        }
+        Plan();
+    }
+
+    public void SetDestination(string folder)
+    {
+        Destination = NativeFile.LongPath(Path.GetFullPath(folder));
+        Plan();
+    }
+
+    private void Plan()
+    {
+        Result = "";
+        if (Destination.Length > 0)
+        {
+            var plan = MovePlanner.Plan(Rows.Select(r => r.Source).ToList(), Destination)
+                .ToDictionary(c => c.Source, StringComparer.OrdinalIgnoreCase);
+            foreach (var row in Rows) row.Candidate = plan.GetValueOrDefault(row.Source);
+        }
+        Totals();
+    }
+
+    private void Totals()
+    {
+        Notify(nameof(Summary));
+        Notify(nameof(Problem));
+        Notify(nameof(CanMove));
+    }
+
+    public void Cancel() => _run?.Cancel();
+
+    public async Task MoveAsync()
+    {
+        var rows = new Dictionary<Guid, MoveRow>();
+        var changes = new List<ProposedChange>();
+        foreach (var row in Ready)
+        {
+            var change = row.Candidate!.ToChange(row.KeepBoth ? ConflictChoice.KeepBoth : ConflictChoice.Skip)!;
+            rows[change.Id] = row;
+            changes.Add(change);
+        }
+        if (IsRunning || changes.Count == 0) return;
+
+        IsRunning = true;
+        using var source = _run = new CancellationTokenSource();
+        try
+        {
+            var progress = new Progress<ActionRecord>(a => rows[a.Id].Report(a));
+            var volumes = SpaceAccounting.Volumes(changes);
+            var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
+            var run = await Task.Run(() => new CleanupExecutor(guard, history, new ShellRecycler())
+                .Execute(changes, new HashSet<Guid>(), source.Token, progress));
+            var after = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
+
+            foreach (var action in run.Actions) rows[action.Id].Report(action);
+            var moved = run.Actions.Count(a => a.Status == ActionStatus.Succeeded);
+            var sizes = changes.ToDictionary(c => c.Id, c => c.Expected.Length);
+            Result = Loc.F("move.result", moved, run.Actions.Count - moved)
+                + SpaceText.Describe(SpaceAccounting.Account(run, before, after, id => sizes[id]));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Result = Loc.F("storage.scan.failed", e.Message);
+        }
+        finally
+        {
+            _run = null;
+            IsRunning = false;
+            Totals();
+        }
+    }
+}

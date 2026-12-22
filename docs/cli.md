@@ -1,6 +1,6 @@
 # Stewardex CLI reference
 
-Use the console on Windows 11 with .NET 10. The [desktop guide](desktop.md) covers the interactive controls, including operations that require a dialog or administrator approval. Both programs use WinOptimizer.Core and the same Windows account's history. The console uses English command names and JSON property names.
+Use the console on Windows 11 with .NET 10. The [desktop guide](desktop.md) covers the interactive controls, including operations that require a dialog or administrator approval. Both programs use DiskSteward.Core and the same Windows account's history. The console uses English command names and JSON property names.
 
 ## Install the terminal command
 
@@ -19,9 +19,9 @@ Running `stewardex` by itself asks whether to open the desktop app. Enter `y` to
 From the repository root with the .NET 10 SDK, try a read-only report first.
 
 ```powershell
-dotnet run --project src/WinOptimizer.Cli -- scan . --limit 5
-dotnet publish src/WinOptimizer.Cli -c Release -o dist/cli
-dotnet publish src/WinOptimizer.App -c Release -o dist/desktop
+dotnet run --project src/DiskSteward.Cli -- scan . --limit 5
+dotnet publish src/DiskSteward.Cli -c Release -o dist/cli
+dotnet publish src/DiskSteward.App -c Release -o dist/desktop
 $cli = ".\dist\cli\stewardex-cli.exe"
 & $cli --help
 & $cli help duplicates

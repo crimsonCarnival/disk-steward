@@ -36,7 +36,7 @@ dotnet test
 ```
 
 ```powershell
-dotnet run --project src/WinOptimizer.App
+dotnet run --project src/DiskSteward.App
 ```
 
 The app runs with your own permissions. The few features that need administrator rights (Windows Temp, machine-wide startup entries, the fast NTFS scan, restore points, Windows component cleanup, the boot log) offer **Restart as administrator**, which asks UAC once. `--no-elevate` from older shortcuts is still accepted and changes nothing.
@@ -46,8 +46,8 @@ The app runs with your own permissions. The few features that need administrator
 Publish both Release builds to sibling folders from the repository root.
 
 ```powershell
-dotnet publish src/WinOptimizer.Cli -c Release -o dist/cli
-dotnet publish src/WinOptimizer.App -c Release -o dist/desktop
+dotnet publish src/DiskSteward.Cli -c Release -o dist/cli
+dotnet publish src/DiskSteward.App -c Release -o dist/desktop
 .\dist\cli\stewardex-cli.exe --help
 ```
 
@@ -56,7 +56,7 @@ Run the CLI from `dist/cli/stewardex-cli.exe` or the desktop app from `dist/desk
 For a single-file desktop build, use the following publish command.
 
 ```powershell
-dotnet publish src/WinOptimizer.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/desktop
+dotnet publish src/DiskSteward.App -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o dist/desktop
 ```
 
 ## What it does

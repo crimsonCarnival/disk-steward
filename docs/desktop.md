@@ -1,6 +1,6 @@
 # Stewardex desktop guide
 
-Run `dotnet run --project src/WinOptimizer.App` from the repository with the .NET 10 SDK, or start the published Stewardex.exe with the .NET 10 Desktop Runtime. The [CLI reference](cli.md) covers the separate console program.
+Run `dotnet run --project src/DiskSteward.App` from the repository with the .NET 10 SDK, or start the published Stewardex.exe with the .NET 10 Desktop Runtime. The [CLI reference](cli.md) covers the separate console program.
 
 Use the left navigation to switch pages and **Language** to switch between English and Spanish. The folder picker and UAC follow Windows. Start as your normal user. **Restart as administrator** closes and relaunches Stewardex for restricted operations. Supplying another account's credentials changes the profile, history and bin you see. Starting a second main window normally brings the existing one forward.
 

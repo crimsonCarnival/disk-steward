@@ -1,0 +1,216 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using DiskSteward.Core;
+
+namespace DiskSteward.App.ViewModels;
+
+/// <summary>One thing that can be cleared. <see cref="Source"/> says how; <see cref="Copies"/> means copy the command.</summary>
+public sealed record ActionRow(object Source, string Name, string Command, string Folders, string Note, long Bytes,
+    string ActionText, bool CanAct = true, bool Copies = false)
+{
+    public string Size => Bytes < 0 ? "" : Loc.Size(Bytes);
+    public RemovalRisk Risk => RemovalRisks.Of(Source);
+    /// <summary>Empty for something that cannot be removed.</summary>
+    public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
+}
+
+public sealed class ProjectRow(ProjectFolder folder, string root) : Observable
+{
+    private bool _isSelected;
+
+    public ProjectFolder Folder => folder;
+    public string Name => Path.GetRelativePath(root, folder.Path);
+    public string FullPath => folder.Path;
+    public string Detail => Loc.F("dev.projects.detail",
+        folder.LastActivityUtc.ToLocalTime().ToString("d", Loc.Instance.Culture), folder.RebuildCommand);
+    public string Size => Loc.Size(folder.Bytes);
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+    public void Refresh() => Notify(string.Empty);
+}
+
+public sealed record DiskRow(string Path, string Size);
+
+public sealed class DeveloperViewModel : Observable
+{
+    private static readonly string Profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    private readonly PathGuard _guard;
+    private readonly bool _elevated;
+    private readonly DevCacheCleaner _cleaner;
+    private readonly DockerCleaner _docker;
+    private readonly RustToolchains _rust;
+    private (string Key, object[] Args)? _message;
+    private bool _searched;
+
+    // Measured data is kept raw so a language change can rebuild the rows without measuring again.
+    private IReadOnlyList<DevCache> _caches = [];
+    private IReadOnlyList<(CacheFolder Folder, long Bytes)> _folders = [];
+    private IReadOnlyList<Toolchain> _toolchains = [];
+    private DockerReport? _report;
+
+    public DeveloperViewModel(PathGuard guard, bool elevated)
+    {
+        _guard = guard;
+        _elevated = elevated;
+        static string? Locate(string name) => ToolLocator.Find(name, Environment.GetEnvironmentVariable("PATH") ?? "");
+        var runner = new ProcessToolRunner();
+        _cleaner = new DevCacheCleaner(runner, elevated, Locate);
+        _docker = new DockerCleaner(runner, elevated, Locate("docker"), Environment.GetEnvironmentVariable("DOCKER_HOST"));
+        _rust = new RustToolchains(runner, elevated, Locate("rustup"), Path.Combine(Profile, ".rustup", "toolchains"));
+        Build();
+    }
+
+    public ObservableCollection<ActionRow> Caches { get; } = [];
+    public ObservableCollection<ActionRow> Docker { get; } = [];
+    public ObservableCollection<ProjectRow> Projects { get; } = [];
+    public ObservableCollection<DiskRow> Disks { get; } = [];
+    public IReadOnlyList<DockerUsage> DockerUsage => _report?.Usage ?? [];
+
+    private bool _isBusy;
+    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); Notify(nameof(Message)); } }
+    public bool IsIdle => !IsBusy;
+
+    public string Message => IsBusy ? Loc.T("dev.running") : _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    public string ElevatedNote => _elevated ? Loc.T("dev.elevated") : "";
+    public string CachesEmpty => Caches.Count == 0 ? Loc.T("dev.caches.empty") : "";
+    public string DockerStatus => _report is null ? Loc.T("dev.docker.unchecked") : Loc.T($"dev.docker.state.{_report.State}");
+    public string ProjectsEmpty => Projects.Count > 0 ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
+    public string DisksEmpty => Disks.Count == 0 ? Loc.T("dev.disks.empty") : "";
+
+    public void Refresh()
+    {
+        foreach (var project in Projects) project.Refresh();
+        Build();
+        Notify(string.Empty);
+    }
+
+    public void LoadDisks()
+    {
+        Disks.Clear();
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        foreach (var disk in VirtualDisks.Find(local)) Disks.Add(new DiskRow(disk.Path, Loc.Size(disk.Bytes)));
+        Notify(nameof(DisksEmpty));
+    }
+
+    private void Build()
+    {
+        Caches.Clear();
+        foreach (var cache in _caches)
+        {
+            var run = !_elevated && cache.Executable is not null;
+            Caches.Add(new ActionRow(cache, cache.Kind == DevToolKind.NuGet ? "NuGet" : cache.Kind.ToString().ToLowerInvariant(),
+                cache.ManualCommand, string.Join(Environment.NewLine, cache.Folders),
+                cache.Kind == DevToolKind.Pnpm ? Loc.T("dev.pnpm.note") : "", cache.Bytes,
+                Loc.T(run ? "dev.clear" : "dev.copy"), Copies: !run));
+        }
+        foreach (var (folder, bytes) in _folders)
+            Caches.Add(new ActionRow(folder, Loc.T($"dev.folder.{folder.Kind}"), "", folder.Path,
+                Loc.T($"dev.folder.note.{folder.Kind}"), bytes, Loc.T("dev.review")));
+        foreach (var toolchain in _toolchains)
+        {
+            var command = $"rustup toolchain uninstall {toolchain.Name}";
+            Caches.Add(new ActionRow(toolchain, Loc.F("dev.toolchain", toolchain.Name), toolchain.InUse ? "" : command, "",
+                toolchain.InUse ? Loc.T("dev.toolchain.inUse") : "", toolchain.Bytes,
+                Loc.T(toolchain.InUse ? "dev.inUse" : _elevated ? "dev.copy" : "dev.clear"),
+                CanAct: !toolchain.InUse, Copies: _elevated));
+        }
+
+        Docker.Clear();
+        foreach (var action in Enum.GetValues<DockerAction>())
+            Docker.Add(new ActionRow(action, Loc.T($"dev.docker.{action}"), "docker " + DockerCleaner.Arguments(action), "",
+                Loc.T($"dev.docker.warn.{action}"), -1, Loc.T(_elevated ? "dev.copy" : "dev.clear"),
+                CanAct: _report?.State is DockerState.Ready or DockerState.Elevated, Copies: _elevated));
+
+        Notify(nameof(CachesEmpty));
+        Notify(nameof(DockerStatus));
+        Notify(nameof(DockerUsage));
+    }
+
+    public Task MeasureAsync() => RunAsync(async () =>
+    {
+        (_caches, _folders, _toolchains) = await Task.Run(() => (
+            _cleaner.Inspect(),
+            (IReadOnlyList<(CacheFolder, long)>)KnownCaches.ForCurrentUser()
+                .Where(c => Directory.Exists(c.Path))
+                .Select(c => (c, NativeFile.SizeOf(c.Path)))
+                .ToList(),
+            _rust.List()));
+        _message = null;
+        Build();
+    });
+
+    public Task CheckDockerAsync() => RunAsync(async () =>
+    {
+        _report = await Task.Run(() => _docker.Inspect());
+        _message = null;
+        Build();
+    });
+
+    /// <summary>Call only after the user confirmed.</summary>
+    public async Task ClearAsync(ActionRow row)
+    {
+        (string, object[])? outcome = null;
+        await RunAsync(async () =>
+        {
+            var result = await Task.Run(() => row.Source switch
+            {
+                DevCache cache => _cleaner.Clean(cache, approved: true),
+                Toolchain toolchain => _rust.Uninstall(toolchain, approved: true),
+                DockerAction action => _docker.Prune(action, approved: true),
+                _ => null,
+            });
+            outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Command])
+                : ("dev.failed", [result?.Output.Trim() is { Length: > 0 } error ? error : row.Command]);
+        });
+        if (row.Source is DockerAction) await CheckDockerAsync();
+        else await MeasureAsync();
+        _message = outcome ?? _message;
+        Notify(nameof(Message));
+    }
+
+    public void Copied()
+    {
+        _message = ("dev.copied", []);
+        Notify(nameof(Message));
+    }
+
+    public Task FindProjectsAsync(string root) => RunAsync(async () =>
+    {
+        var found = await Task.Run(() => ProjectFinder.Find(root, _guard));
+        _searched = true;
+        Projects.Clear();
+        foreach (var folder in found.OrderByDescending(f => f.Bytes)) Projects.Add(new ProjectRow(folder, root));
+        Notify(nameof(ProjectsEmpty));
+        _message = null;
+    });
+
+    public IReadOnlyList<Candidate> SelectedProjects() =>
+        Projects.Where(p => p.IsSelected)
+            .Select(p => new Candidate(p.Folder.Path, p.Folder.Bytes, "reason.project", Kind: ChangeKind.RecycleFolder))
+            .ToList();
+
+    public static Candidate ToCandidate(CacheFolder folder, long bytes) =>
+        new(folder.Path, bytes, "reason.cache", Kind: ChangeKind.RecycleFolder);
+
+    /// <summary>Removed folders drop off the lists.</summary>
+    public void AfterChanges()
+    {
+        foreach (var row in Projects.Where(p => !Directory.Exists(p.Folder.Path)).ToList()) Projects.Remove(row);
+        _folders = _folders.Where(f => Directory.Exists(f.Folder.Path)).ToList();
+        Build();
+        Notify(nameof(ProjectsEmpty));
+    }
+
+    private async Task RunAsync(Func<Task> work)
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try { await work(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException
+            or System.ComponentModel.Win32Exception)
+        {
+            _message = ("dev.failed", [e.Message]);
+        }
+        finally { IsBusy = false; }
+    }
+}

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
-$project = Join-Path $PSScriptRoot 'src\WinOptimizer.Cli\WinOptimizer.Cli.csproj'
-$desktopProject = Join-Path $PSScriptRoot 'src\WinOptimizer.App\WinOptimizer.App.csproj'
+$project = Join-Path $PSScriptRoot 'src\DiskSteward.Cli\DiskSteward.Cli.csproj'
+$desktopProject = Join-Path $PSScriptRoot 'src\DiskSteward.App\DiskSteward.App.csproj'
 $installDirectory = Join-Path $env:LOCALAPPDATA 'Stewardex\cli'
 $desktopDirectory = Join-Path $installDirectory 'desktop'
 $existingCommand = Get-Command stewardex -ErrorAction SilentlyContinue
