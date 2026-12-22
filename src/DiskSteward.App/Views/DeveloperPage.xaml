@@ -6,7 +6,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
         <DataTemplate x:Key="ActionItem">
-            <DockPanel Margin="0,6">
+            <DockPanel Margin="0,4">
                 <Button DockPanel.Dock="Right" Content="{Binding ActionText, Mode=OneWay}" Click="OnAction"
                         IsEnabled="{Binding CanAct, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
                         AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
@@ -27,7 +27,7 @@
                     <TextBlock x:Name="NoteText" Text="{Binding Note, Mode=OneWay}" TextWrapping="Wrap" FontSize="12"/>
                     <!-- What it costs to get this back: icon and words, so colour is never the only cue. -->
                     <StackPanel x:Name="RiskMark" Orientation="Horizontal" Margin="0,4,0,0">
-                        <TextBlock x:Name="RiskIcon" Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
+                        <TextBlock x:Name="RiskIcon" Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"
                                    Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
                         <TextBlock Text="{Binding RiskText, Mode=OneWay}" FontSize="12"/>
                     </StackPanel>
@@ -55,14 +55,14 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Developer}"/>
             <TextBlock Text="{app:T nav.developer}" Style="{StaticResource PageTitle}"/>
         </StackPanel>
         <DockPanel DockPanel.Dock="Top" Visibility="{Binding Elevated, Converter={StaticResource Visible}}">
             <Button DockPanel.Dock="Right" Content="{app:T dev.close.elevated}" Click="OnCloseElevated"
-                    IsEnabled="{Binding IsIdle}" Margin="10,0,0,8" VerticalAlignment="Top"/>
+                    IsEnabled="{Binding IsIdle}" Margin="8,0,0,8" VerticalAlignment="Top"/>
             <ContentControl Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" MaxHeight="60"
@@ -86,7 +86,7 @@
             <TabItem Header="{app:T dev.projects}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,6,0"
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12" Margin="0,0,8,0"
                                    Foreground="{DynamicResource SystemFillColorSuccessBrush}"/>
                         <TextBlock Text="{app:T risk.projects}" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>

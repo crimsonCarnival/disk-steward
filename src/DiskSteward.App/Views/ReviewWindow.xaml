@@ -8,7 +8,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
     </Window.Resources>
-    <DockPanel Margin="24,20">
+    <DockPanel Margin="{StaticResource DialogMargin}">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{app:T optimization.preview.title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
             <TextBlock Text="{app:T review.explain}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
@@ -35,9 +35,9 @@
                         IsEnabled="{Binding CanApply}" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                         VerticalAlignment="Bottom" Margin="0,4,12,0"/>
                 <WrapPanel HorizontalAlignment="Right">
-                    <Button Content="{app:T storage.scan.cancel}" Click="OnCancel" Margin="0,4,10,0"
+                    <Button Content="{app:T storage.scan.cancel}" Click="OnCancel" Margin="0,4,8,0"
                             Visibility="{Binding IsRunning, Converter={StaticResource Visible}}"/>
-                    <Button x:Name="CloseButton" Content="{app:T dialog.close}" Click="OnClose" Margin="0,4,10,0"/>
+                    <Button x:Name="CloseButton" Content="{app:T dialog.close}" Click="OnClose" Margin="0,4,8,0"/>
                     <Button Style="{DynamicResource AccentButtonStyle}" Content="{app:T cleanup.recycle}" Click="OnRecycle"
                             IsEnabled="{Binding CanApply}" Margin="0,4,0,0"/>
                 </WrapPanel>

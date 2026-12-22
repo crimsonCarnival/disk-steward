@@ -17,11 +17,11 @@
         <BooleanToVisibilityConverter x:Key="Visible"/>
 
         <DataTemplate x:Key="RefreshStrip">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,10,24,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,8,24,0">
                 <Button Command="NavigationCommands.Refresh" ToolTip="{app:T app.refresh.tip}"
-                        AutomationProperties.Name="{app:T app.refresh}" Margin="0,0,10,0">
+                        AutomationProperties.Name="{app:T app.refresh}" Margin="0,0,8,0">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,6,0"/>
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
                         <TextBlock Text="{app:T app.refresh}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -54,7 +54,7 @@
         <TabItem Style="{StaticResource RailItem}" Tag="&#xE80F;" Header="{app:T nav.dashboard}"
                  AutomationProperties.Name="{app:T nav.dashboard}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="24,14,24,10">
+                <StackPanel Margin="{StaticResource PageMargin}">
                     <TextBlock Text="{app:T nav.dashboard}" Style="{StaticResource PageTitle}"/>
                     <ContentControl Style="{StaticResource Notice}" Content="{Binding Banner, Mode=OneWay}"/>
                     <WrapPanel Margin="0,-4,0,12" Visibility="{Binding CrashedLastTime, Converter={StaticResource Visible}, Mode=OneWay}">
@@ -124,10 +124,10 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,0,20,4">
-                                                            <Ellipse Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                                            <Ellipse Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center"
                                                                      Fill="{Binding Area, Mode=OneWay, Converter={StaticResource AreaBrush}}"/>
-                                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Margin="0,0,6,0"/>
+                                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Margin="0,0,4,0"/>
                                                             <TextBlock Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Secondary}"/>
                                                         </StackPanel>
                                                     </DataTemplate>
@@ -146,7 +146,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <ItemsControl ItemsSource="{Binding Cards}" IsTabStop="False" Margin="-4,-6,-4,0">
+                                    <ItemsControl ItemsSource="{Binding Cards}" IsTabStop="False" Margin="-4,-8,-4,0">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
@@ -222,7 +222,7 @@
         <!-- Storage -->
         <TabItem x:Name="StorageTab" Style="{StaticResource RailItem}" Tag="&#xEDA2;" Header="{app:T nav.storage}"
                  AutomationProperties.Name="{app:T nav.storage}">
-            <DockPanel Margin="24,14,24,10">
+            <DockPanel Margin="{StaticResource PageMargin}">
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="{app:T nav.storage}" Style="{StaticResource PageTitle}"/>
                     <DockPanel Margin="0,0,0,12">
@@ -235,8 +235,8 @@
                                   AutomationProperties.Name="{app:T storage.scan.path}" VerticalContentAlignment="Center"/>
                     </DockPanel>
                     <CheckBox IsChecked="{Binding UseFastScan}" Content="{app:T storage.fast}" ToolTip="{app:T storage.fast.note}"
-                              Visibility="{Binding CanFastScan, Converter={StaticResource Visible}}" Margin="0,-6,0,8"/>
-                    <WrapPanel Visibility="{Binding CanElevate, Converter={StaticResource Visible}}" Margin="0,-6,0,8">
+                              Visibility="{Binding CanFastScan, Converter={StaticResource Visible}}" Margin="0,-4,0,8"/>
+                    <WrapPanel Visibility="{Binding CanElevate, Converter={StaticResource Visible}}" Margin="0,-4,0,8">
                         <TextBlock Text="{app:T storage.fast.admin}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
                         <Button Content="{app:T elevation.restart}" Click="OnRestartElevated" Margin="8,0,0,0"/>
                     </WrapPanel>
@@ -265,7 +265,7 @@
                                     <Button DockPanel.Dock="Right" Content="{app:T storage.treemap}" Click="OnTreemap" Margin="0,0,8,0"/>
                                     <Popup PlacementTarget="{Binding ElementName=AboutTotals}" Placement="Bottom" StaysOpen="False"
                                            IsOpen="{Binding IsChecked, ElementName=AboutTotals}">
-                                        <Border Width="380" Padding="14" CornerRadius="8" BorderThickness="1"
+                                        <Border Width="380" Padding="16" CornerRadius="8" BorderThickness="1"
                                                 Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                                                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                                             <StackPanel>
@@ -304,10 +304,10 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" Margin="0,0,20,4" ToolTip="{Binding Files, Mode=OneWay}">
-                                                <Ellipse Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center"
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4" ToolTip="{Binding Files, Mode=OneWay}">
+                                                <Ellipse Width="9" Height="9" Margin="0,0,8,0" VerticalAlignment="Center"
                                                          Fill="{Binding Category, Mode=OneWay, Converter={StaticResource CategoryBrush}}"/>
-                                                <TextBlock Text="{Binding Name, Mode=OneWay}" Margin="0,0,6,0"/>
+                                                <TextBlock Text="{Binding Name, Mode=OneWay}" Margin="0,0,4,0"/>
                                                 <TextBlock Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Secondary}"/>
                                             </StackPanel>
                                         </DataTemplate>
@@ -481,7 +481,7 @@
                                 </Grid.RowDefinitions>
                                 <Label Content="{app:T storage.changes.from}" Target="{Binding ElementName=FromBox}" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="FromBox" Grid.Column="1" ItemsSource="{Binding Older}" SelectedItem="{Binding From}"
-                                          DisplayMemberPath="Name" Margin="8,0,0,6"/>
+                                          DisplayMemberPath="Name" Margin="8,0,0,8"/>
                                 <Label Grid.Row="1" Content="{app:T storage.changes.to}" Target="{Binding ElementName=ToBox}"
                                        VerticalAlignment="Center"/>
                                 <ComboBox x:Name="ToBox" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Newer}"
@@ -576,7 +576,7 @@
         <TabItem x:Name="WindowsTab" Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
                  AutomationProperties.Name="{app:T nav.sense}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel Margin="24,14,24,10">
+                <StackPanel Margin="{StaticResource PageMargin}">
                     <TextBlock Text="{app:T nav.sense}" Style="{StaticResource PageTitle}"/>
                     <views:WindowsSpacePage DataContext="{Binding WindowsSpace}"/>
                     <views:StorageSensePage DataContext="{Binding StorageSense}"/>
@@ -599,7 +599,7 @@
         <!-- History -->
         <TabItem x:Name="HistoryTab" Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
                  AutomationProperties.Name="{app:T nav.history}">
-            <DockPanel Margin="24,14,24,10">
+            <DockPanel Margin="{StaticResource PageMargin}">
                 <TextBlock DockPanel.Dock="Top" Text="{app:T nav.history}" Style="{StaticResource PageTitle}"/>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <TextBlock DockPanel.Dock="Left" Text="{app:T history.filter}" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -634,7 +634,7 @@
                         </ListBox.GroupStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,6">
+                                <Grid Margin="0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition/>
                                         <ColumnDefinition Width="240"/>

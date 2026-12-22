@@ -27,7 +27,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.tasks}" Style="{StaticResource PageTitle}"/>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
             <DockPanel>
@@ -39,7 +39,7 @@
             </DockPanel>
             <TextBlock Text="{app:T tasks.search.hint}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
                    AutomationProperties.LiveSetting="Polite"/>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
             <TabItem Header="{app:T tasks.processes}">
@@ -101,12 +101,12 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,8">
                         <TextBlock Text="{app:T tasks.startup.note}" Style="{StaticResource Secondary}" FontSize="12"/>
-                        <WrapPanel Margin="0,6,0,0">
+                        <WrapPanel Margin="0,8,0,0">
                             <TextBlock Text="{app:T tasks.startup.store}" Style="{StaticResource Secondary}" FontSize="12"
                                        VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <Button Content="{app:T tasks.startup.openStore}" Click="OnOpenStartupApps"/>
                         </WrapPanel>
-                        <WrapPanel Margin="0,6,0,0">
+                        <WrapPanel Margin="0,8,0,0">
                             <TextBlock Text="{Binding BootText, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <Button Content="{app:T elevation.restart}" Click="OnRestartElevated"
                                     Visibility="{Binding CanElevate, Converter={StaticResource Shown}}"/>
@@ -123,7 +123,7 @@
                         <ListBox x:Name="StartupList" ItemsSource="{Binding Startup}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup}"/>
-                        <TextBlock Grid.Row="1" Text="{app:T tasks.startup.signIn}" Style="{StaticResource Strong}" Margin="0,10,0,4"/>
+                        <TextBlock Grid.Row="1" Text="{app:T tasks.startup.signIn}" Style="{StaticResource Strong}" Margin="0,12,0,4"/>
                         <ListBox Grid.Row="2" x:Name="SignInList" ItemsSource="{Binding SignInTasks}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup.signIn}"/>

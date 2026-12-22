@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:DiskSteward.App"
              Loaded="OnLoaded">
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <StackPanel DockPanel.Dock="Top">
             <StackPanel Orientation="Horizontal">
                 <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.RecycleBin}"/>

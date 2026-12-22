@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:DiskSteward.App"
              Loaded="OnLoaded">
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.system}" Style="{StaticResource PageTitle}"/>
         <TextBlock DockPanel.Dock="Top" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8"
                    AutomationProperties.LiveSetting="Polite"/>
@@ -18,7 +18,7 @@
                     <ItemsControl ItemsSource="{Binding Settings}" IsTabStop="False" Margin="0,8,8,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,10">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="{StaticResource CompactCardPadding}">
                                     <DockPanel>
                                         <Button x:Name="Open" DockPanel.Dock="Right" Content="{app:T system.open}" Click="OnOpenSettings"
                                                 Margin="12,0,0,0" Visibility="Collapsed" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
@@ -64,7 +64,7 @@
                              ItemContainerStyle="{StaticResource PathRow}" AutomationProperties.Name="{app:T system.features}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel Margin="0,3">
+                                <DockPanel Margin="0,4">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding State, Mode=OneWay}" Margin="12,0,0,0"
                                                VerticalAlignment="Center"/>
                                     <StackPanel>

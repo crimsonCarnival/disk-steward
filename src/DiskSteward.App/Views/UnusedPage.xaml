@@ -2,12 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:DiskSteward.App">
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Apps}"/>
             <TextBlock Text="{app:T nav.unused}" Style="{StaticResource PageTitle}"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,6,0,0"
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
                    AutomationProperties.LiveSetting="Polite"/>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
             <TabItem Header="{app:T unused.files}">

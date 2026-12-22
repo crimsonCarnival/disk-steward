@@ -9,18 +9,18 @@
         <BooleanToVisibilityConverter x:Key="Visible"/>
         <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Padding" Value="12,4"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding Source, Mode=OneWay}"/>
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="24,20">
+    <DockPanel Margin="{StaticResource DialogMargin}">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="{app:T move.title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
             <TextBlock Text="{app:T move.explain}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
             <TextBlock Text="{app:T move.destination}" Margin="0,0,0,4"/>
-            <DockPanel Margin="0,0,0,10">
+            <DockPanel Margin="0,0,0,12">
                 <Button DockPanel.Dock="Right" Content="{app:T storage.scan.browse}" Click="OnChooseDestination"
                         IsEnabled="{Binding IsIdle}" Margin="8,0,0,0"/>
                 <TextBox Text="{Binding Destination, Mode=OneWay}" IsReadOnly="True" VerticalContentAlignment="Center"
@@ -36,7 +36,7 @@
                 <Button DockPanel.Dock="Left" Content="{app:T move.add}" Click="OnAdd" IsEnabled="{Binding IsIdle}"/>
                 <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{app:T move.apply}"
                         Click="OnMove" IsEnabled="{Binding CanMove, Mode=OneWay}" Margin="8,0,0,0"/>
-                <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" Click="OnClose" Margin="10,0,0,0"/>
+                <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" Click="OnClose" Margin="8,0,0,0"/>
                 <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel"
                         IsEnabled="{Binding IsRunning}" Margin="8,0,0,0"/>
             </DockPanel>

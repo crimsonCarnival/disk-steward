@@ -8,7 +8,7 @@
                 <StackPanel>
                     <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
                     <TextBlock Text="{Binding Text, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,6,0,0"
+                    <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,4,0,0"
                                  AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
                 </StackPanel>
             </Border>
@@ -51,7 +51,7 @@
                 </Grid>
                 <TextBlock Text="{app:T monitor.diskNote}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,8,0,0"/>
                 <TextBlock Text="{app:T monitor.ioNote}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,4,0,0"/>
-                <TextBlock Text="{app:T monitor.recent}" FontWeight="SemiBold" Margin="0,10,0,4"/>
+                <TextBlock Text="{app:T monitor.recent}" FontWeight="SemiBold" Margin="0,12,0,4"/>
                 <ItemsControl ItemsSource="{Binding RecentAlerts, Mode=OneWay}" IsTabStop="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"/></DataTemplate>

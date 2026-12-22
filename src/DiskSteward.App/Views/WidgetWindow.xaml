@@ -13,7 +13,7 @@
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Text, Mode=OneWay}" FontSize="12"/>
                     <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"/>
                 </DockPanel>
-                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,3,0,0"
+                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,4,0,0"
                              AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
             </StackPanel>
         </DataTemplate>

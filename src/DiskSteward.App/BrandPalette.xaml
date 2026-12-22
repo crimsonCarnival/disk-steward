@@ -92,7 +92,7 @@
                             </Border>
                         </BulletDecorator.Bullet>
                         <ContentPresenter x:Name="Label" ContentSource="Content" RecognizesAccessKey="True"
-                                          Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                          Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </BulletDecorator>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Content" Value="{x:Null}">

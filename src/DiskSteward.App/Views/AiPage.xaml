@@ -6,7 +6,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible"/>
     </UserControl.Resources>
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{app:T ai.addFolder}" Click="OnAddFolder" IsEnabled="{Binding IsIdle}"
@@ -71,7 +71,7 @@
                 <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="8,0,0,0"
                          AutomationProperties.Name="{app:T ai.search}" ToolTip="{app:T ai.search}"/>
             </DockPanel>
-            <TextBlock Text="{Binding Note, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,0,6"/>
+            <TextBlock Text="{Binding Note, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,0,8"/>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -98,7 +98,7 @@
                     <DataTemplate>
                         <DockPanel ToolTip="{Binding Path, Mode=OneWay}">
                             <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect, Mode=OneWay}"
-                                      MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,10,0" VerticalAlignment="Center"
+                                      MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,8,0" VerticalAlignment="Center"
                                       AutomationProperties.Name="{Binding Name, Mode=OneWay}"/>
                             <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0">
                                 <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>

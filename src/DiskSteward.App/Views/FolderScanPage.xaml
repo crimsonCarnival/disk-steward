@@ -15,7 +15,7 @@
                         <Grid>
                             <Border Background="{TemplateBinding Background}" Opacity="0.32" CornerRadius="4"/>
                             <Border x:Name="Edge" BorderBrush="{TemplateBinding Background}" BorderThickness="1" CornerRadius="4"/>
-                            <ContentPresenter Margin="6,4"/>
+                            <ContentPresenter Margin="8,4"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -32,7 +32,7 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="24,14,24,10">
+    <DockPanel Margin="{StaticResource PageMargin}">
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}"
@@ -52,7 +52,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="{Binding Name, Mode=OneWay}" Click="OnCrumb" Padding="8,3" MinHeight="0"/>
+                                <Button Content="{Binding Name, Mode=OneWay}" Click="OnCrumb" Padding="8,4" MinHeight="0"/>
                                 <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="4,0"/>
                             </StackPanel>
                         </DataTemplate>

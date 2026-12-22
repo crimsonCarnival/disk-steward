@@ -6,7 +6,7 @@
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
         WindowStartupLocation="CenterOwner"
         AutomationProperties.HelpText="{Binding Text, ElementName=Message}">
-    <DockPanel Margin="20">
+    <DockPanel Margin="{StaticResource DialogMargin}">
         <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,16,0,0">
             <!-- Enter and Escape both cancel: confirming takes a deliberate choice. -->
             <Button x:Name="Cancel" Content="{app:T dialog.cancel}" IsCancel="True" IsDefault="True" Margin="0,4,12,0" MinWidth="80"

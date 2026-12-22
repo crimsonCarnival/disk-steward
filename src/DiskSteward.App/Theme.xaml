@@ -18,7 +18,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <DockPanel>
                 <TextBlock x:Name="Mark" DockPanel.Dock="Left" Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                           FontSize="16" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                           FontSize="16" Margin="0,2,8,0" VerticalAlignment="Top"/>
                 <StackPanel>
                     <TextBlock Text="{Binding What, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding Risk, Mode=OneWay}" TextWrapping="Wrap" FontSize="12"/>
@@ -53,15 +53,22 @@
     <SolidColorBrush x:Key="Brush.Area.Cloud" Color="#378ADD"/>
     <SolidColorBrush x:Key="Brush.Area.Other" Color="#85858F"/>
 
+    <!-- Spacing follows a 4 px scale: 4 between related items, 8 between controls and after icons,
+         12 to 16 inside cards and between groups, 24 at page and dialog edges. 1-2 px is only for hairline
+         offsets inside templates. Shared edges are named here; use them with StaticResource. -->
+    <Thickness x:Key="PageMargin">24,16,24,12</Thickness>
+    <Thickness x:Key="DialogMargin">24</Thickness>
+    <Thickness x:Key="CompactCardPadding">16,12</Thickness>
+
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Margin" Value="0,4,0,6"/>
+        <Setter Property="Margin" Value="0,4,0,8"/>
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
     </Style>
     <Style x:Key="Figure" TargetType="TextBlock">
@@ -101,7 +108,7 @@
                             Padding="12,8" Margin="0,0,0,12">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" Style="{StaticResource Icon}"
-                                       Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="0,0,10,0"/>
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}" Margin="0,0,8,0"/>
                             <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap"/>
                         </DockPanel>
                     </Border>
@@ -120,7 +127,7 @@
         <Setter Property="Width" Value="5"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="CornerRadius" Value="2.5"/>
-        <Setter Property="Margin" Value="0,4,10,10"/>
+        <Setter Property="Margin" Value="0,4,12,12"/>
         <Setter Property="VerticalAlignment" Value="Top"/>
     </Style>
 
@@ -139,7 +146,7 @@
                             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                         <DockPanel>
                             <Border DockPanel.Dock="Top" Height="4" CornerRadius="7,7,0,0" Background="{TemplateBinding BorderBrush}"/>
-                            <ContentPresenter Margin="12,8,12,10"/>
+                            <ContentPresenter Margin="12,8,12,12"/>
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -168,14 +175,14 @@
                             <ColumnDefinition/>
                         </Grid.ColumnDefinitions>
                         <DockPanel Margin="8,16,8,12">
-                            <Border DockPanel.Dock="Top" Margin="4,0,4,16" Padding="4,5"
-                                    CornerRadius="8" Background="#171C23">
+                            <Border DockPanel.Dock="Top" Margin="4,0,4,16" Padding="4"
+                                    CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
                                 <DockPanel>
                                     <Image DockPanel.Dock="Left" Source="/Assets/DiskStewardCat.png"
                                            Width="36" Height="36" Margin="0,0,4,0" Focusable="False"
                                            IsHitTestVisible="False"/>
                                     <TextBlock x:Name="RailName" Text="{TemplateBinding Tag}" FontWeight="SemiBold"
-                                               FontSize="16" Foreground="#F6EAD6" VerticalAlignment="Center"
+                                               FontSize="16" Foreground="{DynamicResource TextFillColorPrimaryBrush}" VerticalAlignment="Center"
                                                TextWrapping="Wrap"/>
                                 </DockPanel>
                             </Border>
@@ -210,10 +217,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Back" CornerRadius="6" Background="Transparent" Padding="0,9" Margin="0,2"
+                    <Border x:Name="Back" CornerRadius="6" Background="Transparent" Padding="0,8" Margin="0,2"
                             ToolTip="{TemplateBinding Header}">
                         <DockPanel>
-                            <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" Margin="0,0,9,0"
+                            <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" Margin="0,0,8,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>
                             <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Margin="0,0,12,0"/>
                             <ContentPresenter x:Name="RailLabel" ContentSource="Header" VerticalAlignment="Center">
@@ -274,7 +281,7 @@
     <!-- List styles live here so every page can use them while it loads. -->
     <Style x:Key="Row" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="Padding" Value="12,4"/>
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Template">
             <Setter.Value>
