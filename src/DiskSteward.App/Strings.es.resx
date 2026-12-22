@@ -856,8 +856,8 @@
   <data name="review.allBlocked" xml:space="preserve"><value>Ninguno de estos elementos se puede cambiar. El motivo aparece junto a cada uno.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} elementos pertenecen a Windows o a un instalador. Tu cuenta puede leerlos pero no quitarlos, así que requieren acceso de administrador.</value></data>
   <data name="games.capture.run" xml:space="preserve"><value>Ejecutar como administrador</value></data>
-  <data name="games.capture.missing" xml:space="preserve"><value>PresentMon no está instalado. Instálalo con el comando de abajo, cierra esta ventana y vuelve a ejecutar la captura.</value></data>
-  <data name="games.capture.started" xml:space="preserve"><value>PowerShell se abrió como administrador. Si PresentMon está instalado, graba durante 60 segundos y guarda {0}. Importa ese archivo después.</value></data>
+  <data name="games.capture.missing" xml:space="preserve"><value>No se encontró PresentMon en Archivos de programa, el único lugar desde donde se ejecuta como administrador. Instálalo desde una terminal de administrador y vuelve a intentarlo: winget install --id Intel.PresentMon.Console --scope machine</value></data>
+  <data name="games.capture.started" xml:space="preserve"><value>PowerShell se abrió como administrador. Graba durante 60 segundos y guarda {0}. Importa ese archivo después.</value></data>
   <data name="apps.search" xml:space="preserve"><value>Buscar aplicaciones</value></data>
   <data name="apps.none" xml:space="preserve"><value>Ninguna aplicación coincide.</value></data>
   <data name="apps.shown" xml:space="preserve"><value>{0} aplicaciones, {1} conocidos</value></data>

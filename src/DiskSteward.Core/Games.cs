@@ -131,40 +131,58 @@ public sealed record FrameStats(int Frames, double Seconds, double AverageFps, d
 /// <summary>The PresentMon command the app shows, and the script that runs it in an administrator PowerShell window.</summary>
 public static partial class PresentMon
 {
+    /// <summary>
+    /// PresentMon needs administrator rights, so only a copy that other programs of this user cannot replace may run:
+    /// one in Program Files, where winget puts it when it installs for all users. PATH is never searched.
+    /// </summary>
+    public static string? Find(string programFiles)
+    {
+        try
+        {
+            var packages = Path.Combine(programFiles, "WinGet", "Packages");
+            var folders = Directory.Exists(packages) ? Directory.GetDirectories(packages, "Intel.PresentMon.Console_*") : [];
+            return folders.Append(Path.Combine(programFiles, "PresentMon")).Where(Directory.Exists)
+                .Where(NativeFile.ResolvesToItself)
+                .SelectMany(f => new DirectoryInfo(f).GetFiles("PresentMon*.exe"))
+                .Where(f => !f.Attributes.HasFlag(FileAttributes.ReparsePoint)) // A link could lead out of Program Files.
+                .MaxBy(f => f.LastWriteTimeUtc)?.FullName;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { return null; }
+    }
+
     /// <summary>Without a game every program is recorded. The import picks out the one it is told to look for.</summary>
-    public static string Command(string? executable, string file) => "PresentMon.exe "
-        + (string.IsNullOrEmpty(executable) ? "" : $"--process_name {Quote(executable)} ")
+    public static string Command(string? executable, string file) => "PresentMon.exe " + Arguments(executable, file);
+
+    private static string Arguments(string? executable, string file) =>
+        (executable is null ? "" : $"--process_name {Quote(executable)} ")
         + $"--output_file {Quote(file)} --timed 60 --terminate_after_timed";
 
-    /// <summary>An elevated window starts in System32, so the script first moves to the folder the capture belongs in.</summary>
-    public static string Script(string command, string folder, string missing) =>
-        InWindow($"Write-Host {Literal(command)}; {command}", folder, missing);
+    /// <param name="program">From <see cref="Find"/>.</param>
+    /// <param name="file">With its folder: the window stays in System32, because Windows also looks for DLLs in the current folder.</param>
+    public static string Script(string program, string? executable, string file)
+    {
+        var command = Run(program, executable, file);
+        return $"{Safe}Write-Host {PowerShellText.Literal(command)}; {command}";
+    }
 
     /// <summary>Several runs in one window, so Windows asks for permission once. Each waits for Enter, then gives time to return to the game.</summary>
-    public static string SetScript(string executable, IReadOnlyList<(string File, string Prompt)> runs, string folder, string missing, string done) =>
-        InWindow(string.Concat(runs.Select(r => $"[void](Read-Host {Literal(r.Prompt)}); Start-Sleep -Seconds {SecondsToReturn}; {Command(executable, r.File)}; "))
-            + $"Write-Host {Literal(done)}", folder, missing);
+    public static string SetScript(string program, string executable, IReadOnlyList<(string File, string Prompt)> runs, string done) =>
+        Safe + string.Concat(runs.Select(r =>
+            $"[void](Read-Host {PowerShellText.Literal(r.Prompt)}); Start-Sleep -Seconds {SecondsToReturn}; {Run(program, executable, r.File)}; "))
+        + $"Write-Host {PowerShellText.Literal(done)}";
 
     public const int SecondsToReturn = 10;
 
-    private static string InWindow(string work, string folder, string missing) =>
-        $"Set-Location -LiteralPath {Literal(folder)}; "
-        + $"if (Get-Command PresentMon.exe -ErrorAction SilentlyContinue) {{ {work} }} "
-        + $"else {{ Write-Warning {Literal(missing)}; Write-Host 'winget install Intel.PresentMon.Console' }}";
+    // The user's own PATH and module folders are writable by any program, so nothing is looked up there.
+    private const string Safe = "$env:PATH = [Environment]::SystemDirectory; $env:PSModulePath = $PSHOME + '\\Modules'; ";
 
-    private static string Quote(string text) => Plain().IsMatch(text) ? text : Literal(text);
+    private static string Run(string program, string? executable, string file) =>
+        $"& {PowerShellText.Literal(program)} {Arguments(executable, file)}";
 
-    /// <summary>
-    /// A PowerShell string in which nothing is expanded. PowerShell also ends such a string at the typographic quotes.
-    /// The name comes from a file other programs can edit and ends up in an elevated shell, so this has to hold.
-    /// </summary>
-    private static string Literal(string text) => "'" + Quotes().Replace(text, "$0$0") + "'";
+    private static string Quote(string text) => Plain().IsMatch(text) ? text : PowerShellText.Literal(text);
 
     [System.Text.RegularExpressions.GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._-]*\z")]
     private static partial System.Text.RegularExpressions.Regex Plain();
-
-    [System.Text.RegularExpressions.GeneratedRegex(@"['\u2018\u2019\u201A\u201B]")]
-    private static partial System.Text.RegularExpressions.Regex Quotes();
 }
 
 public enum CaptureProblem { Game, Scenario, Method, Duration, TooShort }

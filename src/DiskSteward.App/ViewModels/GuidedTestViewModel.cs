@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.IO;
 using System.Windows.Threading;
 using DiskSteward.Core;
@@ -10,9 +9,9 @@ public enum GuidedStep { Idle, Before, Apply, After, Done }
 /// <summary>What the test needs from the Games page.</summary>
 /// <param name="Import">Null when the file holds no frames of the game.</param>
 /// <param name="Play">Applies the profile and starts the game. False when that could not be done.</param>
-/// <param name="Record">Opens the recording window. False when permission was declined.</param>
+/// <param name="Record">Opens the recording window with a script made for PresentMon's path. False when it could not, after saying why.</param>
 public sealed record GuidedActions(Func<string, ProfileRow, string, CaptureRow?> Import, Func<ProfileRow, bool> Play,
-    Func<string, bool> Record, Action<IReadOnlyList<CaptureRow>, IReadOnlyList<CaptureRow>> Compare, Func<bool> InSession,
+    Func<Func<string, string>, bool> Record, Action<IReadOnlyList<CaptureRow>, IReadOnlyList<CaptureRow>> Compare, Func<bool> InSession,
     Action<string, object[]> Say);
 
 /// <summary>
@@ -102,17 +101,8 @@ public sealed class GuidedTestViewModel : Observable
     {
         var first = Recorded.Count + 1;
         var runs = _waiting.Select((file, i) =>
-            (file, Loc.F("games.guided.prompt", first + i, CaptureSets.MinimumRuns, PresentMon.SecondsToReturn))).ToList();
-        try
-        {
-            if (!_actions.Record(PresentMon.SetScript(Path.GetFileName(_game!.Profile.Executable), runs, _folder,
-                    Loc.T("games.capture.missing"), Loc.T("games.guided.recorded"))))
-                _actions.Say("elevation.declined", []);
-        }
-        catch (Win32Exception e)
-        {
-            _actions.Say("tasks.failed", [e.Message]);
-        }
+            (Path.Combine(_folder, file), Loc.F("games.guided.prompt", first + i, CaptureSets.MinimumRuns, PresentMon.SecondsToReturn))).ToList();
+        _actions.Record(program => PresentMon.SetScript(program, Path.GetFileName(_game!.Profile.Executable), runs, Loc.T("games.guided.recorded")));
     }
 
     /// <summary>Takes in the recordings that are complete.</summary>

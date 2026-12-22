@@ -228,6 +228,22 @@ public sealed class GameTests : IDisposable
         Assert.StartsWith($"PresentMon.exe --process_name {quoted} --output_file", PresentMon.Command(name, "c.csv"));
 
     [Fact]
+    public void Only_a_recorder_in_program_files_runs_as_administrator_and_by_its_full_path()
+    {
+        using var tree = new TempTree();
+        Assert.Null(PresentMon.Find(tree.Root));
+        tree.File(@"WinGet\Packages\Other.Tool_x\PresentMon.exe");
+        Assert.Null(PresentMon.Find(tree.Root));
+        var program = tree.File(@"WinGet\Packages\Intel.PresentMon.Console_x\PresentMon-2.6.1-x64.exe");
+        Assert.Equal(program, PresentMon.Find(tree.Root), ignoreCase: true);
+
+        var script = PresentMon.Script(program, "game.exe", @"C:\Docs\c.csv");
+        Assert.StartsWith("$env:PATH = [Environment]::SystemDirectory;", script);
+        Assert.EndsWith($"& '{program}' --process_name game.exe --output_file 'C:\\Docs\\c.csv' --timed 60 --terminate_after_timed", script);
+        Assert.DoesNotContain("Set-Location", script);
+    }
+
+    [Fact]
     public void Every_profile_setting_is_applied_and_put_back()
     {
         const string gpu = @"gpu:C:\Games\game.exe";
@@ -258,7 +274,7 @@ public sealed class GameTests : IDisposable
     [Fact]
     public void A_set_of_runs_waits_before_each_and_quotes_every_name()
     {
-        var script = PresentMon.SetScript("it's.exe", [("a.csv", "Run 1"), ("b.csv", "Run 2")], @"C:\Docs", "missing", "done");
+        var script = PresentMon.SetScript(@"C:\P F\PresentMon.exe", "it's.exe", [("a.csv", "Run 1"), ("b.csv", "Run 2")], "done");
 
         Assert.Equal(2, script.Split("Read-Host").Length - 1);
         Assert.Contains("--process_name 'it''s.exe' --output_file a.csv", script);

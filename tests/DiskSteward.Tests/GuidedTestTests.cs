@@ -16,7 +16,7 @@ public sealed class GuidedTestTests : IDisposable
     public GuidedTestTests() => _test = new(new(
         (file, game, scenario) => File.ReadAllText(file) == "empty" ? null
             : new CaptureRow(new Capture(Guid.NewGuid(), DateTime.UtcNow, game.Name, scenario, "CSV", new FrameStats(1, 60, 60, 16, 20))),
-        _ => { _played++; return true; }, script => { _scripts.Add(script); return true; },
+        _ => { _played++; return true; }, script => { _scripts.Add(script(@"C:\p\PresentMon.exe")); return true; },
         (before, after) => _compared = (before.Count, after.Count), () => _inSession, (key, _) => _said.Add(key)), _tree.Root);
 
     public void Dispose() => _tree.Dispose();
@@ -27,8 +27,8 @@ public sealed class GuidedTestTests : IDisposable
     /// <summary>Writes the files the last script would have written.</summary>
     private void Recorded(string text = "frames")
     {
-        foreach (System.Text.RegularExpressions.Match file in System.Text.RegularExpressions.Regex.Matches(_scripts[^1], @"--output_file (\S+)"))
-            File.WriteAllText(_tree.At(file.Groups[1].Value), text);
+        foreach (System.Text.RegularExpressions.Match file in System.Text.RegularExpressions.Regex.Matches(_scripts[^1], @"--output_file '([^']+)'"))
+            File.WriteAllText(file.Groups[1].Value, text);
         _test.Collect();
     }
 

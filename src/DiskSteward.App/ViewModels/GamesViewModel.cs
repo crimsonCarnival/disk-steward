@@ -95,7 +95,7 @@ public sealed class GamesViewModel : Observable
         _watch.Tick += (_, _) => Watch();
         foreach (var profile in store.Profiles()) Profiles.Add(new ProfileRow(profile));
         foreach (var capture in store.Captures()) Captures.Add(new CaptureRow(capture));
-        Guided = new GuidedTestViewModel(new(ImportRun, Play, Shell.ElevatedPowerShell, Compare, () => InSession, (key, args) => Say(key, args)),
+        Guided = new GuidedTestViewModel(new(ImportRun, Play, Record, Compare, () => InSession, (key, args) => Say(key, args)),
             CaptureFolder);
     }
 
@@ -357,9 +357,8 @@ public sealed class GamesViewModel : Observable
     private ProfileRow? _captureGame;
     /// <summary>The game to record and to import for. Without one, PresentMon records every program.</summary>
     public ProfileRow? CaptureGame { get => _captureGame; set { Set(ref _captureGame, value); Notify(nameof(CaptureCommand)); } }
-    public string CaptureCommand => CommandFor("capture.csv");
-    private string CommandFor(string file) =>
-        PresentMon.Command(CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, file);
+    public string CaptureCommand =>
+        PresentMon.Command(CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, "capture.csv");
 
     public static string CaptureFolder => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
@@ -367,16 +366,29 @@ public sealed class GamesViewModel : Observable
     public void RunCapture()
     {
         var file = $"capture-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+        var path = Path.Combine(CaptureFolder, file);
+        if (Record(program => PresentMon.Script(program, CaptureGame is { } game ? Path.GetFileName(game.Profile.Executable) : null, path)))
+            Say("games.capture.started", path);
+    }
+
+    /// <summary>Opens the administrator window for a script that is given PresentMon's path. When it does not, it says why.</summary>
+    private bool Record(Func<string, string> script)
+    {
+        if (PresentMon.Find(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)) is not { } program)
+        {
+            Say("games.capture.missing");
+            return false;
+        }
         try
         {
-            var opened = Shell.ElevatedPowerShell(PresentMon.Script(CommandFor(file), CaptureFolder, Loc.T("games.capture.missing")));
-            if (opened) Say("games.capture.started", Path.Combine(CaptureFolder, file));
-            else Say("elevation.declined");
+            if (Shell.ElevatedPowerShell(script(program))) return true;
+            Say("elevation.declined");
         }
         catch (System.ComponentModel.Win32Exception e)
         {
             Say("tasks.failed", e.Message);
         }
+        return false;
     }
 
     public void ChooseGame() => Say("games.capture.choose");
