@@ -8,13 +8,13 @@ public sealed record MapEntry(string Name, string Path, long Bytes, double Share
 /// <summary>What is directly inside one scanned folder, for drilling through a finished scan.</summary>
 public sealed class FolderMap(ScanResult scan)
 {
-    private readonly ILookup<string, ScannedFile> _files = scan.Files.ToLookup(f => f.Directory, StringComparer.OrdinalIgnoreCase);
+    private readonly Func<string, FileList> _files = scan.Files.ByFolder();
 
     public IReadOnlyList<MapEntry> Of(FolderNode folder)
     {
         double total = Math.Max(1, folder.Bytes);
         return folder.Children.Select(c => new MapEntry(c.Name, c.Path, c.Bytes, c.Bytes / total, c))
-            .Concat(_files[folder.Path].Select(f => new MapEntry(f.Name, f.Path, f.Length, f.Length / total, null)))
+            .Concat(_files(folder.Path).Select(f => new MapEntry(f.Name, f.Path, f.Length, f.Length / total, null)))
             .OrderByDescending(e => e.Bytes)
             .ToList();
     }

@@ -74,7 +74,7 @@ public sealed class FolderScanTests : IDisposable
         var root = new FolderNode("x", @"C:\x");
         var files = Enumerable.Range(0, FolderScanViewModel.MaxReview + 1)
             .Select(i => new ScannedFile(root.Path, $"{i}.txt", 1, DateTime.UtcNow)).ToList();
-        var scan = new ScanResult(root, files, [], false, TimeSpan.Zero);
+        var scan = new ScanResult(root, [.. files], [], false, TimeSpan.Zero);
 
         Assert.Null(FolderScanViewModel.Candidates([Row(new MapEntry("x", root.Path, 1, 1, root))], scan,
             new PathGuard([], []), @"C:\nobody", DateTime.UtcNow));

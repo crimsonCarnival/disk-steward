@@ -6,9 +6,12 @@ public static class OldFiles
     private static readonly string[] ToolFolders = [@"\node_modules\", @"\.git\", @"\.venv\"];
 
     /// <summary>Files not modified for the given time, largest first. It cannot tell whether they are still read.</summary>
-    public static IReadOnlyList<ScannedFile> In(ScanResult scan, DateTime nowUtc, int months) =>
-        scan.Files.Where(f => f.LastWriteUtc < nowUtc.AddMonths(-months))
-            .Where(f => !ToolFolders.Any(t => f.Path.Contains(t, StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(f => f.Length)
-            .ToList();
+    public static FileList In(ScanResult scan, DateTime nowUtc, int months) => In(scan.Files, nowUtc, months);
+
+    public static FileList In(FileList files, DateTime nowUtc, int months)
+    {
+        var limit = nowUtc.AddMonths(-months);
+        var own = files.FilterFolders(f => !ToolFolders.Any(t => (f + '\\').Contains(t, StringComparison.OrdinalIgnoreCase)));
+        return own.Filter(i => own.WrittenOf(i) < limit).LargestFirst();
+    }
 }

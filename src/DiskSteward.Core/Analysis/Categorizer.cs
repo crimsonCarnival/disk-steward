@@ -18,8 +18,9 @@ public static class Categorizer
         ByExtension.GetValueOrDefault(Path.GetExtension(path).TrimStart('.'), FileCategory.Other);
 
     public static IReadOnlyList<CategoryTotal> Breakdown(IEnumerable<ScannedFile> files) =>
-        files.GroupBy(f => Of(f.Path))
-            .Select(g => new CategoryTotal(g.Key, g.Count(), g.Sum(f => f.Length)))
+        // Adds up as it goes: grouping would hold every file of the drive at once.
+        files.AggregateBy(f => Of(f.Name), (Files: 0, Bytes: 0L), (sum, f) => (sum.Files + 1, sum.Bytes + f.Length))
+            .Select(g => new CategoryTotal(g.Key, g.Value.Files, g.Value.Bytes))
             .OrderByDescending(t => t.Bytes)
             .ToList();
 

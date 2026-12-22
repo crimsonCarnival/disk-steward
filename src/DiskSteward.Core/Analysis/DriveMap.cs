@@ -129,7 +129,11 @@ public static class DriveMap
 
         var bytes = folders.ToDictionary(f => f.Path, _ => new long[Enum.GetValues<DriveArea>().Length],
             StringComparer.OrdinalIgnoreCase);
-        foreach (var file in scan.Files) bytes[file.Directory][(int)areas.Of(file.Directory)] += file.Length;
+        for (var i = 0; i < scan.Files.Count; i++)
+        {
+            var folder = scan.Files.FolderOf(i);
+            bytes[folder][(int)areas.Of(folder)] += scan.Files.LengthOf(i);
+        }
 
         var result = new Dictionary<string, DriveArea>(StringComparer.OrdinalIgnoreCase);
         // Children come after their parents in the list, so going backwards totals them first.

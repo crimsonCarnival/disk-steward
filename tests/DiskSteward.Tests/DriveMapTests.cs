@@ -95,7 +95,7 @@ public sealed class DriveMapTests
         root.Children.AddRange([site, photos]);
         site.Children.Add(modules);
         ScannedFile[] files = [File(site.Path, length: 40), File(modules.Path, length: 60), File(photos.Path, length: 100)];
-        var scan = new ScanResult(root, files, [], false, TimeSpan.Zero);
+        var scan = new ScanResult(root, [.. files], [], false, TimeSpan.Zero);
 
         var areas = DriveMap.ForFolders(scan, new AreaClassifier(Roots, files));
 

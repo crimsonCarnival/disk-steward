@@ -180,6 +180,7 @@ public sealed class FolderScanViewModel : Observable
         (_scan, _areas, _folderAreas, _map, _message) = (scan, areas, folders, new FolderMap(scan), null);
         Crumbs.Clear();
         Open(scan.Root);
+        ScanMemory.ReleaseSoon();
     }
 
     private About? _about;
@@ -290,7 +291,7 @@ public sealed class FolderScanViewModel : Observable
         {
             var (canceled, keepers, extras) = await Task.Run(() =>
             {
-                var files = scan.Under(folder.Path).ToList();
+                var files = scan.Under(folder.Path);
                 var result = DuplicateFinder.Find(files, MinDuplicateBytes, source.Token);
                 var keepers = FolderInsights.Extras(result);
                 return (result.Canceled, keepers,
@@ -358,7 +359,7 @@ public sealed class FolderScanViewModel : Observable
 
         var pending = new Stack<FolderNode>(picked.Select(r => r.Entry.Folder).OfType<FolderNode>());
         if (pending.Count == 0) return found.Count > MaxReview ? null : found;
-        var files = scan.Files.ToLookup(f => f.Directory, StringComparer.OrdinalIgnoreCase);
+        var files = scan.Files.ByFolder();
         while (pending.TryPop(out var folder))
         {
             if (guard.IsKnownFolder(folder.Path) || IsArtifact(folder.Path))
@@ -370,7 +371,7 @@ public sealed class FolderScanViewModel : Observable
             }
             else
             {
-                foreach (var file in files[folder.Path]) Add(file.Path, file.Length, "reason.scanFolder");
+                foreach (var file in files(folder.Path)) Add(file.Path, file.Length, "reason.scanFolder");
                 foreach (var child in folder.Children) pending.Push(child);
             }
             if (found.Count > MaxReview) return null;

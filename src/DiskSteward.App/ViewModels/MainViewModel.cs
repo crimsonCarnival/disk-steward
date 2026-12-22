@@ -100,8 +100,8 @@ public sealed class MainViewModel : Observable
         if (_scan is not { } scan) return;
         var limit = _largeMb * Mb;
         // One query per listed file only: asking for every file of a drive would cost a handle each.
-        var large = await Task.Run(() => scan.Files.Where(f => f.Length >= limit)
-            .OrderByDescending(f => f.Length).Take(MaxRows)
+        var large = await Task.Run(() => scan.Files.Filter(i => scan.Files.LengthOf(i) >= limit)
+            .LargestFirst().Take(MaxRows)
             .Select(f => new FileRow(f.Path, f.Length, f.LastWriteUtc) { OnDiskBytes = NativeFile.OnDisk(f.Path) })
             .ToList(), CancellationToken.None);
         LargeFiles.Clear();
@@ -307,6 +307,7 @@ public sealed class MainViewModel : Observable
 
         await ShowLargeAsync();
         ShowScanText();
+        ScanMemory.ReleaseSoon();
     });
 
     /// <summary>Gathers what other pages already measured; it measures nothing itself except the bin.</summary>

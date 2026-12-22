@@ -240,7 +240,7 @@ public static class NtfsScanner
     {
         var rootNode = new FolderNode(root, root);
         var folders = new Dictionary<int, FolderNode?> { [RootRecord] = rootNode };
-        var files = new List<ScannedFile>();
+        var files = new FileList();
 
         static bool Linked(Entry e) => (e.Attributes & ReparseAttribute) != 0 && e.ReparseTag != CompressedByWindows;
 
@@ -274,11 +274,12 @@ public static class NtfsScanner
                     skipped.Add(new SkippedPath(Path.Combine(parent.Path, name), SkipReason.ReparsePoint));
                     continue;
                 }
-                files.Add(new ScannedFile(parent.Path, name, entry.Size,
-                    entry.Written > 0 ? DateTime.FromFileTimeUtc(entry.Written) : default));
+                files.Add(parent.Path, name, entry.Size,
+                    entry.Written > 0 ? DateTime.FromFileTimeUtc(entry.Written) : default);
                 parent.Bytes += entry.Size;
                 parent.FileCount++;
             }
+            if (!entry.Directory) entries[number] = null; // Packed now; holding both would double the peak.
         }
 
         var order = new List<FolderNode> { rootNode };

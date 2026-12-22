@@ -73,6 +73,7 @@ public sealed class UnusedViewModel : Observable
             _scan = await Task.Run(() => DriveScanner.Scan(root, null, source.Token));
             _message = null;
             ShowFiles();
+            ScanMemory.ReleaseSoon();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

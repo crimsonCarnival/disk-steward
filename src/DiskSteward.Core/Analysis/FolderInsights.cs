@@ -6,7 +6,7 @@ public enum InsightKind { Old, Recent, Large, Type, Duplicates }
 /// <param name="Type">The extension with its dot, for <see cref="InsightKind.Type"/>; empty when files have none.</param>
 public sealed record Insight(InsightKind Kind, string Type, IReadOnlyList<ScannedFile> Files)
 {
-    public long Bytes { get; } = Files.Sum(f => f.Length);
+    public long Bytes { get; } = Files is FileList files ? files.TotalBytes : Files.Sum(f => f.Length);
 }
 
 public static class FolderInsights
@@ -17,23 +17,40 @@ public static class FolderInsights
     /// <summary>What a finished scan already knows about a folder. Reads nothing from disk.</summary>
     public static IReadOnlyList<Insight> Of(ScanResult scan, FolderNode folder, DateTime nowUtc)
     {
-        var files = scan.Under(folder.Path).OrderByDescending(f => f.Length).ToList();
+        var files = scan.Under(folder.Path).LargestFirst();
         var recent = nowUtc.AddDays(-RecentDays);
         var found = new List<Insight>
         {
-            new(InsightKind.Large, "", files.TakeWhile(f => f.Length >= LargeBytes).ToList()),
-            new(InsightKind.Old, "", OldFiles.In(scan with { Files = files }, nowUtc, OldMonths)),
-            new(InsightKind.Recent, "", files.Where(f => f.LastWriteUtc >= recent).ToList()),
+            new(InsightKind.Large, "", files.Filter(i => files.LengthOf(i) >= LargeBytes)),
+            new(InsightKind.Old, "", OldFiles.In(files, nowUtc, OldMonths)),
+            new(InsightKind.Recent, "", files.Filter(i => files.WrittenOf(i) >= recent)),
         };
-        found.AddRange(files.GroupBy(f => TypeOf(f.Name))
-            .Select(g => new Insight(InsightKind.Type, g.Key, g.ToList()))
-            .OrderByDescending(i => i.Bytes).Take(Types));
+
+        // Totals first, so only the types that are shown get a list.
+        var numbers = new Dictionary<string, int>();
+        var types = new int[files.Count];
+        var bytes = new List<long>();
+        for (var i = 0; i < types.Length; i++)
+        {
+            var type = TypeOf(files.NameOf(i));
+            if (!numbers.TryGetValue(type, out types[i]))
+            {
+                numbers[type] = types[i] = bytes.Count;
+                bytes.Add(0);
+            }
+            bytes[types[i]] += files.LengthOf(i);
+        }
+        found.AddRange(numbers.OrderByDescending(t => bytes[t.Value]).Take(Types)
+            .Select(t => new Insight(InsightKind.Type, t.Key, files.Filter(i => types[i] == t.Value))));
         return found.Where(i => i.Files.Count > 0).ToList();
     }
 
     /// <summary>All files of one type, also when it is not among the largest.</summary>
-    public static Insight OfType(ScanResult scan, FolderNode folder, string type) => new(InsightKind.Type, type,
-        scan.Under(folder.Path).Where(f => TypeOf(f.Name) == type).OrderByDescending(f => f.Length).ToList());
+    public static Insight OfType(ScanResult scan, FolderNode folder, string type)
+    {
+        var files = scan.Under(folder.Path);
+        return new(InsightKind.Type, type, files.Filter(i => TypeOf(files.NameOf(i)) == type).LargestFirst());
+    }
 
     public static string TypeOf(string name) => Path.GetExtension(name).ToLowerInvariant();
 
