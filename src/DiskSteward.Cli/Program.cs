@@ -19,7 +19,7 @@ public static class Program
         new("large DIR [--min-mb N] [--limit N]", "Largest files, minimum 100 MiB by default", "large \"~\\Downloads\" --min-mb 500"),
         new("duplicates DIR [--min-mb N] [--limit N]", "Exact duplicate groups, minimum 1 MiB by default", "duplicates \"~\\Pictures\" --min-mb 5"),
         new("old DIR [--months N] [--limit N]", "Files last modified over N months ago (default 6)", "old \"~\\Documents\" --months 12"),
-        new("recommendations", "Preview stale temporary files, dumps and old installers", "recommendations"),
+        new("recommendations [--limit N]", "Preview stale temporary files, dumps and old installers, largest first", "recommendations --limit 20"),
         new("projects DIR", "Generated project folders, sizes and rebuild commands", "projects \"~\\source\""),
         new("caches", "Known cache locations for this user", "caches"),
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
@@ -36,10 +36,10 @@ public static class Program
         new("games", "Saved profiles and captures", "games"),
         new("frames CSV EXE", "PresentMon statistics for one executable name", "frames \".\\captures\\before.csv\" game.exe"),
         new("bin", "Recycle Bin item count and size", "bin"),
-        new("history", "Shared desktop runs and actions", "history"),
+        new("history [RUN] [--limit N]", "Shared desktop runs, or the actions of one run", "history --limit 10"),
         new("recycle FILE [--apply]", "Preview recycling one file. Windows may purge items when space is low", "recycle \"~\\Downloads\\example.tmp\""),
         new("move FILE DIR [--keep-both] [--apply]", "Preview a verified move to another drive", "move \"~\\Videos\\example.mp4\" \"D:\\Archive\" --keep-both"),
-        new("undo RUN ACTION [--apply]", "Preview restoring one file action by history IDs", "undo $runId $actionId"),
+        new("undo RUN [ACTION] [--apply]", "Preview restoring one file action. RUN is an ID from history, or last", "undo last"),
     ];
 
     private sealed class UsageError(string message) : Exception(message);
@@ -118,10 +118,10 @@ public static class Program
             var help = args[0] is "help" or "--help" or "-h";
             var name = help ? args.ElementAtOrDefault(1) : args[0];
             var command = Commands.SingleOrDefault(c => c.Usage.Split(' ')[0] == name);
-            if (name != null && command == null) throw new UsageError($"Unknown command '{name}'.");
-            if (help || args is [_, "--help" or "-h"])
+            if (name != null && command == null) throw new UsageError($"Unknown command '{name}'." + (Suggest(name) is { } near ? $" Did you mean {near}?" : ""));
+            if (help || args.Skip(1).Any(a => a is "--help" or "-h"))
             {
-                if (args.Length > 2) throw new UsageError("Expected help [COMMAND].");
+                if (help && args.Length > 2) throw new UsageError("Expected help [COMMAND].");
                 output.WriteLine(t.Bold("disksteward") + " COMMAND [arguments] [--json | --compact] | help [COMMAND] | -h | --help | --version");
                 output.WriteLine("Run disksteward by itself to choose whether to open the desktop app.");
                 output.WriteLine();
@@ -131,7 +131,8 @@ public static class Program
                 output.WriteLine();
                 output.WriteLine(t.Heading("Options"));
                 output.WriteLine("  Results print as tables. --json prints indented JSON and --compact single-line JSON for scripts.");
-                output.WriteLine("  --limit defaults to 50. N must be positive. NO_COLOR turns colours off.");
+                output.WriteLine("  --limit defaults to 50, or 10 files per kind for recommendations. N must be positive. NO_COLOR turns colours off.");
+                output.WriteLine("  IDs can be shortened to their first characters, at least 4.");
                 if (name is null or "folders")
                     output.WriteLine("  For folders, --depth shows 1 to 32 levels (default 2).");
                 output.WriteLine("  --keep-both picks a free name. --apply commits the change. Close the desktop app first.");
@@ -167,7 +168,8 @@ public static class Program
                     flags[arg] = n;
                 }
             }
-            if (positional.Count < required || positional.Count > required + (words.Contains("[DIR]") ? 1 : 0))
+            var optional = words.Count(w => w.StartsWith('[') && !w.StartsWith("[-") && w.EndsWith(']'));
+            if (positional.Count < required || positional.Count > required + optional)
                 throw new UsageError($"Usage: {command.Usage}");
 
             ct.ThrowIfCancellationRequested();
@@ -186,8 +188,9 @@ public static class Program
                     Converters = { new JsonStringEnumConverter() }
                 }));
             else
-                Renderer.Write(result, output, t);
-            return result switch
+                Renderer.Write(result, output, t, flags.TryGetValue("--limit", out var limit) ? limit : null);
+            // Reading an old run is not a failure, whatever became of its actions.
+            return name == "history" ? 0 : result switch
             {
                 RunRecord run when run.Actions.Any(a => a.Status != ActionStatus.Succeeded) => 1,
                 ActionRecord action when action.Status != ActionStatus.Undone => 1,
@@ -237,8 +240,66 @@ public static class Program
 
     private static string Folder(string path) => RequirePath(path, directory: true);
 
-    private static Guid Id(string value) => Guid.TryParse(value, out var id) ? id
-        : throw new UsageError($"Expected a GUID, got '{value}'.");
+    /// <summary>Finds one item by its ID or the first characters of it, as tables show them.</summary>
+    internal static T ById<T>(IEnumerable<T> items, Func<T, Guid> idOf, string value, string kind)
+    {
+        var prefix = value.Replace("-", "");
+        if (prefix.Length is < 4 or > 32 || !prefix.All(char.IsAsciiHexDigit))
+            throw new UsageError($"Expected an ID or at least its first 4 characters, got '{value}'.");
+        var matches = items.Where(i => idOf(i).ToString("N").StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        return matches.Count switch
+        {
+            0 => throw new IOException($"{kind} {value} not found."),
+            1 => matches[0],
+            _ => throw new UsageError($"More than one {kind.ToLowerInvariant()} starts with '{value}'. Use more characters."),
+        };
+    }
+
+    /// <summary>File actions only: folders and settings are undone in the desktop app.</summary>
+    internal static bool CanUndo(ActionRecord action) =>
+        action.Kind is ChangeKind.Move or ChangeKind.Recycle && UndoService.CanUndo(action);
+
+    /// <param name="runs">Newest first.</param>
+    internal static (RunRecord Run, ActionRecord Action) FindUndo(IReadOnlyList<RunRecord> runs, string runId, string? actionId)
+    {
+        // Only the newest run counts as last. Falling back to an older one would undo something else than expected.
+        var run = runId == "last" ? runs.FirstOrDefault() ?? throw new IOException("History is empty.")
+            : ById(runs, r => r.Id, runId, "Run");
+        var shortId = run.Id.ToString()[..8];
+        if (!run.Completed) throw new IOException($"Run {shortId} did not finish. Open the desktop app to check it.");
+        if (actionId is not null)
+        {
+            var action = ById(run.Actions, a => a.Id, actionId, "Action");
+            return CanUndo(action) ? (run, action) : throw new IOException("Expected an undoable file move or recycle.");
+        }
+        var candidates = run.Actions.Where(CanUndo).ToList();
+        return candidates.Count switch
+        {
+            0 => throw new IOException($"Run {shortId} has no file move or recycle to undo."),
+            1 => (run, candidates[0]),
+            _ => throw new UsageError($"Run {shortId} has {candidates.Count} actions to undo. Choose one from history {shortId}."),
+        };
+    }
+
+    internal static string? Suggest(string name)
+    {
+        var (near, distance) = Commands.Select(c => c.Usage.Split(' ')[0])
+            .Select(c => (c, Distance(name.ToLowerInvariant(), c))).MinBy(c => c.Item2);
+        return distance <= 2 && distance < name.Length ? near : null;
+    }
+
+    private static int Distance(string a, string b)
+    {
+        var row = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var diagonal = row[0];
+            row[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+                (diagonal, row[j]) = (row[j], Math.Min(Math.Min(row[j], row[j - 1]) + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)));
+        }
+        return row[^1];
+    }
 
     private static bool Elevated() => new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
@@ -247,6 +308,9 @@ public static class Program
     {
         var snapshots = new SnapshotStore(SnapshotStore.DefaultDirectory);
         var history = new HistoryStore(HistoryStore.DefaultDirectory);
+        // Tables shorten these lists themselves and say so. JSON stays complete unless a limit is asked for.
+        var jsonLimit = flags.ContainsKey("--json") || flags.ContainsKey("--compact")
+            ? flags.GetValueOrDefault("--limit", int.MaxValue) : int.MaxValue;
         switch (name)
         {
             case "drives":
@@ -257,16 +321,17 @@ public static class Program
             case "folders":
                 return FolderReport.Create(DriveScanner.Scan(Folder(args[0]), progress, ct),
                     flags.GetValueOrDefault("--depth", 2), flags.GetValueOrDefault("--limit", 50), ct);
-            case "recommendations": return Recommender.Analyze(CleanupLocation.ForCurrentUser(), DateTime.UtcNow, ct);
+            case "recommendations": return Recommender.Analyze(CleanupLocation.ForCurrentUser(), DateTime.UtcNow, ct)
+                .Select(r => new RecommendationReport(r.Kind, r.Preselected, r.Partial, r.Files.Count, r.EstimatedBytes,
+                    r.Files.Take(jsonLimit).ToList())).ToList();
             case "projects": return ProjectFinder.Find(Folder(args[0]), PathGuard.ForCurrentUser(), ct);
             case "caches": return KnownCaches.ForCurrentUser();
             case "ai": return AiFiles.Find(GetFolderPath(SpecialFolder.UserProfile), args.Count == 0 ? [] : [Folder(args[0])], ct);
             case "snapshots": return snapshots.Load().Select(s => new { s.Id, s.Root, s.TakenUtc, s.Partial });
             case "compare":
                 var all = snapshots.Load();
-                ScanSnapshot Lookup(Guid id) => all.SingleOrDefault(s => s.Id == id) ?? throw new IOException($"Snapshot {id} not found.");
-                var before = Lookup(Id(args[0]));
-                var after = Lookup(Id(args[1]));
+                var before = ById(all, s => s.Id, args[0], "Snapshot");
+                var after = ById(all, s => s.Id, args[1], "Snapshot");
                 if (!string.Equals(before.Root, after.Root, StringComparison.OrdinalIgnoreCase))
                     throw new UsageError("Choose snapshots of the same root.");
                 return SnapshotStore.Compare(before, after);
@@ -292,7 +357,8 @@ public static class Program
             case "frames": return FrameStats.FromCsv(File.ReadAllText(RequirePath(args[0], directory: false)), args[1])
                 ?? throw new IOException("No usable frames for that executable.");
             case "bin": return new ShellRecycleBin().Query();
-            case "history": return history.Load();
+            case "history": return args.Count == 0 ? history.Load().Take(jsonLimit).ToList()
+                : ById(history.Load(), r => r.Id, args[0], "Run");
             case "move": case "recycle": case "undo": return Change(name, args, flags, history, progress, ct);
             default: throw new UsageError("Unknown command.");
         }
@@ -337,15 +403,8 @@ public static class Program
         var guard = PathGuard.ForCurrentUser();
         if (name == "undo")
         {
-            var runId = Id(args[0]);
-            var actionId = Id(args[1]);
-            var run = history.Load().SingleOrDefault(r => r.Id == runId && r.Completed)
-                ?? throw new IOException("Completed run not found.");
-            var action = run.Actions.SingleOrDefault(a => a.Id == actionId)
-                ?? throw new IOException("Action not found.");
-            if (action.Kind is not (ChangeKind.Move or ChangeKind.Recycle) || !UndoService.CanUndo(action))
-                throw new IOException("Expected an undoable file move or recycle.");
-            if (!apply) return new { Preview = true, Action = action };
+            var (run, action) = FindUndo(history.Load(), args[0], args.ElementAtOrDefault(1));
+            if (!apply) return new UndoPreview(true, action);
             ct.ThrowIfCancellationRequested();
             new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value).Undo(run, action);
             return action;
@@ -372,7 +431,7 @@ public static class Program
             if (ShellRecycler.BinRoom(root) < change.Expected.Length)
                 throw new IOException("Insufficient Recycle Bin capacity.");
         }
-        if (!apply) return new { Preview = true, Change = change };
+        if (!apply) return new ChangePreview(true, change);
         ct.ThrowIfCancellationRequested();
         var bytes = change.Expected.Length;
         var mover = new FileMover(new StreamCopier(Terminal.Work(progress, "Copying", bytes)),
@@ -380,6 +439,14 @@ public static class Program
         return new CleanupExecutor(guard, history, new ShellRecycler(), mover).Execute([change], new HashSet<Guid>(), ct);
     }
 }
+
+internal sealed record ChangePreview(bool Preview, ProposedChange Change);
+
+internal sealed record UndoPreview(bool Preview, ActionRecord Action);
+
+/// <summary>One kind of cleanup. FileCount and EstimatedBytes cover every file, also when Files is limited.</summary>
+internal sealed record RecommendationReport(RecommendationKind Kind, bool Preselected, bool Partial, int FileCount,
+    long EstimatedBytes, IReadOnlyList<ScannedFile> Files);
 
 /// <summary>What scan, large, duplicates and old return. Property names are the JSON contract.</summary>
 internal sealed record ScanReport(string Root, long Bytes, int FileCount, long CloudLocalBytes, bool Partial,

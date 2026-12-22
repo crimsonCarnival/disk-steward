@@ -54,7 +54,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `large DIR [--min-mb N] [--limit N]` | Largest files, minimum 100 MiB by default. |
 | `duplicates DIR [--min-mb N] [--limit N]` | Exact duplicate groups, minimum 1 MiB by default. |
 | `old DIR [--months N] [--limit N]` | Files last modified over N months ago (default 6). |
-| `recommendations` | Preview stale temporary files, dumps and old installers. |
+| `recommendations [--limit N]` | Preview stale temporary files, dumps and old installers, with the largest files of each. |
 | `projects DIR` | Generated project folders, sizes and rebuild commands. |
 | `caches` | Known cache locations for this user. |
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
@@ -71,19 +71,19 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `games` | Saved profiles and captures. |
 | `frames CSV EXE` | PresentMon statistics for one executable name. |
 | `bin` | Recycle Bin item count and size. |
-| `history` | Shared desktop runs and actions. |
+| `history [RUN] [--limit N]` | Shared desktop runs, newest first, or every action of one run. |
 | `recycle FILE [--apply]` | Preview recycling one file. Windows may purge items when space is low. |
 | `move FILE DIR [--keep-both] [--apply]` | Preview a verified move to another drive. |
-| `undo RUN ACTION [--apply]` | Preview restoring one file action by history IDs. |
+| `undo RUN [ACTION] [--apply]` | Preview restoring one file action. ACTION is needed only when the run has several to undo. |
 | `help [COMMAND]` | Print all usage lines and examples or show help for COMMAND. |
 
 ## Flags and arguments
 
 | Flag | Meaning |
 | --- | --- |
-| `-h`, `--help` | Use alone, before a command name or immediately after it. Help is plain text. |
+| `-h`, `--help` | Use alone, before a command name or anywhere after it. The command does not run. Help is plain text. |
 | `--compact` | Any data command. Emit one JSON line instead of a table. |
-| `--limit N` | Return up to N items or groups and up to N skipped paths, independently. Default 50. The whole tree is still scanned. |
+| `--limit N` | Return up to N items or groups and up to N skipped paths, independently. Default 50. The whole tree is still scanned. `folders` keeps the largest folders at any level. `recommendations` shows 10 files per kind by default, and its totals always cover all files. For `history` and `recommendations`, JSON is complete unless you pass a limit. |
 | `--depth N` | For `folders`, show N levels below the root. Default 2, maximum 32. |
 | `--json` | Any data command. Emit indented JSON instead of a table. Use `--json` or `--compact`, not both. |
 | `--min-mb N` | Inclusive file size in MiB (1,048,576 bytes). Default 100 for large and 1 for duplicates. |
@@ -91,12 +91,13 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `--keep-both` | When a move destination exists, choose an available numbered name. Without it a conflict stops the command. |
 | `--apply` | Execute one move, recycle or undo. Omitting this switch previews the operation. |
 
-N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. DIR is an existing directory, FILE is a single local file and CSV is a PresentMon file. EXE is the game image name such as `game.exe`. BEFORE and AFTER are snapshot GUIDs from `snapshots`, in comparison order. RUN and ACTION are the enclosing run's Id and one of its Actions' Id values from `history`.
+N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. DIR is an existing directory, FILE is a single local file and CSV is a PresentMon file. EXE is the game image name such as `game.exe`. BEFORE and AFTER are snapshot IDs from `snapshots`, in comparison order. RUN is a run ID from `history`, and ACTION is an action ID from `history RUN`. Tables show the first 8 characters of an ID, JSON the whole ID. Commands accept either, or any unambiguous start of at least 4 characters. For `undo`, RUN can also be `last`, the newest run. When that run has nothing to undo, the command stops and does not look further back.
 
 ## Reading reports
 
 - Scan reports include logical bytes, file count, local cloud bytes, categories, skipped count, skipped paths and Items. Share is a fraction of total bytes. Check Partial for unreadable locations. Online-only files and links can be skipped without setting Partial. Duplicate copies can have multiple hard-link paths. ReclaimableBytes assumes one independent copy survives.
 - Old files exclude paths under node_modules, .git and .venv. Recommendations use seven days since modification for temporary files and dumps, thirty for .exe and .msi downloads. Preselected describes desktop defaults. Neither command removes anything.
+- Tables of apps, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
 - CLI scans do not save snapshots. Compare reads the desktop's stored folder totals. Check both Partial values before interpreting changes.
 - Caches lists known folder paths. Apps reads registry entries. Processes returns raw counters from one instant. Use the desktop for cache measurement, Store apps, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
 - AI lists metadata without the preview text. Reports may contain private paths, startup commands, uninstall strings and history. Review output before sharing.
@@ -155,6 +156,9 @@ $run = disksteward move "$HOME\Videos\example.mp4" "D:\Archive" --keep-both --ap
 $run.Actions | Format-Table Id, Status, Detail, Destination
 disksteward undo $run.Id $run.Actions[0].Id
 # Add --apply to the undo command to restore the file.
+# Or find the run in history and use the short IDs from the table.
+disksteward history --limit 10
+disksteward undo last
 ```
 
 Close the main desktop window and use a non-administrator terminal to apply changes. Each invocation plans again against current files. Preview does not reserve a name or guarantee success. Moves require another drive and verify the copy before removing the source. Recycling requires a fixed drive. The CLI refuses known insufficient bin room, but capacity can be unknown and Windows can purge files. Keep backups. There is no permanent-delete flag.
