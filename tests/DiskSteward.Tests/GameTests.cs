@@ -71,6 +71,46 @@ public sealed class GameTests : IDisposable
         Assert.Equal("on", _settings["effects.animations"]);
     }
 
+    [Fact]
+    public void Ending_a_session_restores_only_settings_a_profile_can_change()
+    {
+        var sessions = Sessions();
+        sessions.Start(Profile());
+        // Another program adds a run for some other setting to the session file.
+        _settings["defender.realtime"] = "on";
+        var changer = new SettingChanger(_history, _settings);
+        var planted = changer.Begin("defender.realtime", "off");
+        changer.Finish(planted);
+        var journal = Path.Combine(_tree.Root, "session.json");
+        var session = System.Text.Json.JsonSerializer.Deserialize<GameSession>(File.ReadAllText(journal))!;
+        session.Runs.Add(planted.Id);
+        File.WriteAllText(journal, System.Text.Json.JsonSerializer.Serialize(session));
+        planted.Actions[0].OldValue = "on-from-attacker";
+        _history.Update(planted.Id, planted.Actions[0]);
+
+        var kept = sessions.End();
+
+        Assert.Equal("off", _settings["defender.realtime"]);
+        Assert.Contains("defender.realtime", kept);
+        Assert.Equal("balanced", _settings["power.plan"]);
+    }
+
+    [Fact]
+    public void Elevated_end_leaves_settings_this_process_did_not_record()
+    {
+        Sessions().Start(Profile());
+        // A later, elevated process reads History from disk; it did not record these values itself.
+        var history = new HistoryStore(Path.Combine(_tree.Root, "history"));
+        var elevated = new GameSessions(Path.Combine(_tree.Root, "session.json"), history, _settings,
+            new UndoService(new PathGuard([], []), history, "S-1-5-21-0", settings: _settings, elevated: true));
+
+        var kept = elevated.End();
+
+        Assert.Equal("fast", _settings["power.plan"]);
+        Assert.Contains("power.plan", kept);
+        Assert.Contains("effects.animations", kept);
+    }
+
     private static string Csv(IEnumerable<double> frameTimes, string app = "game.exe", string column = "MsBetweenPresents") =>
         $"Application,ProcessID,{column}\n" + string.Join('\n', frameTimes.Select(t => $"{app},1,{t.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 

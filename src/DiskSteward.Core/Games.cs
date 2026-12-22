@@ -6,6 +6,10 @@ namespace DiskSteward.Core;
 /// <summary>Only power plan and visual effects: both are supported and reversible (GAME-02).</summary>
 public sealed record GameProfile(Guid Id, string Name, string Executable, string? PowerPlan, bool AnimationsOff, bool TransparencyOff)
 {
+    /// <summary>Every setting a profile can change. Ending a session restores nothing else.</summary>
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.Ordinal)
+        { "power.plan", "effects.animations", "effects.transparency" };
+
     public IEnumerable<(string Key, string Value)> Changes()
     {
         if (PowerPlan is not null) yield return ("power.plan", PowerPlan);
@@ -48,7 +52,11 @@ public sealed class GameSessions(string journal, HistoryStore history, ISettingS
         return true;
     }
 
-    /// <summary>Returns the settings left alone because something else changed them since.</summary>
+    /// <summary>
+    /// Returns the settings left alone: changed by something else since, or, when elevated, not recorded by this
+    /// process (History then asks before restoring them). The session file and History are files other programs can
+    /// edit, so only a profile's own settings are ever restored from them.
+    /// </summary>
     public IReadOnlyList<string> End()
     {
         if (Active is not { } session) return [];
@@ -59,6 +67,11 @@ public sealed class GameSessions(string journal, HistoryStore history, ISettingS
             if (runs.FirstOrDefault(r => r.Id == id) is not { } run) continue;
             foreach (var action in run.Actions.Where(UndoService.CanUndo).ToList())
             {
+                if (action.Kind != ChangeKind.Setting || !GameProfile.Keys.Contains(action.Path))
+                {
+                    kept.Add(action.Path);
+                    continue;
+                }
                 undo.Undo(run, action);
                 if (action.Status == ActionStatus.UndoConflict) kept.Add(action.Path);
             }

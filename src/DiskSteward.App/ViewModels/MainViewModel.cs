@@ -27,7 +27,7 @@ public sealed class MainViewModel : Observable
         Guard = guard;
         History = new HistoryViewModel(guard, history, elevated);
         Monitor = monitor ?? new MonitorViewModel(new MonitorStore(MonitorStore.DefaultFile));
-        Games = new GamesViewModel(games ?? new GameStore(GameStore.DefaultDirectory), history, guard, Monitor, History.Reload);
+        Games = new GamesViewModel(games ?? new GameStore(GameStore.DefaultDirectory), history, guard, Monitor, elevated, History.Reload);
         Tuning = new SystemViewModel(history, History.Reload, elevated);
         StorageSense = new StorageSenseViewModel(history, History.Reload);
         RecycleBin = new RecycleBinViewModel(history, History.Reload);

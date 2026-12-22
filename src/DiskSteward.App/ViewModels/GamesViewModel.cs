@@ -37,7 +37,8 @@ public sealed class GamesViewModel : Observable
     private string _plan = "", _executable = "";
     private int? _plans;
 
-    public GamesViewModel(GameStore store, HistoryStore history, PathGuard guard, MonitorViewModel monitor, Action changed)
+    public GamesViewModel(GameStore store, HistoryStore history, PathGuard guard, MonitorViewModel monitor, bool elevated,
+        Action changed)
     {
         _store = store;
         _changed = changed;
@@ -45,7 +46,7 @@ public sealed class GamesViewModel : Observable
         _settings = SystemSettings.ForThisPc();
         _history = history;
         _sessions = new GameSessions(store.SessionFile, history, _settings,
-            new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value, settings: _settings));
+            new UndoService(guard, history, WindowsIdentity.GetCurrent().User!.Value, settings: _settings, elevated: elevated));
         _watch.Tick += (_, _) => Watch();
         foreach (var profile in store.Profiles()) Profiles.Add(new ProfileRow(profile));
         foreach (var capture in store.Captures()) Captures.Add(new CaptureRow(capture));
