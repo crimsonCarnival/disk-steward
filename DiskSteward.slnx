@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DiskSteward.App/DiskSteward.App.csproj" />
+    <Project Path="src/DiskSteward.Cli/DiskSteward.Cli.csproj" />
+    <Project Path="src/DiskSteward.Core/DiskSteward.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DiskSteward.Tests/DiskSteward.Tests.csproj" />
+  </Folder>
+</Solution>

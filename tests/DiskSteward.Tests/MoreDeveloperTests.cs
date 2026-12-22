@@ -1,0 +1,219 @@
+using System.Security.Principal;
+using DiskSteward.Core;
+
+namespace DiskSteward.Tests;
+
+/// <summary>Uses the real Recycle Bin, test registry keys under HKCU or real processes (QR-08).</summary>
+[Trait("Category", "System")]
+public sealed class MoreDeveloperTests : IDisposable
+{
+    private readonly TempTree _tree = new();
+    private readonly HistoryStore _history;
+    private readonly PathGuard _guard;
+
+    public MoreDeveloperTests()
+    {
+        _history = new HistoryStore(_tree.At("history"));
+        _guard = new PathGuard(protectedRoots: [_tree.At("protected")], allowedRoots: [],
+            knownFolders: [_tree.At(@"protected\gradle\caches")]);
+    }
+
+    public void Dispose() => _tree.Dispose();
+
+    private IReadOnlyList<string> Found() =>
+        ProjectFinder.Find(_tree.Root, _guard).Select(f => Path.GetRelativePath(_tree.Root, f.Path)).Order().ToList();
+
+    [Fact]
+    public void Rust_target_needs_the_tag_cargo_writes()
+    {
+        _tree.File(@"app\Cargo.toml");
+        _tree.File(@"app\target\CACHEDIR.TAG");
+        _tree.File(@"other\Cargo.toml");
+        _tree.File(@"other\target\my-notes.txt");
+
+        Assert.Equal([@"app\target"], Found());
+    }
+
+    [Fact]
+    public void Web_output_folders_are_offered_only_when_version_control_ignores_them()
+    {
+        _tree.File(@"a\package.json");
+        _tree.File(@"a\.next\x");
+        _tree.File(@"a\dist\x");
+        _tree.File(@"a\build\x");
+        File.WriteAllText(_tree.File(@"a\.gitignore"), "node_modules\n/dist/\n");
+        _tree.File(@"b\package.json");
+        _tree.File(@"b\dist\x");
+        File.WriteAllText(_tree.File(@"b\.gitignore"), "dist\n!dist/keep\n");
+
+        Assert.Equal([@"a\.next", @"a\dist"], Found());
+    }
+
+    [Fact]
+    public void Virtual_environments_need_a_dependency_file_and_their_own_marker()
+    {
+        _tree.File(@"ok\requirements.txt");
+        _tree.File(@"ok\.venv\pyvenv.cfg");
+        _tree.File(@"nomanifest\.venv\pyvenv.cfg");
+        _tree.File(@"notvenv\pyproject.toml");
+        _tree.File(@"notvenv\venv\code.py");
+
+        var folder = Assert.Single(ProjectFinder.Find(_tree.Root, _guard));
+
+        Assert.Equal(_tree.At(@"ok\.venv"), folder.Path);
+        Assert.Contains("requirements.txt", folder.RebuildCommand);
+    }
+
+    private RunRecord Execute(string folder, ChangeKind kind, bool approve = true)
+    {
+        var change = ProposedChange.TryCreate(folder, kind, "test")!;
+        return new CleanupExecutor(_guard, _history, new ShellRecycler())
+            .Execute([change], approve ? [change.Id] : new HashSet<Guid>());
+    }
+
+    [Fact]
+    public void Permanent_folder_delete_needs_approval_and_never_follows_links()
+    {
+        _tree.File(@"app\Cargo.toml");
+        _tree.File(@"app\target\CACHEDIR.TAG");
+        File.SetAttributes(_tree.File(@"app\target\debug\ro.bin"), FileAttributes.ReadOnly);
+        var kept = _tree.File(@"elsewhere\keep.txt");
+        _tree.Junction(@"app\target\linked", _tree.At("elsewhere"));
+        var target = _tree.At(@"app\target");
+
+        Assert.Equal(ActionDetail.NotApproved, Execute(target, ChangeKind.DeleteFolder, approve: false).Actions[0].Detail);
+        Assert.True(Directory.Exists(target));
+
+        var run = Execute(target, ChangeKind.DeleteFolder);
+
+        Assert.Equal(ActionStatus.Succeeded, run.Actions[0].Status);
+        Assert.False(Directory.Exists(target));
+        Assert.True(File.Exists(kept));
+        Assert.False(UndoService.CanUndo(run.Actions[0]));
+    }
+
+    [Fact]
+    public void Permanent_folder_delete_refuses_unknown_folders()
+    {
+        _tree.File(@"docs\target\file.txt");
+
+        var run = Execute(_tree.At(@"docs\target"), ChangeKind.DeleteFolder);
+
+        Assert.Equal(ActionDetail.NotRecognized, run.Actions[0].Detail);
+        Assert.True(Directory.Exists(_tree.At(@"docs\target")));
+    }
+
+    [Fact]
+    public void A_listed_cache_folder_can_be_removed_inside_a_protected_area_and_restored()
+    {
+        _tree.File(@"protected\gradle\caches\a.bin", 21);
+        _tree.File(@"protected\gradle\wrapper\b.bin");
+        var cache = _tree.At(@"protected\gradle\caches");
+
+        Assert.Equal(ActionDetail.Protected,
+            Execute(_tree.At(@"protected\gradle\wrapper"), ChangeKind.RecycleFolder).Actions[0].Detail);
+        var run = Execute(cache, ChangeKind.RecycleFolder);
+        Assert.Equal(ActionStatus.Succeeded, run.Actions[0].Status);
+
+        new UndoService(_guard, _history, WindowsIdentity.GetCurrent().User!.Value).UndoRun(run);
+
+        Assert.Equal(21, new FileInfo(Path.Combine(cache, "a.bin")).Length);
+    }
+
+    private sealed class Script(Func<string, ToolResult> answer) : IToolRunner
+    {
+        public List<string> Calls { get; } = [];
+        public ToolResult Run(string executable, IReadOnlyList<string> arguments, CancellationToken ct)
+        {
+            var line = string.Join(' ', arguments);
+            Calls.Add(line);
+            return answer(line);
+        }
+    }
+
+    private static Script Docker(string host, bool running = true) => new(line =>
+        line.StartsWith("context") ? new ToolResult(0, host + "\n")
+        : line.StartsWith("system df") ? running ? new ToolResult(0, "Images|2GB|1.5GB (75%)\n") : new ToolResult(1, "cannot connect")
+        : new ToolResult(0, "Total reclaimed space: 1GB"));
+
+    private static DockerCleaner Cleaner(Script runner, bool elevated = false, string? hostVariable = null) =>
+        new(runner, elevated, @"C:\tools\docker.exe", hostVariable);
+
+    [Fact]
+    public void Docker_reports_usage_and_prunes_only_with_approval()
+    {
+        var runner = Docker("npipe:////./pipe/dockerDesktopLinuxEngine");
+        var cleaner = Cleaner(runner);
+
+        var report = cleaner.Inspect();
+        Assert.Equal(DockerState.Ready, report.State);
+        Assert.Equal(new DockerUsage("Images", "2GB", "1.5GB (75%)"), Assert.Single(report.Usage));
+
+        runner.Calls.Clear();
+        Assert.Null(cleaner.Prune(DockerAction.UnusedImages, approved: false));
+        Assert.Empty(runner.Calls);
+
+        cleaner.Prune(DockerAction.UnusedImages, approved: true);
+        cleaner.Prune(DockerAction.StoppedContainers, approved: true);
+        cleaner.Prune(DockerAction.BuildCache, approved: true);
+        Assert.Equal(["image prune --all --force", "container prune --force", "builder prune --force"],
+            runner.Calls.Where(c => c.Contains("prune")));
+        Assert.DoesNotContain(runner.Calls, c => c.Contains("volume"));
+    }
+
+    [Theory]
+    [InlineData("tcp://build-server:2375", null)]
+    [InlineData("npipe:////./pipe/docker_engine", "ssh://me@server")]
+    public void A_remote_docker_engine_is_never_pruned(string contextHost, string? hostVariable)
+    {
+        var runner = Docker(contextHost);
+        var cleaner = Cleaner(runner, hostVariable: hostVariable);
+
+        Assert.Equal(DockerState.Remote, cleaner.Inspect().State);
+        Assert.Null(cleaner.Prune(DockerAction.BuildCache, approved: true));
+        Assert.DoesNotContain(runner.Calls, c => c.Contains("prune"));
+    }
+
+    [Fact]
+    public void Docker_that_is_off_or_elevated_is_explained()
+    {
+        Assert.Equal(DockerState.NotRunning, Cleaner(Docker("npipe:////./pipe/x", running: false)).Inspect().State);
+
+        var runner = Docker("npipe:////./pipe/x");
+        Assert.Equal(DockerState.Elevated, Cleaner(runner, elevated: true).Inspect().State);
+        Assert.Null(Cleaner(runner, elevated: true).Prune(DockerAction.BuildCache, approved: true));
+        Assert.Empty(runner.Calls);
+    }
+
+    [Fact]
+    public void Rust_toolchains_in_use_cannot_be_removed()
+    {
+        _tree.File(@"toolchains\stable-x86_64\bin\rustc.exe", 40);
+        _tree.File(@"toolchains\nightly-x86_64\bin\rustc.exe", 60);
+        var runner = new Script(_ => new ToolResult(0, "stable-x86_64 (active, default)\nnightly-x86_64\n"));
+        var rust = new RustToolchains(runner, elevated: false, @"C:\tools\rustup.exe", _tree.At("toolchains"));
+
+        var list = rust.List();
+        Assert.Equal([("stable-x86_64", true, 40L), ("nightly-x86_64", false, 60L)],
+            list.Select(t => (t.Name, t.InUse, t.Bytes)));
+
+        runner.Calls.Clear();
+        Assert.Null(rust.Uninstall(list[0], approved: true));
+        Assert.Null(rust.Uninstall(list[1], approved: false));
+        Assert.Null(rust.Uninstall(list[1] with { Name = "x & del" }, approved: true));
+        Assert.Empty(runner.Calls);
+
+        rust.Uninstall(list[1], approved: true);
+        Assert.Equal(["toolchain uninstall nightly-x86_64"], runner.Calls);
+    }
+
+    [Fact]
+    public void The_fixed_cache_folders_are_allowed_by_the_real_guard()
+    {
+        var guard = PathGuard.ForCurrentUser();
+
+        Assert.All(KnownCaches.ForCurrentUser(), c => Assert.False(guard.IsProtected(c.Path), c.Path));
+        Assert.True(guard.IsProtected(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft")));
+    }
+}

@@ -1,0 +1,99 @@
+<Window x:Class="DiskSteward.App.Views.MoveWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:DiskSteward.App"
+        xmlns:views="clr-namespace:DiskSteward.App.Views"
+        Title="{app:T move.title}" Width="900" Height="620" MinWidth="720" MinHeight="460"
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+        WindowStartupLocation="CenterOwner" Closing="OnClosing" ShowInTaskbar="False" PreviewKeyDown="OnPreviewKeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
+        <Style x:Key="PathRow" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Source, Mode=OneWay}"/>
+        </Style>
+    </Window.Resources>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <DockPanel>
+    <views:CaptionBar DockPanel.Dock="Top"/>
+    <DockPanel Margin="{StaticResource DialogMargin}">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="{app:T move.title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+            <TextBlock Text="{app:T move.explain}" Style="{StaticResource Secondary}" Margin="0,0,0,12"/>
+            <TextBlock Text="{app:T move.destination}" Margin="0,0,0,4"/>
+            <DockPanel Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Content="{app:T storage.scan.browse}" Click="OnChooseDestination"
+                        IsEnabled="{Binding IsIdle}" Margin="8,0,0,0"/>
+                <TextBox Text="{Binding Destination, Mode=OneWay}" IsReadOnly="True" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="{app:T move.destination}"/>
+            </DockPanel>
+            <ContentControl Style="{StaticResource Notice}" Content="{Binding Problem, Mode=OneWay}"/>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" Margin="0,12,0,0"/>
+            <TextBlock Text="{Binding Result, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <DockPanel Margin="0,12,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Left" Content="{app:T move.add}" Click="OnAdd" IsEnabled="{Binding IsIdle}"/>
+                <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{app:T move.apply}"
+                        Click="OnMove" IsEnabled="{Binding CanMove, Mode=OneWay}" Margin="8,0,0,0"/>
+                <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" Click="OnClose" Margin="8,0,0,0"/>
+                <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel"
+                        IsEnabled="{Binding IsRunning}" Margin="8,0,0,0"/>
+            </DockPanel>
+        </StackPanel>
+
+        <Grid>
+            <ListBox x:Name="MoveList" ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource PathRow}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     AutomationProperties.Name="{app:T move.title}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="100"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0"
+                                      Margin="0,0,8,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding Source, Mode=OneWay}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                                <TextBlock Text="{Binding Folder, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                <TextBlock Text="{Binding Target, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                <StackPanel Visibility="{Binding HasConflict, Converter={StaticResource Visible}, Mode=OneWay}">
+                                    <TextBlock Text="{app:T move.conflict}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
+                                    <CheckBox IsChecked="{Binding KeepBoth}" Content="{Binding KeepBothLabel, Mode=OneWay}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Outcome, Mode=OneWay}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="{app:T move.empty}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasItems, ElementName=MoveList}" Value="False">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
+    </DockPanel>
+    </DockPanel>
+</Window>

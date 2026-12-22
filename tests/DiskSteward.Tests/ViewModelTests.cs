@@ -1,0 +1,76 @@
+using DiskSteward.App.ViewModels;
+using DiskSteward.Core;
+
+namespace DiskSteward.Tests;
+
+/// <summary>Rules in the app's view models that decide what may be deleted (audit P12).</summary>
+public sealed class ViewModelTests
+{
+    private static DuplicateCopy Copy(ulong id, params string[] paths) =>
+        new(new FileSnapshot(new FileIdentity(1, id, 0), 100, 0, (uint)paths.Length), paths);
+
+    private static FileRow Row(string path, DuplicateCopy copy, bool selected, int group = 1) =>
+        new(path, 100, null) { Group = group, Copy = copy, IsSelected = selected };
+
+    [Fact]
+    public void A_selected_duplicate_keeps_an_unselected_copy_and_frees_its_space_once()
+    {
+        var (a, b) = (Copy(1, @"C:\a.bin"), Copy(2, @"C:\b.bin"));
+
+        var candidate = Assert.Single(MainViewModel.DuplicateCandidates([Row(@"C:\a.bin", a, false), Row(@"C:\b.bin", b, true)])!);
+
+        Assert.Equal((@"C:\b.bin", @"C:\a.bin", 100L), (candidate.Path, candidate.Keeper, candidate.Bytes));
+    }
+
+    [Fact]
+    public void Selecting_every_copy_offers_nothing()
+    {
+        var (a, b) = (Copy(1, @"C:\a.bin"), Copy(2, @"C:\b.bin"));
+
+        Assert.Null(MainViewModel.DuplicateCandidates([Row(@"C:\a.bin", a, true), Row(@"C:\b.bin", b, true)]));
+    }
+
+    [Fact]
+    public void A_hard_link_of_the_selected_file_is_never_the_keeper_and_frees_nothing_on_its_own()
+    {
+        var linked = Copy(1, @"C:\a.bin", @"C:\link.bin");
+        var other = Copy(2, @"C:\b.bin");
+
+        var onlyLinks = MainViewModel.DuplicateCandidates([Row(@"C:\a.bin", linked, true), Row(@"C:\link.bin", linked, false)]);
+        var candidate = Assert.Single(MainViewModel.DuplicateCandidates(
+            [Row(@"C:\a.bin", linked, true), Row(@"C:\link.bin", linked, false), Row(@"C:\b.bin", other, false)])!);
+
+        Assert.Null(onlyLinks);
+        Assert.Equal((@"C:\b.bin", 0L), (candidate.Keeper, candidate.Bytes));
+    }
+
+    [Theory]
+    [InlineData(ChangeKind.RecycleFolder, ChangeKind.PermanentDelete, ChangeKind.DeleteFolder)]
+    [InlineData(ChangeKind.RecycleFolder, ChangeKind.Recycle, ChangeKind.RecycleFolder)]
+    [InlineData(ChangeKind.Recycle, ChangeKind.PermanentDelete, ChangeKind.PermanentDelete)]
+    [InlineData(ChangeKind.Recycle, ChangeKind.Recycle, ChangeKind.Recycle)]
+    public void The_button_used_decides_the_kind_and_folders_keep_their_own(ChangeKind proposed, ChangeKind button, ChangeKind expected)
+    {
+        var change = new ProposedChange(Guid.NewGuid(), proposed, @"C:\x", new FileSnapshot(default, 0, 0, 1), "r");
+
+        Assert.Equal(expected, Assert.Single(ReviewViewModel.ForButton([change], button)).Kind);
+    }
+}
+
+public sealed class ProcessRowSearchTests
+{
+    [Fact]
+    public void A_process_is_found_by_description_image_publisher_window_service_and_numbers()
+    {
+        var row = new ProcessRow();
+        row.Update(new ProcessSample(4321, "svchost", null, null, 50L * 1024 * 1024, @"C:\Windows\System32\svchost.exe", 0),
+            cpu: 7, io: 2048, canEnd: false, new ProcessIdentity("Host Process for Windows Services", "Microsoft Corporation"),
+            window: null, services: ["Windows Update", "Print Spooler"]);
+
+        foreach (var query in new[] { "host process", "image:svchost", "publisher:microsoft", "service:spooler", "pid:4321",
+                     "4321", "cpu>5", "mem<100mb", "io>=2kb", "path:system32" })
+            Assert.True(SearchQuery.Parse(query).Matches(row), query);
+        foreach (var query in new[] { "window:anything", "cpu>10", "-microsoft" })
+            Assert.False(SearchQuery.Parse(query).Matches(row), query);
+    }
+}

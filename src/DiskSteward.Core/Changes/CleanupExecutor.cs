@@ -1,0 +1,192 @@
+using System.ComponentModel;
+
+namespace DiskSteward.Core;
+
+/// <summary>The only code that removes user files. Every item is revalidated right before it is touched.</summary>
+public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecycler recycler, FileMover? mover = null)
+{
+    private static readonly SemaphoreSlim OneRunAtATime = new(1);
+    private readonly FileMover _mover = mover ?? new FileMover(new StreamCopier());
+
+    public RunRecord Execute(IReadOnlyList<ProposedChange> changes, IReadOnlySet<Guid> approvedPermanentDeletes,
+        CancellationToken ct = default, IProgress<ActionRecord>? progress = null)
+    {
+        OneRunAtATime.Wait(CancellationToken.None);
+        try
+        {
+            var run = new RunRecord
+            {
+                Actions = changes.Select(c => new ActionRecord
+                {
+                    Id = c.Id, Kind = c.Kind, Path = c.Path, Expected = c.Expected, ReasonKey = c.ReasonKey,
+                    Destination = c.Destination,
+                }).ToList(),
+            };
+            history.Create(run); // Intent is durable before the first change.
+
+            var targets = changes.Select(c => c.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < changes.Count; i++)
+            {
+                var action = run.Actions[i];
+                (action.Status, action.Detail) = ct.IsCancellationRequested
+                    ? (ActionStatus.Canceled, ActionDetail.None)
+                    : Apply(changes[i], action, targets, approvedPermanentDeletes, ct);
+                history.Update(run.Id, action);
+                progress?.Report(action);
+            }
+
+            history.Complete(run);
+            return run;
+        }
+        finally
+        {
+            OneRunAtATime.Release();
+        }
+    }
+
+    private (ActionStatus, ActionDetail) Apply(ProposedChange change, ActionRecord action,
+        HashSet<string> targets, IReadOnlySet<Guid> approvedPermanentDeletes, CancellationToken ct)
+    {
+        if (change.Kind is ChangeKind.PermanentDelete or ChangeKind.DeleteFolder && !approvedPermanentDeletes.Contains(change.Id))
+            return (ActionStatus.Skipped, ActionDetail.NotApproved);
+        if (guard.IsProtected(change.Path))
+            return (ActionStatus.Skipped, ActionDetail.Protected);
+
+        try
+        {
+            using (var current = NativeFile.OpenForQuery(change.Path))
+            {
+                if (!string.Equals(NativeFile.FinalPath(current), change.Path, StringComparison.OrdinalIgnoreCase))
+                    return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+                if (!NativeFile.Snapshot(current).SameContentAs(change.Expected))
+                    return (ActionStatus.Stale, ActionDetail.Changed);
+            }
+            // Folders may only go through their own kinds, and only listed caches or ones a project rule names.
+            var isFolder = Directory.Exists(change.Path);
+            var folderKind = change.Kind is ChangeKind.RecycleFolder or ChangeKind.DeleteFolder;
+            if (isFolder != folderKind || isFolder && !IsRemovableFolder(change.Path))
+                return (ActionStatus.Skipped, ActionDetail.NotRecognized);
+
+
+            if (change.Keeper is not { } keeper) return Remove(change, action, ct);
+
+            // Hold the keeper open so it cannot change or vanish while its duplicate is removed.
+            if (targets.Contains(keeper.Path)) return (ActionStatus.Skipped, ActionDetail.KeeperInvalid);
+            using var pinned = NativeFile.OpenPinned(keeper.Path);
+            var kept = NativeFile.Snapshot(pinned);
+            if (!kept.SameContentAs(keeper.Snapshot) || kept.Identity == change.Expected.Identity
+                || DuplicateFinder.Hash(keeper.Path) != DuplicateFinder.Hash(change.Path))
+                return (ActionStatus.Skipped, ActionDetail.KeeperInvalid);
+
+            return Remove(change, action, ct);
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode is 2 or 3)
+        {
+            return (ActionStatus.Stale, ActionDetail.Missing);
+        }
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException
+            or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+            return (ActionStatus.Failed, ActionDetail.AccessFailed);
+        }
+    }
+
+    /// <summary>Asking for delete access is refused with a sharing violation while another program holds the file.</summary>
+    internal static bool IsInUse(string path)
+    {
+        try
+        {
+            using var _ = NativeFile.OpenForDelete(path);
+            return false;
+        }
+        catch (Win32Exception e) when (e.NativeErrorCode is 32 or 33) // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+        {
+            return true;
+        }
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private bool IsRemovableFolder(string path) =>
+        guard.IsKnownFolder(path)
+            ? !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)
+            : ProjectRules.IsArtifact(path);
+
+    private (ActionStatus, ActionDetail) Remove(ProposedChange change, ActionRecord action, CancellationToken ct)
+    {
+        if (change.Kind == ChangeKind.PermanentDelete)
+        {
+            // Check and delete through one handle, so the file cannot be swapped in between.
+            using var handle = NativeFile.OpenForDelete(change.Path);
+            if (!NativeFile.Snapshot(handle).SameContentAs(change.Expected))
+                return (ActionStatus.Stale, ActionDetail.Changed);
+            NativeFile.DeleteOnClose(handle);
+            return (ActionStatus.Succeeded, ActionDetail.None);
+        }
+
+        if (change.Kind == ChangeKind.DeleteFolder)
+        {
+            try { SafeDelete.Tree(change.Path); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return (ActionStatus.RecoveryNeeded, ActionDetail.PartlyRemoved);
+            }
+            return (ActionStatus.Succeeded, ActionDetail.None);
+        }
+
+        if (change.Kind == ChangeKind.Move)
+        {
+            var moved = _mover.Move(change.Path, change.Destination!, change.Expected, guard, ct);
+            action.Moved = moved.Moved;
+            return (moved.Status, moved.Detail);
+        }
+
+        // The shell recycles by path, so the path must still lead to what was approved when it acts. The parent is
+        // pinned (no folder on the way can be swapped for a junction), the item is checked again under that pin, and
+        // what lands in the bin is compared with it afterwards.
+        using var parent = NativeFile.PinFolder(Path.GetDirectoryName(change.Path)!);
+        if (parent is null) return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+        using (var current = NativeFile.OpenForQuery(change.Path))
+        {
+            if (!string.Equals(NativeFile.FinalPath(current), change.Path, StringComparison.OrdinalIgnoreCase))
+                return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+            if (!NativeFile.Snapshot(current).SameContentAs(change.Expected))
+                return (ActionStatus.Stale, ActionDetail.Changed);
+        }
+
+        var result = recycler.Recycle(change.Path);
+        // The shell gives the same failure for a file another program holds open as for a refused bin.
+        if (!result.Recycled)
+            return (ActionStatus.Failed, change.Kind == ChangeKind.Recycle && IsInUse(change.Path)
+                ? ActionDetail.InUse : ActionDetail.RecycleUnavailable);
+        if (result.RecycledPath is { } landed && !IsSameItem(landed, change.Expected.Identity))
+            return PutBack(landed, change.Path);
+        action.RecycledPath = result.RecycledPath;
+        return (ActionStatus.Succeeded, ActionDetail.None);
+    }
+
+    /// <summary>A move within a volume keeps the file ID, so the item in the bin must have the approved one.</summary>
+    private static bool IsSameItem(string recycled, FileIdentity expected)
+    {
+        if (!File.Exists(recycled) && !Directory.Exists(recycled)) return true; // Nothing to compare with.
+        using var handle = NativeFile.OpenForQuery(recycled);
+        return NativeFile.Snapshot(handle).Identity == expected;
+    }
+
+    /// <summary>Something else was swapped in at the last moment and recycled: it goes back where it was.</summary>
+    private static (ActionStatus, ActionDetail) PutBack(string recycled, string original)
+    {
+        try
+        {
+            if (Directory.Exists(recycled)) Directory.Move(recycled, original);
+            else File.Move(recycled, original);
+            return (ActionStatus.Skipped, ActionDetail.LinkedPath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (ActionStatus.RecoveryNeeded, ActionDetail.LinkedPath); // Still in the Recycle Bin, restorable there.
+        }
+    }
+}

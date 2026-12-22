@@ -1,0 +1,81 @@
+<UserControl x:Class="DiskSteward.App.Views.UnusedPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:DiskSteward.App">
+    <DockPanel Margin="{StaticResource PageMargin}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Apps}"/>
+            <TextBlock Text="{app:T nav.unused}" Style="{StaticResource PageTitle}"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <TabControl x:Name="Tabs" SelectionChanged="OnTab">
+            <TabItem Header="{app:T unused.files}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,8">
+                        <WrapPanel>
+                            <Button Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0"
+                                    Style="{DynamicResource AccentButtonStyle}"/>
+                            <ComboBox SelectedIndex="{Binding AgeIndex}" MinWidth="220"
+                                      AutomationProperties.Name="{app:T unused.files.age}">
+                                <ComboBoxItem Content="{app:T unused.files.age6}"/>
+                                <ComboBoxItem Content="{app:T unused.files.age12}"/>
+                                <ComboBoxItem Content="{app:T unused.files.age3}"/>
+                            </ComboBox>
+                            <Button Content="{app:T scan.cancel}" Click="OnCancel" IsEnabled="{Binding IsBusy}" Margin="8,0,0,0"/>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Found, Mode=OneWay}" Style="{StaticResource Secondary}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                    <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T unused.files.review}"
+                            Click="OnReview" IsEnabled="{Binding IsIdle}" Margin="0,8,0,0"/>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Files}" ItemTemplate="{StaticResource FileItem}"
+                                 ItemContainerStyle="{StaticResource PathRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{app:T unused.files}"/>
+                        <TextBlock Text="{Binding FilesHint, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="{app:T unused.apps}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,8">
+                        <ComboBox SelectedIndex="{Binding SortIndex}" MinWidth="220" HorizontalAlignment="Left"
+                                  AutomationProperties.Name="{app:T unused.apps.sort}">
+                            <ComboBoxItem Content="{app:T unused.apps.sort.size}"/>
+                            <ComboBoxItem Content="{app:T unused.apps.sort.name}"/>
+                            <ComboBoxItem Content="{app:T unused.apps.sort.usage}"/>
+                        </ComboBox>
+                        <TextBlock Text="{app:T unused.apps.note}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,8,0,0"/>
+                    </StackPanel>
+                    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
+                        <Button Content="{app:T unused.apps.openSettings}" Click="OnSettings" Margin="0,0,8,0"/>
+                        <Button Content="{app:T unused.apps.uninstall}" Click="OnUninstall"/>
+                    </WrapPanel>
+                    <ListBox x:Name="AppList" ItemsSource="{Binding Apps}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
+                             AutomationProperties.Name="{app:T unused.apps}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4">
+                                    <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
+                                        <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding Measured, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                                   FontSize="12" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding Installed, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                                   FontSize="12" HorizontalAlignment="Right"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                        <TextBlock Text="{Binding Usage, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

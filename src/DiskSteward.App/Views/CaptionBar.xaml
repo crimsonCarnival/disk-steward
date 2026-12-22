@@ -1,0 +1,33 @@
+<UserControl x:Class="DiskSteward.App.Views.CaptionBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:DiskSteward.App"
+             x:Name="Bar" Height="36" Focusable="False" IsTabStop="False">
+    <!-- Empty space to drag the window, and the caption buttons on the right as Windows users expect.
+         The window needs a WindowChrome with CaptionHeight 36 for the dragging. -->
+    <Grid>
+    <!-- What is open: the page in the main window, the window title in dialogs. -->
+    <TextBlock Text="{Binding Caption, ElementName=Bar}" HorizontalAlignment="Center" VerticalAlignment="Center"
+               FontSize="12" Margin="96,0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
+        <TextBlock.Style>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                        <Setter Property="Opacity" Value="0.6"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </TextBlock.Style>
+    </TextBlock>
+    <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Margin="0,0,12,0" WindowChrome.IsHitTestVisibleInChrome="True">
+        <Button x:Name="MinimizeButton" Style="{StaticResource TrafficLight}" Background="{StaticResource Brush.Caption.Minimize}"
+                Tag="&#xE921;" AutomationProperties.Name="{app:T caption.minimize}"/>
+        <Button x:Name="MaximizeButton" Style="{StaticResource TrafficLight}" Background="{StaticResource Brush.Caption.Maximize}"
+                Tag="&#xE922;" AutomationProperties.Name="{app:T caption.maximize}"/>
+        <Button x:Name="CloseButton" Style="{StaticResource TrafficLight}" Background="{StaticResource Brush.Caption.Close}"
+                Tag="&#xE8BB;" AutomationProperties.Name="{app:T caption.close}"/>
+    </StackPanel>
+    </Grid>
+</UserControl>

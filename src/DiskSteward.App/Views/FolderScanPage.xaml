@@ -1,0 +1,128 @@
+<UserControl x:Class="DiskSteward.App.Views.FolderScanPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:DiskSteward.App"
+             AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Background="Transparent">
+    <UserControl.Resources>
+        <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
+        <BooleanToVisibilityConverter x:Key="Visible"/>
+        <!-- A treemap tile: the colour is a soft wash so text stays readable in light and dark. -->
+        <Style x:Key="Tile" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" Opacity="0.32" CornerRadius="4"/>
+                            <Border x:Name="Edge" BorderBrush="{TemplateBinding Background}" BorderThickness="1" CornerRadius="4"/>
+                            <ContentPresenter Margin="8,4"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Edge" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                <Setter TargetName="Edge" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel Margin="{StaticResource PageMargin}">
+        <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}"
+                        Style="{DynamicResource AccentButtonStyle}"
+                        VerticalAlignment="Top"/>
+                <Button DockPanel.Dock="Right" Content="{app:T scan.cancel}" Click="OnCancel" Margin="0,0,8,0"
+                        VerticalAlignment="Top" IsEnabled="{Binding IsBusy}"/>
+                <TextBlock Text="{app:T nav.folders}" Style="{StaticResource PageTitle}"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,8" Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
+                <Button DockPanel.Dock="Left" Content="{app:T scan.up}" Click="OnUp" Margin="0,0,8,0"
+                        IsEnabled="{Binding CanGoUp, Mode=OneWay}"/>
+                <ItemsControl ItemsSource="{Binding Crumbs}" IsTabStop="False" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{Binding Name, Mode=OneWay}" Click="OnCrumb" Padding="8,4" MinHeight="0"/>
+                                <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="4,0"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+            <ContentControl Content="{Binding Warning, Mode=OneWay}" Style="{StaticResource Notice}"/>
+            <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" FontSize="16" Margin="0,0,0,8"/>
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" Content="{app:T scan.reveal}" Click="OnReveal" IsEnabled="{Binding HasScan, Mode=OneWay}"/>
+            <TextBlock Text="{Binding Message, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                       Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+
+        <ContentControl DockPanel.Dock="Bottom" Content="{Binding About, Mode=OneWay}" Style="{DynamicResource AboutHost}"
+                        ContentTemplate="{DynamicResource AboutItem}"/>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Canvas x:Name="Map" SizeChanged="OnMapResized" ClipToBounds="True"
+                    Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}"/>
+            <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"
+                          Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}"
+                          AutomationProperties.Name="{app:T scan.resize}"/>
+            <ListBox x:Name="List" Grid.Row="2" ItemsSource="{Binding Rows}"
+                     Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}" ItemContainerStyle="{StaticResource PathRow}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                     MouseDoubleClick="OnListDoubleClick" KeyDown="OnListKey" SelectionChanged="OnSelected" AutomationProperties.Name="{app:T nav.folders}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="28"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="60"/>
+                                <ColumnDefinition Width="90"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Icon, Mode=OneWay}" Style="{StaticResource Icon}"/>
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Caption, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                            </StackPanel>
+                            <ProgressBar Grid.Column="2" Value="{Binding Percent, Mode=OneWay}" Height="6" IsTabStop="False">
+                                <ProgressBar.Style>
+                                    <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                        <Setter Property="Foreground" Value="{Binding Area, Mode=OneWay, Converter={StaticResource AreaBrush}}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Area, Mode=OneWay}" Value="Other">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ProgressBar.Style>
+                            </ProgressBar>
+                            <TextBlock Grid.Column="3" Text="{Binding PercentText, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="4" Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Grid.RowSpan="3" Text="{Binding Hint, Mode=OneWay}" Style="{StaticResource EmptyHint}" FontSize="15"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

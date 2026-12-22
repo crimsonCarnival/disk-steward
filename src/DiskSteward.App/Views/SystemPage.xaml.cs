@@ -1,0 +1,82 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using DiskSteward.App.ViewModels;
+
+namespace DiskSteward.App.Views;
+
+public partial class SystemPage : UserControl
+{
+    private bool _loaded;
+    private bool _confirmingFeature;
+
+    public SystemPage() => InitializeComponent();
+
+    private SystemViewModel Model => (SystemViewModel)DataContext;
+
+    internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 && !Model.FeatureIdle ? Task.CompletedTask :
+        Tabs.SelectedIndex == 1 ? Model.LoadFeaturesAsync() : Model.LoadAsync();
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_loaded) return;
+        _loaded = true;
+        await Model.LoadAsync();
+    }
+
+    private async void OnTab(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource == sender && Tabs.SelectedIndex == 1 && Model.Features.Count == 0) await Model.LoadFeaturesAsync();
+    }
+
+    private async void OnChoose(object? sender, EventArgs e)
+    {
+        var box = (ComboBox)sender!;
+        if (box.DataContext is SystemSettingRow row && box.SelectedValue is string value && value != row.Info.Value)
+            await Model.ChangeAsync(row, value);
+    }
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e) => Shell.Settings(((SystemSettingRow)((Button)sender).DataContext).Page);
+
+    private void OnSystemRestore(object sender, RoutedEventArgs e) =>
+        Open(Path.Combine(Environment.SystemDirectory, "rstrui.exe"));
+
+    private async void OnOpenFeatures(object sender, RoutedEventArgs e)
+    {
+        if (!Model.IsElevated)
+        {
+            if (Window.GetWindow(this) is MainWindow window) window.RequestElevation();
+            return;
+        }
+        if (!Model.FeatureIdle || _confirmingFeature) return;
+        if (FeatureList.SelectedItem is not FeatureRow row)
+        {
+            Model.Say("system.features.select");
+            return;
+        }
+        var owner = Window.GetWindow(this);
+        if (!ConfirmDialog.Ask(owner, Loc.T("system.features.toggle"),
+                Loc.F("system.features.confirm", row.Name, Loc.T(row.Enabled ? "value.off" : "value.on")))) return;
+        _confirmingFeature = true;
+        try
+        {
+            if (await RestorePrompt.AllowAsync(owner)) await Model.ChangeFeatureAsync(row);
+        }
+        finally { _confirmingFeature = false; }
+    }
+
+    private Process? Open(string target)
+    {
+        try
+        {
+            return Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException or FileNotFoundException)
+        {
+            Model.Say("system.failed", e.Message);
+            return null;
+        }
+    }
+}
