@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DiskSteward.Cli;
+using DiskSteward.Core;
 
 namespace DiskSteward.Tests;
 
@@ -190,6 +191,139 @@ public sealed class CliTests
     [Fact]
     public void Long_paths_are_shortened_in_the_middle() =>
         Assert.Equal(@"C:\Use...ile.txt", Terminal.Shorten(@"C:\Users\someone\deep\folder\file.txt", 16));
+
+    private static string Render(object result, int? limit = null)
+    {
+        using var output = new StringWriter();
+        Renderer.Write(result, output, Terminal.Plain, limit);
+        return output.ToString();
+    }
+
+    private static ActionRecord Moved(string path) => new()
+    {
+        Kind = ChangeKind.Move, Path = path, Destination = @"D:\Archive\file", Status = ActionStatus.Succeeded,
+        Moved = new FileSnapshot(default, 1, 1, 1), Expected = new FileSnapshot(default, 1, 1, 1),
+    };
+
+    private static RunRecord Finished(params ActionRecord[] actions) => new() { Completed = true, Actions = [.. actions] };
+
+    [Fact]
+    public void Folder_limit_keeps_the_largest_folders_of_any_level()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            void Fill(string path, int bytes) =>
+                File.WriteAllBytes(Path.Combine(dir.CreateSubdirectory(path).FullName, "data"), new byte[bytes]);
+            Fill(@"big\inner", 5000);
+            Fill(@"big\crumb", 10);
+            Fill("second", 3000);
+            using var report = JsonDocument.Parse(Invoke(0, "folders", dir.FullName, "--limit", "3", "--compact"));
+            Assert.Equal(["big", "inner", "second"],
+                report.RootElement.GetProperty("Folders").EnumerateArray().Select(f => f.GetProperty("Name").GetString()));
+            Assert.True(report.RootElement.GetProperty("Limited").GetBoolean());
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData("scna", "Did you mean scan?")]
+    [InlineData("History", "Did you mean history?")]
+    [InlineData("qqqq", "Unknown command 'qqqq'. See")]
+    public void Unknown_commands_suggest_a_near_one(string name, string expected)
+    {
+        using var error = new StringWriter();
+        Assert.Equal(2, Program.Run([name], TextWriter.Null, error));
+        Assert.Contains(expected, error.ToString());
+    }
+
+    [Fact]
+    public void Help_flag_works_after_arguments() =>
+        Assert.Equal(Invoke(0, "help", "recycle"), Invoke(0, "recycle", "missing.txt", "--apply", "--help"));
+
+    [Fact]
+    public void Ids_can_be_shortened_but_not_ambiguous()
+    {
+        Guid[] ids = [new("abcd1111-0000-0000-0000-000000000000"), new("abcd2222-0000-0000-0000-000000000000")];
+        Assert.Equal(ids[1], Program.ById(ids, i => i, "ABCD2", "Run"));
+        Assert.Equal(ids[0], Program.ById(ids, i => i, ids[0].ToString(), "Run"));
+        Assert.Contains("More than one", Assert.ThrowsAny<Exception>(() => Program.ById(ids, i => i, "abcd", "Run")).Message);
+        Assert.Contains("at least", Assert.ThrowsAny<Exception>(() => Program.ById(ids, i => i, "abc", "Run")).Message);
+        Assert.Throws<IOException>(() => Program.ById(ids, i => i, "ffff", "Run"));
+    }
+
+    [Fact]
+    public void Undo_last_never_reaches_past_the_newest_run()
+    {
+        var move = Moved(@"C:\one");
+        var older = Finished(move);
+        var setting = Finished(new ActionRecord { Kind = ChangeKind.Setting, Path = "effects.animations", OldValue = "on", Status = ActionStatus.Succeeded });
+
+        Assert.Same(move, Program.FindUndo([older], "last", null).Action);
+        Assert.Same(move, Program.FindUndo([setting, older], older.Id.ToString()[..8], null).Action);
+        Assert.Throws<IOException>(() => Program.FindUndo([setting, older], "last", null));
+        Assert.Throws<IOException>(() => Program.FindUndo([new RunRecord { Actions = [move] }], "last", null));
+        Assert.Throws<IOException>(() => Program.FindUndo([], "last", null));
+    }
+
+    [Fact]
+    public void Undo_asks_for_the_action_when_a_run_has_several()
+    {
+        var second = Moved(@"C:\two");
+        var run = Finished(Moved(@"C:\one"), second);
+        Assert.Contains("Choose one", Assert.ThrowsAny<Exception>(() => Program.FindUndo([run], "last", null)).Message);
+        Assert.Same(second, Program.FindUndo([run], "last", second.Id.ToString()).Action);
+    }
+
+    [Fact]
+    public void History_names_what_changed_and_says_when_it_is_shortened()
+    {
+        var run = Finished(Moved(@"C:\one"), Moved(@"C:\two"));
+        var text = Render(new List<RunRecord> { run, Finished(Moved(@"C:\three")) }, limit: 1);
+        Assert.Contains(run.Id.ToString()[..8], text);
+        Assert.Contains(@"C:\one (+1)", text);
+        Assert.DoesNotContain("three", text);
+        Assert.Contains("1 more runs", text);
+
+        var detail = Render(run);
+        Assert.All(run.Actions, a => Assert.Contains(a.Id.ToString()[..8], detail));
+        Assert.Contains(@"C:\two", detail);
+    }
+
+    [Fact]
+    public void Recommendations_list_files_and_keep_the_full_totals()
+    {
+        ScannedFile[] files = [new(@"C:\Temp", "a.tmp", 2048, DateTime.UtcNow), new(@"C:\Temp", "b.tmp", 1024, DateTime.UtcNow)];
+        var text = Render(new List<RecommendationReport> { new(RecommendationKind.UserTemp, true, false, 2, 3072, files) }, limit: 1);
+        Assert.Contains("in 2 files", text);
+        Assert.Contains(@"C:\Temp\a.tmp", text);
+        Assert.DoesNotContain("b.tmp", text);
+        Assert.Contains("1 more files", text);
+    }
+
+    [Fact]
+    public void Tables_fit_when_the_first_row_misses_a_value()
+    {
+        var path = @"C:\" + new string('x', 300) + ".exe";
+        var text = Render(new List<ProcessSample> { new(4, "System", null, null, null, null, 0), new(15280, "app", null, null, 2048, path, 1) });
+        Assert.All(text.Split(Environment.NewLine), line => Assert.True(line.Length <= Terminal.Plain.Width, line));
+        Assert.Contains("15280", text);
+    }
+
+    [Fact]
+    public void Previews_show_whole_paths_and_that_nothing_changed()
+    {
+        var action = Moved(@"C:\" + new string('x', 200));
+        var text = Render(new UndoPreview(true, action));
+        Assert.Contains("Restore", text);
+        Assert.Contains("to " + action.Path, text);
+        Assert.Contains("Nothing changed", text);
+        Assert.DoesNotContain("Identity", text);
+    }
+
+    [Fact]
+    public void Empty_sections_say_none() =>
+        Assert.Equal(2, Render(new { Profiles = Array.Empty<string>(), Captures = Array.Empty<string>() }).Split("None.").Length - 1);
 
     [Fact]
     public void Cancellation_has_a_distinct_exit_code()

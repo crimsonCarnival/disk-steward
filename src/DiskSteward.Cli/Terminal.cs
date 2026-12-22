@@ -163,16 +163,106 @@ internal static class Renderer
 {
     private const int MaxDepth = 3;
 
-    public static void Write(object? result, TextWriter output, Terminal t)
+    /// <summary>The columns worth their room in a table. Everything else is in the JSON. Other types show all.</summary>
+    private static readonly Dictionary<Type, string[]> Shown = new()
+    {
+        [typeof(InstalledApp)] = [nameof(InstalledApp.Name), nameof(InstalledApp.Publisher), nameof(InstalledApp.Version),
+            nameof(InstalledApp.Bytes), nameof(InstalledApp.Installed)],
+        [typeof(ProcessSample)] = [nameof(ProcessSample.Id), nameof(ProcessSample.Name), nameof(ProcessSample.Cpu),
+            nameof(ProcessSample.Memory), nameof(ProcessSample.Io), nameof(ProcessSample.Path)],
+        [typeof(ScheduledTaskInfo)] = [nameof(ScheduledTaskInfo.Enabled), nameof(ScheduledTaskInfo.AtSignIn),
+            nameof(ScheduledTaskInfo.LastRun), nameof(ScheduledTaskInfo.NextRun), nameof(ScheduledTaskInfo.Path)],
+        [typeof(SettingInfo)] = [nameof(SettingInfo.Key), nameof(SettingInfo.Value), nameof(SettingInfo.CanChange),
+            nameof(SettingInfo.Managed), nameof(SettingInfo.Choices)],
+        [typeof(WindowsSpaceItem)] = [nameof(WindowsSpaceItem.Kind), nameof(WindowsSpaceItem.Bytes),
+            nameof(WindowsSpaceItem.Present), nameof(WindowsSpaceItem.NeedsAdministrator)],
+    };
+
+    /// <param name="limit">The --limit given, for the lists that are only shortened on screen.</param>
+    public static void Write(object? result, TextWriter output, Terminal t, int? limit = null)
     {
         switch (result)
         {
             case FolderReport folders: Folders(folders, output, t); break;
             case ScanReport scan: Scan(scan, output, t); break;
             case IEnumerable<DriveSpace> drives: Drives(drives.ToList(), output, t); break;
+            case IReadOnlyList<RunRecord> runs: History(runs, output, t, limit ?? 50); break;
+            case RunRecord run: Run(run, output, t); break;
+            case ChangePreview { Change: var c }:
+                Planned(c.Kind == ChangeKind.Move ? "Move" : "Send to the Recycle Bin", c.Path, c.Destination, c.Expected.Length, output, t);
+                break;
+            case UndoPreview { Action: var a }:
+                Planned("Restore", a.Kind == ChangeKind.Move ? a.Destination! : a.Path, a.Kind == ChangeKind.Move ? a.Path : null,
+                    a.Expected.Length, output, t);
+                break;
+            case ActionRecord done:
+                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}");
+                break;
+            case IReadOnlyList<RecommendationReport> reports: Recommendations(reports, output, t, limit ?? 10); break;
             case ResourceSample sample: Monitor(sample, output, t); break;
             default: Value(result, output, t, 0); break;
         }
+    }
+
+    /// <summary>Paths are never shortened here: this is what someone reads before adding --apply.</summary>
+    private static void Planned(string what, string from, string? to, long bytes, TextWriter o, Terminal t)
+    {
+        o.WriteLine($"{t.Heading(what)}  {t.Bold(Terminal.Size(bytes))}");
+        o.WriteLine("  " + from);
+        if (to is not null) o.WriteLine("  to " + to);
+        o.WriteLine(t.Warn("Preview only. Nothing changed. Add --apply to do it."));
+    }
+
+    private static void History(IReadOnlyList<RunRecord> runs, TextWriter o, Terminal t, int limit)
+    {
+        if (runs.Count == 0) { o.WriteLine(t.Dim("No changes recorded.")); return; }
+        Table(runs.Take(limit).Select(r => (object)new
+        {
+            Run = r.Id,
+            r.StartedUtc,
+            Change = string.Join(", ", r.Actions.GroupBy(a => a.Kind).Select(g => Words(g.Key.ToString()))),
+            Result = r.Completed ? string.Join(", ", r.Actions.GroupBy(a => a.Status)
+                .Select(g => (r.Actions.Count > 1 ? g.Count().ToString("N0", CultureInfo.CurrentCulture) + " " : "") + Words(g.Key.ToString()))) : "Interrupted",
+            CanUndo = r.Completed && r.Actions.Any(Undoable),
+            Path = r.Actions.Count == 0 ? "" : r.Actions[0].Path + (r.Actions.Count > 1 ? $" (+{r.Actions.Count - 1:N0})" : ""),
+        }).ToList(), o, t, 0);
+        More(runs.Count, limit, "runs", o, t);
+        o.WriteLine(t.Dim("Use history RUN to see its actions and undo RUN to restore a file."));
+    }
+
+    private static void Run(RunRecord run, TextWriter o, Terminal t)
+    {
+        o.WriteLine($"{t.Heading("Run " + run.Id.ToString()[..8])}  {Cell(run.StartedUtc, "", t).Text}" +
+                    (run.Completed ? "" : "  " + t.Warn("interrupted")));
+        Table(run.Actions.Select(a => (object)new
+        {
+            Action = a.Id, a.Kind, a.Status, Detail = a.Detail == ActionDetail.None ? "" : Words(a.Detail.ToString()),
+            CanUndo = run.Completed && Undoable(a), a.Path,
+        }).ToList(), o, t, 1);
+        foreach (var a in run.Actions.Where(a => a.Destination is not null))
+            o.WriteLine($"  {a.Id.ToString()[..8]} moved to {a.Destination}");
+    }
+
+    private static bool Undoable(ActionRecord action) => Program.CanUndo(action) && UndoService.StillInBin(action);
+
+    private static void Recommendations(IReadOnlyList<RecommendationReport> reports, TextWriter o, Terminal t, int limit)
+    {
+        if (reports.Count == 0) { o.WriteLine(t.Dim("Nothing to clean up.")); return; }
+        foreach (var r in reports)
+        {
+            o.WriteLine($"{t.Heading(Words(r.Kind.ToString()))}  {t.Bold(Terminal.Size(r.EstimatedBytes))} in {r.FileCount:N0} files" +
+                        (r.Preselected ? "" : t.Dim("  (check each one: these are your own downloads)")));
+            if (r.Partial) o.WriteLine(t.Warn("! Some locations could not be read."));
+            Table(r.Files.Take(limit).Cast<object>().ToList(), o, t, 1);
+            More(r.FileCount, limit, "files", o, t, "  ");
+            o.WriteLine();
+        }
+        o.WriteLine(t.Dim("Nothing was removed. Review and clean up in the desktop app."));
+    }
+
+    private static void More(int total, int limit, string what, TextWriter o, Terminal t, string indent = "")
+    {
+        if (total > limit) o.WriteLine(indent + t.Dim($"{total - limit:N0} more {what}. Increase --limit to show them."));
     }
 
     private static void Drives(IReadOnlyList<DriveSpace> drives, TextWriter o, Terminal t)
@@ -214,7 +304,7 @@ internal static class Renderer
         }
         if (r.Partial) o.WriteLine(t.Warn("! Scan is partial. Some locations could not be read."));
         if (r.SkippedCount > 0) o.WriteLine(t.Dim($"Skipped locations: {r.SkippedCount}. Use scan for details."));
-        if (r.Limited) o.WriteLine(t.Dim("More folders are available. Increase --limit to show them."));
+        if (r.Limited) o.WriteLine(t.Dim($"Only the {r.Folders.Count:N0} largest folders are shown. Increase --limit to show more."));
     }
 
     private static void Scan(ScanReport r, TextWriter o, Terminal t)
@@ -276,15 +366,17 @@ internal static class Renderer
 
         var indent = new string(' ', depth * 2);
         var properties = Properties(value.GetType());
-        var labelWidth = properties.Where(p => IsScalar(p.PropertyType)).Select(p => Words(p.Name).Length).DefaultIfEmpty(0).Max();
+        var labelWidth = properties.Where(p => IsScalar(p.PropertyType)).Select(p => Header(p.Name).Length).DefaultIfEmpty(0).Max();
         foreach (var p in properties.Where(p => IsScalar(p.PropertyType)))
-            o.WriteLine($"{indent}{t.Dim(Terminal.Pad(Words(p.Name), labelWidth))}  {Cell(p.GetValue(value), p.Name, t).Text}");
+            o.WriteLine($"{indent}{t.Dim(Terminal.Pad(Header(p.Name), labelWidth))}  {Cell(p.GetValue(value), p.Name, t).Text}");
+        var first = labelWidth == 0;
         foreach (var p in properties.Where(p => !IsScalar(p.PropertyType)))
         {
             var child = p.GetValue(value);
             if (child is null) continue;
-            if (child is IEnumerable items && !items.Cast<object>().Any()) continue;
-            o.WriteLine();
+            if (depth > 0 && child is IEnumerable items && !items.Cast<object>().Any()) continue;
+            if (!first) o.WriteLine();
+            first = false;
             o.WriteLine(indent + t.Heading(Words(p.Name)));
             if (depth + 1 < MaxDepth) Value(child, o, t, depth + 1);
         }
@@ -303,16 +395,20 @@ internal static class Renderer
         var all = Properties(rows[0].GetType());
         var names = all.Select(p => p.Name).ToHashSet();
         // ScannedFile carries Directory, Name and their combined Path; the path alone says it.
-        var columns = all.Where(p => !(names.Contains("Path") && p.Name is "Directory" || names.Contains("Directory") && p.Name == "Name"))
+        var shown = Shown.GetValueOrDefault(rows[0].GetType());
+        var columns = shown is not null ? shown.Select(name => all.Single(p => p.Name == name)).ToList() : all.Where(p => !(names.Contains("Path") && p.Name is "Directory" || names.Contains("Directory") && p.Name == "Name"))
             .OrderBy(p => p.Name is "Path" or "Command" ? 1 : 0).ToList();
         var cells = rows.Select(row => columns.Select(c => Cell(c.GetValue(row), c.Name, t)).ToArray()).ToList();
         var headers = columns.Select(c => Header(c.Name)).ToArray();
         var widths = headers.Select((h, i) => Math.Max(h.Length, cells.Max(r => Terminal.Visible(r[i].Text)))).ToArray();
 
+        // Any row decides, not the first: a missing value there says nothing about the column.
+        var right = Enumerable.Range(0, widths.Length).Select(i => cells.Any(r => r[i].Right)).ToArray();
+
         // Too wide: give the widest text column what is left, shortening from the middle.
         var room = t.Width - indent.Length - 2 * (widths.Length - 1);
         // One column at a time, so two long columns end up sharing the room.
-        var flexible = Enumerable.Range(0, widths.Length).Where(i => !cells[0][i].Fixed).ToList();
+        var flexible = Enumerable.Range(0, widths.Length).Where(i => cells.Any(r => !r[i].Fixed)).ToList();
         while (widths.Sum() > room && flexible.Count > 0)
         {
             var widest = flexible.MaxBy(i => widths[i]);
@@ -320,10 +416,10 @@ internal static class Renderer
             widths[widest]--;
         }
 
-        o.WriteLine(indent + string.Join("  ", headers.Select((h, i) => Terminal.Pad(t.Bold(h), widths[i], cells[0][i].Right))).TrimEnd());
+        o.WriteLine(indent + string.Join("  ", headers.Select((h, i) => Terminal.Pad(t.Bold(h), widths[i], right[i]))).TrimEnd());
         foreach (var row in cells)
             o.WriteLine((indent + string.Join("  ", row.Select((c, i) =>
-                Terminal.Pad(c.Fixed ? c.Text : Terminal.Shorten(c.Text, widths[i]), widths[i], c.Right)))).TrimEnd());
+                Terminal.Pad(c.Fixed ? c.Text : Terminal.Shorten(c.Text, widths[i]), widths[i], right[i])))).TrimEnd());
     }
 
     private readonly record struct Rendered(string Text, bool Right = false, bool Fixed = false);
@@ -338,12 +434,14 @@ internal static class Renderer
             case double p when name.EndsWith("Percent", StringComparison.Ordinal):
                 return new($"{t.Bar(p / 100, 12, usage: true)} {Terminal.Pad(Percent(p / 100), 4, true)}", Fixed: true);
             case long or int or double when IsBytes(name): return new(Terminal.Size(Convert.ToDouble(value, CultureInfo.InvariantCulture)), true, true);
+            case int when name == "Id": return new(value.ToString()!, true, true); // Typed back into other tools, so no separators.
             case int or long: return new(((IFormattable)value).ToString("N0", CultureInfo.CurrentCulture), true, true);
             case double d: return new(d.ToString("N1", CultureInfo.CurrentCulture), true, true);
             case DateTime time: return new(time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), Fixed: true);
             case TimeSpan span: return new(span.ToString(span.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture), true, true);
             case Enum e: return new(Words(e.ToString()));
-            case Guid id: return new(id.ToString(), Fixed: true);
+            case Guid id: return new(id.ToString()[..8], Fixed: true); // Commands accept the start of an ID.
+            case IEnumerable<SettingChoice> choices: return new(string.Join(", ", choices.Select(c => Guid.TryParse(c.Value, out _) ? c.Name : c.Value)));
             case string s: return new(s.ReplaceLineEndings(" "));
             case IEnumerable items: return new(t.Dim($"{items.Cast<object>().Count():N0} items"), true, true);
             default: return new(t.Dim("..."), Fixed: true);
