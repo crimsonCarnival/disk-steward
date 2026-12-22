@@ -245,4 +245,13 @@ public sealed class GameTests : IDisposable
         Assert.Equal(("efficiency", "default", "on", "default"),
             (_settings[SystemSettings.PowerMode], _settings[SystemSettings.Windowed], _settings[SystemSettings.Recording], _settings[gpu]));
     }
+
+    [Theory]
+    [InlineData("Steam", "570", "steam://rungameid/570")]
+    [InlineData("Steam", "570 -applaunch", "")]
+    [InlineData("Epic Games", "Fortnite", "com.epicgames.launcher://apps/Fortnite?action=launch&silent=true")]
+    [InlineData("Epic Games", "x\" /select", "")]
+    [InlineData("GOG", "1", "")]
+    public void Only_plain_launcher_addresses_are_used(string library, string id, string expected) =>
+        Assert.Equal(expected, GameLaunch.AddressOf(new InstalledGame("G", library, @"C:\g", @"C:\g\g.exe", id)));
 }

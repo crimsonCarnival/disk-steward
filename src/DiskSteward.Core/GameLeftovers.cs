@@ -61,3 +61,25 @@ public static partial class GameLibraries
         return found.OrderByDescending(f => f.Stats.Bytes).ToList();
     }
 }
+
+/// <summary>How a game is started: through its launcher where that has an address for it, else its program.</summary>
+public static partial class GameLaunch
+{
+    public static string AddressOf(InstalledGame game)
+    {
+        var address = game.Library switch
+        {
+            "Steam" => $"steam://rungameid/{game.AppId}",
+            "Epic Games" => $"com.epicgames.launcher://apps/{game.AppId}?action=launch&silent=true",
+            _ => "",
+        };
+        return IsAllowed(address) ? address : "";
+    }
+
+    /// <summary>Profiles are a file other programs can edit, so only these two forms are ever opened.</summary>
+    public static bool IsAllowed(string address) => Address().IsMatch(address);
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\A(steam://rungameid/[0-9]+|com\.epicgames\.launcher://apps/[A-Za-z0-9._%:-]+\?action=launch&silent=true)\z")]
+    private static partial System.Text.RegularExpressions.Regex Address();
+}

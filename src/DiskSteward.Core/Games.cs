@@ -4,8 +4,9 @@ using System.Text.Json;
 namespace DiskSteward.Core;
 
 /// <summary>Only settings Windows itself offers, each read back after a change and put back afterwards (GAME-02).</summary>
+/// <param name="Launch">The launcher's address for the game. Empty starts the program itself.</param>
 public sealed record GameProfile(Guid Id, string Name, string Executable, string? PowerPlan, bool AnimationsOff, bool TransparencyOff,
-    bool BestPerformance = false, bool FastGpu = false, bool WindowedOptimizations = false, bool RecordingOff = false)
+    bool BestPerformance = false, bool FastGpu = false, bool WindowedOptimizations = false, bool RecordingOff = false, string Launch = "")
 {
     /// <summary>Every setting a profile can change. Ending a session restores nothing else.</summary>
     public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.Ordinal)

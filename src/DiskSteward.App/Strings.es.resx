@@ -890,6 +890,9 @@
   <data name="games.fastGpu" xml:space="preserve"><value>Usar la tarjeta gráfica de alto rendimiento</value></data>
   <data name="games.windowed" xml:space="preserve"><value>Optimizar juegos en ventana</value></data>
   <data name="games.recordingOff" xml:space="preserve"><value>Sin grabación en segundo plano</value></data>
+  <data name="games.play" xml:space="preserve"><value>Jugar</value></data>
+  <data name="games.play.started" xml:space="preserve"><value>Perfil aplicado y {0} se está iniciando. Los ajustes vuelven cuando se cierre el juego.</value></data>
+  <data name="games.play.missing" xml:space="preserve"><value>{0} ya no existe. Quita este perfil y crea otro.</value></data>
   <data name="games.sort.played" xml:space="preserve"><value>Más tiempo sin jugar</value></data>
   <data name="games.library.played" xml:space="preserve"><value>Última vez: {0}</value></data>
   <data name="games.library.unplayed" xml:space="preserve"><value>Sin jugar desde {0}</value></data>
