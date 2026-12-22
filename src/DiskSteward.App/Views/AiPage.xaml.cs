@@ -30,9 +30,10 @@ public partial class AiPage : UserControl
 
     private AiViewModel Model => (AiViewModel)DataContext;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (!Model.Loaded) await Model.LoadAsync();
+        if (IsVisible && !Model.Loaded) await Model.LoadAsync();
     }
 
     private async void OnToolUsage(object sender, RoutedEventArgs e)

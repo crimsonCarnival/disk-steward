@@ -21,7 +21,13 @@ public partial class MainWindow : Window
         DataContext = _model = model;
         AddMenus();
         Loaded += (_, _) => _model.RefreshOverview();
+        IsVisibleChanged += (_, _) => WatchProcesses();
+        StateChanged += (_, _) => WatchProcesses();
     }
+
+    /// <summary>Listing every process is the costly part of monitoring, so it runs only while its figures can be seen.</summary>
+    private void WatchProcesses() => _model.Monitor.ShowProcesses = IsVisible && WindowState != WindowState.Minimized
+        && (Nav.SelectedIndex == 0 || Nav.SelectedItem == GamesTab);
 
     private void AddMenus()
     {
@@ -191,8 +197,7 @@ public partial class MainWindow : Window
     private void OnPageChanged(object sender, SelectionChangedEventArgs e)
     {
         // Lists and tabs inside a page raise the same event.
-        if (e.OriginalSource == Nav && _model is not null)
-            _model.Monitor.ShowProcesses = Nav.SelectedIndex == 0 || Nav.SelectedItem == GamesTab;
+        if (e.OriginalSource == Nav && _model is not null) WatchProcesses();
         if (e.OriginalSource == Nav && Nav.SelectedIndex == 0) _model?.RefreshOverview();
         if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
     }

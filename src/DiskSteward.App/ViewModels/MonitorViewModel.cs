@@ -112,8 +112,10 @@ public sealed class MonitorViewModel : Observable, IDisposable
             (_sample, _drives) = (sample, drives);
             var now = DateTime.UtcNow;
             // Processes are listed while the page shows them, or while a value is over its limit so an alert can name them.
-            var uses = ShowProcesses || SpikeRecorder.Armed(sample, Settings) ? await SampleProcessesAsync() : [];
-            _spikes.Add(new SpikeFrame(now, sample, uses));
+            var armed = SpikeRecorder.Armed(sample, Settings);
+            var uses = ShowProcesses || armed ? await SampleProcessesAsync() : [];
+            // Kept only for alerts: ten minutes of every process is a lot to hold for a page that shows three.
+            _spikes.Add(new SpikeFrame(now, sample, armed ? uses : []));
             if (_mayNotify())
                 foreach (var alert in _alerts.Evaluate(now, sample, drives, Settings))
                 {
@@ -154,7 +156,7 @@ public sealed class MonitorViewModel : Observable, IDisposable
 
     private async Task<IReadOnlyList<ProcessUse>> SampleProcessesAsync()
     {
-        var samples = await Task.Run(Processes.Sample);
+        var samples = await Task.Run(() => Processes.Sample(paths: false));
         var now = DateTime.UtcNow;
         var elapsed = now - _previousAt;
         // After a pause the difference would average over minutes, so it is not shown as current use.

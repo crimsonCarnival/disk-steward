@@ -11,7 +11,11 @@ public partial class StorageSensePage : UserControl
 
     private StorageSenseViewModel Model => (StorageSenseViewModel)DataContext;
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => Model.Reload();
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private void OnShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible) Model.Reload();
+    }
 
     private void OnReread(object sender, RoutedEventArgs e) => Model.Reload();
 

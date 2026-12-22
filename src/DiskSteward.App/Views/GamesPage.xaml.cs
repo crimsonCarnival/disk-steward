@@ -22,7 +22,11 @@ public partial class GamesPage : UserControl
 
     private GamesViewModel Model => (GamesViewModel)DataContext;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e) => await Model.LoadAsync();
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible) await Model.LoadAsync();
+    }
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {

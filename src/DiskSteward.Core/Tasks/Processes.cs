@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 using Microsoft.Win32.SafeHandles;
 
 namespace DiskSteward.Core;
@@ -21,18 +20,17 @@ public static class Processes
         "lsass", "LsaIso", "svchost", "dwm", "fontdrvhost", "sihost", "MsMpEng", "NisSrv", "SecurityHealthService",
     };
 
-    public static IReadOnlyList<ProcessSample> Sample()
+    /// <param name="paths">False leaves out the program paths, for callers that only compare use.</param>
+    public static IReadOnlyList<ProcessSample> Sample(bool paths = true)
     {
         var samples = new List<ProcessSample>();
+        var path = paths ? new char[32768] : null; // Shared: one per process would be megabytes on every sample.
         foreach (var process in Process.GetProcesses())
             using (process)
             {
                 try
                 {
-                    samples.Add(new ProcessSample(process.Id, process.ProcessName,
-                        Try(() => (DateTime?)process.StartTime.ToUniversalTime()),
-                        Try(() => (TimeSpan?)process.TotalProcessorTime),
-                        process.WorkingSet64, ImagePath(process.Id, out var io), process.SessionId, io));
+                    samples.Add(Read(process, path));
                 }
                 catch (InvalidOperationException) { } // Exited while listing.
             }
@@ -73,27 +71,33 @@ public static class Processes
         }
     }
 
-    private static T? Try<T>(Func<T?> read)
+    // Process opens a handle for each value and throws for every protected process; Process.MainModule also walks
+    // every loaded module. One handle gives all of it.
+    private static ProcessSample Read(Process process, char[]? path)
     {
-        try { return read(); }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException or NotSupportedException) { return default; }
-    }
-
-    // Process.MainModule walks every loaded module; this asks only for the program's path.
-    private static string? ImagePath(int id, out long? io)
-    {
-        io = null;
-        using var handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, id);
-        if (handle.IsInvalid) return null;
-        if (GetProcessIoCounters(handle, out var counters))
-            io = (long)(counters.ReadTransfer + counters.WriteTransfer + counters.OtherTransfer);
-        var path = new StringBuilder(32768);
-        var length = path.Capacity;
-        return QueryFullProcessImageName(handle, 0, path, ref length) ? path.ToString() : null;
+        DateTime? started = null;
+        TimeSpan? cpu = null;
+        long? io = null;
+        string? image = null;
+        using var handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, process.Id);
+        if (!handle.IsInvalid)
+        {
+            if (GetProcessTimes(handle, out var created, out _, out var kernel, out var user))
+                (started, cpu) = (DateTime.FromFileTimeUtc(created), TimeSpan.FromTicks(kernel + user));
+            if (GetProcessIoCounters(handle, out var counters))
+                io = (long)(counters.ReadTransfer + counters.WriteTransfer + counters.OtherTransfer);
+            var length = path?.Length ?? 0;
+            if (path is not null && QueryFullProcessImageName(handle, 0, path, ref length)) image = new string(path, 0, length);
+        }
+        return new ProcessSample(process.Id, process.ProcessName, started, cpu, process.WorkingSet64, image, process.SessionId, io);
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(int access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int id);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited, out long kernel, out long user);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct IoCounters
@@ -107,5 +111,5 @@ public static class Processes
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, int flags, StringBuilder path, ref int length);
+    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, int flags, [Out] char[] path, ref int length);
 }

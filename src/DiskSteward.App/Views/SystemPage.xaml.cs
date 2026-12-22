@@ -28,9 +28,10 @@ public partial class SystemPage : UserControl
     internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 && !Model.FeatureIdle ? Task.CompletedTask :
         Tabs.SelectedIndex == 1 ? Model.LoadFeaturesAsync() : Model.LoadAsync();
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_loaded) return;
+        if (!IsVisible || _loaded) return;
         _loaded = true;
         await Model.LoadAsync();
     }

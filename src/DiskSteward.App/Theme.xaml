@@ -224,9 +224,14 @@
                             <Border DockPanel.Dock="Top" Margin="4,0,4,16" Padding="4"
                                     CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
                                 <DockPanel>
-                                    <Image DockPanel.Dock="Left" Source="/Assets/DiskStewardCat.png"
-                                           Width="36" Height="36" Margin="0,0,4,0" Focusable="False"
-                                           IsHitTestVisible="False"/>
+                                    <Image DockPanel.Dock="Left" Width="36" Height="36" Margin="0,0,4,0"
+                                           Focusable="False" IsHitTestVisible="False">
+                                        <Image.Source>
+                                            <!-- The file is 1254 px wide; this is enough for 36 at 300 % scaling. -->
+                                            <BitmapImage UriSource="pack://application:,,,/DiskSteward;component/Assets/DiskStewardCat.png"
+                                                         DecodePixelWidth="108"/>
+                                        </Image.Source>
+                                    </Image>
                                     <StackPanel x:Name="RailName" VerticalAlignment="Center">
                                         <TextBlock Text="{TemplateBinding Tag}" FontWeight="SemiBold" FontSize="16"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap"/>

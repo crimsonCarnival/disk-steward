@@ -50,13 +50,12 @@ public partial class TasksPage : UserControl
 
     private TasksViewModel Model => (TasksViewModel)DataContext;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        _timer.Start();
-        await Model.SampleAsync();
+        _timer.IsEnabled = IsVisible;
+        if (IsVisible) await Model.SampleAsync();
     }
-
-    private void OnUnloaded(object sender, RoutedEventArgs e) => _timer.Stop();
 
     private async void OnTab(object sender, SelectionChangedEventArgs e)
     {

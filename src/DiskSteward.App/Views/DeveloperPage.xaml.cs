@@ -36,7 +36,11 @@ public partial class DeveloperPage : UserControl
 
     private DeveloperViewModel Model => (DeveloperViewModel)DataContext;
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => Model.LoadDisks();
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private void OnShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible) Model.LoadDisks();
+    }
 
     internal Task RefreshPageAsync() => Tabs.SelectedIndex switch
     {

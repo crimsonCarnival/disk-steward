@@ -99,7 +99,6 @@ public partial class App : Application
         Listen(showPreview, () => window.OpenFromWidgetAsync(preview: true));
         window.Show();
         viewModel.Games.Recover();
-        viewModel.Monitor.ShowProcesses = true;
         viewModel.Monitor.Start();
         if (preview) _ = window.OpenFromWidgetAsync(preview: true);
     }

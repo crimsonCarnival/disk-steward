@@ -16,9 +16,10 @@ public partial class WindowsSpacePage : UserControl
     private static WindowsSpaceRow Row(object sender) => (WindowsSpaceRow)((FrameworkElement)sender).DataContext;
 
     // Measuring walks several folders, so only the first visit does it on its own.
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (_loaded) return;
+        if (!IsVisible || _loaded) return;
         _loaded = true;
         await Model.LoadAsync();
     }

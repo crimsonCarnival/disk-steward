@@ -20,7 +20,11 @@ public partial class RecycleBinPage : UserControl
 
     private RecycleBinViewModel Model => (RecycleBinViewModel)DataContext;
 
-    private async void OnLoaded(object sender, RoutedEventArgs e) => await Model.ReloadAsync();
+    // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible) await Model.ReloadAsync();
+    }
 
     private async void OnPurge(object sender, RoutedEventArgs e)
     {
