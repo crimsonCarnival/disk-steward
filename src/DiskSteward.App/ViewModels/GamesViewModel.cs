@@ -82,9 +82,11 @@ public sealed class GamesViewModel : Observable
     public async Task LoadAsync()
     {
         var plans = await Task.Run(() => SystemSettings.ForThisPc().Describe("power.plan"));
+        var chosen = NewPlan; // Clearing the list also clears the choice in its box.
         Plans.Clear();
         Plans.Add(new SettingChoice("", Loc.T("games.plan.keep")));
         foreach (var plan in plans.Choices ?? []) Plans.Add(plan);
+        NewPlan = Plans.Any(p => p.Value == chosen) ? chosen : "";
         _plans = plans.Choices?.Count ?? 0;
         _plan = SettingText.Value("power.plan", plans.Value);
         _gameMode = _settings.Read(SystemSettings.GameMode);

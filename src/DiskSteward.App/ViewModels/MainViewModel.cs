@@ -188,6 +188,7 @@ public sealed class MainViewModel : WorkingViewModel
 
     private void LoadDrives()
     {
+        var path = ScanPath; // Clearing the list makes its box write back an empty path.
         Drives.Clear();
         ScanRoots.Clear();
         foreach (var drive in DriveInfo.GetDrives())
@@ -200,6 +201,7 @@ public sealed class MainViewModel : WorkingViewModel
             }
             catch (IOException) { } // Removed while listing.
         }
+        ScanPath = path;
     }
 
     private DriveRow ToRow(DriveInfo drive)
