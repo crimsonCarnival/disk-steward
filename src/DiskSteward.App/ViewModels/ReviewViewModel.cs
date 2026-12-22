@@ -44,6 +44,12 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
     public ObservableCollection<ReviewRow> Rows { get; } = [];
 
+    /// <summary>The kind of change being applied, so only the button that started it shows it.</summary>
+    public string Work { get; private set; } = "";
+    public int Applied { get; private set; }
+    public int Total { get; private set; }
+    public bool CanCancel => _run is { IsCancellationRequested: false };
+
     private bool _isRunning;
     public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanApply)); } }
     public bool IsIdle => !IsRunning;
@@ -112,6 +118,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     {
         if (_run is null) return;
         _run.Cancel();
+        Notify(nameof(CanCancel));
         Result = Loc.T("review.stopping");
     }
 
@@ -131,19 +138,23 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         var rows = Selected.ToDictionary(r => r.Change!.Id);
         if (IsRunning || rows.Count == 0) return;
 
-        Result = Loc.F("optimization.progress", 0, rows.Count);
-        IsRunning = true;
+        (Work, Applied, Total) = (kind.ToString(), 0, rows.Count);
+        Result = Loc.F("optimization.progress", 0, Total);
         using var source = _run = new CancellationTokenSource();
+        IsRunning = true;
+        Notify(string.Empty);
         try
         {
             var changes = ForButton(rows.Values.Select(r => r.Change!), kind);
             // Only the permanent-delete button, after its own confirmation, fills this set.
             HashSet<Guid> approved = kind == ChangeKind.PermanentDelete ? [.. rows.Keys] : [];
-            var applied = 0;
             var progress = new Progress<ActionRecord>(a =>
             {
                 rows[a.Id].Report(a);
-                if (IsRunning && !source.IsCancellationRequested) Result = Loc.F("optimization.progress", ++applied, rows.Count);
+                if (!IsRunning) return;
+                Applied++;
+                Notify(nameof(Applied));
+                if (!source.IsCancellationRequested) Result = Loc.F("optimization.progress", Applied, Total);
             });
             var volumes = SpaceAccounting.Volumes(changes);
             var (run, before, after) = await Sta.Run(() =>
@@ -167,7 +178,9 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         finally
         {
             _run = null;
+            Work = "";
             IsRunning = false;
+            Notify(nameof(Work));
             SelectionChanged();
         }
     }

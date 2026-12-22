@@ -837,5 +837,4 @@
   <data name="move.progress" xml:space="preserve"><value>Moving: {0} of {1}</value></data>
   <data name="busy.canceled" xml:space="preserve"><value>Canceled.</value></data>
   <data name="review.nothingPicked" xml:space="preserve"><value>Nothing is selected. Select the items you want to review first.</value></data>
-  <data name="dev.running" xml:space="preserve"><value>Working...</value></data>
 </root>

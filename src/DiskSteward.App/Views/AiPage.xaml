@@ -10,6 +10,7 @@
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{app:T ai.addFolder}" Click="OnAddFolder" IsEnabled="{Binding IsIdle}"
+                        app:Busy.On="ai.scanning" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.searching}"
                         VerticalAlignment="Top" Margin="0,0,8,0"/>
                 <StackPanel Orientation="Horizontal">
                     <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.AiFiles}"/>
@@ -75,11 +76,11 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-            <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <ContentControl Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,0,0,4"/>
             <WrapPanel>
-                <Button Content="{app:T ai.open}" Click="OnOpen" Margin="0,4,8,0"/>
-                <Button Content="{app:T ai.reveal}" Click="OnReveal" Margin="0,4,8,0"/>
-                <Button Content="{app:T ai.selectAll}" Click="OnSelectAll" Margin="0,4,8,0"/>
+                <Button Content="{app:T ai.open}" Click="OnOpen" IsEnabled="{Binding SelectedItem, ElementName=List, Converter={StaticResource NotNull}}" Margin="0,4,8,0"/>
+                <Button Content="{app:T ai.reveal}" Click="OnReveal" IsEnabled="{Binding SelectedItem, ElementName=List, Converter={StaticResource NotNull}}" Margin="0,4,8,0"/>
+                <Button Content="{app:T ai.selectAll}" Click="OnSelectAll" IsEnabled="{Binding IsIdle}" Margin="0,4,8,0"/>
                 <Button Content="{app:T ai.remove}" Click="OnRemove" IsEnabled="{Binding IsIdle}" Margin="0,4,12,0"/>
                 <TextBlock Text="{Binding Shown, Mode=OneWay}" Style="{StaticResource Secondary}" VerticalAlignment="Center"/>
             </WrapPanel>
@@ -113,6 +114,8 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <TextBlock Text="{Binding EmptyHint, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+            <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=List}"/>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"
                           AutomationProperties.Name="{app:T scan.resize}"/>
             <TextBox Grid.Column="2" Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"

@@ -45,8 +45,6 @@ public partial class FolderScanPage : UserControl
     private static string? Dropped(DragEventArgs e) =>
         e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } paths && Directory.Exists(paths[0]) ? paths[0] : null;
 
-    private void OnCancel(object sender, RoutedEventArgs e) => Model.Cancel();
-
     private void OnUp(object sender, RoutedEventArgs e) => Model.Up();
 
     // A click can reach a button WPF has just removed (opening a crumb rebuilds the trail), whose DataContext is then

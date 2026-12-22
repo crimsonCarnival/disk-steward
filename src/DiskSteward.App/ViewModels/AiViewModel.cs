@@ -49,7 +49,7 @@ public sealed record ToolTotal(string Tool, string Folder, long Bytes)
     }
 }
 
-public sealed class AiViewModel : Observable
+public sealed class AiViewModel : WorkingViewModel
 {
     private static readonly int[] HistoryAges = [30, 90, AiFiles.MinimumHistoryAgeDays];
     private static readonly string Profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -69,9 +69,13 @@ public sealed class AiViewModel : Observable
     public ObservableCollection<ToolTotal> Totals { get; } = [];
     public bool Loaded { get; private set; }
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); Notify(nameof(Message)); } }
-    public bool IsIdle => !IsBusy;
+    public override string PageKey => "nav.ai";
+
+    protected override void BusyChanged()
+    {
+        base.BusyChanged();
+        Notify(nameof(EmptyHint));
+    }
 
     private int _kindIndex;
     public int KindIndex
@@ -91,7 +95,9 @@ public sealed class AiViewModel : Observable
 
     public bool IsHistory => (AiKind)KindIndex == AiKind.History;
     public string Note => IsHistory ? Loc.T("ai.history.note") : "";
-    public string Message => IsBusy ? Loc.T("ai.scanning") : _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+
+    public string EmptyHint => Loaded && IsIdle && _view.IsEmpty ? Loc.T("ai.empty") : "";
 
     public string Shown
     {
@@ -107,7 +113,7 @@ public sealed class AiViewModel : Observable
     public async Task LoadAsync()
     {
         if (IsBusy) return;
-        IsBusy = true;
+        using var job = Begin("ai.scanning");
         try
         {
             var projects = _projects.ToArray();
@@ -128,7 +134,6 @@ public sealed class AiViewModel : Observable
         }
         finally
         {
-            IsBusy = false;
             Notify(nameof(Shown));
         }
     }
@@ -184,6 +189,7 @@ public sealed class AiViewModel : Observable
     {
         foreach (var row in Rows.Where(r => !System.IO.File.Exists(r.Path)).ToList()) Rows.Remove(row);
         Notify(nameof(Shown));
+        Notify(nameof(EmptyHint));
     }
 
     public void Refresh()
@@ -212,5 +218,6 @@ public sealed class AiViewModel : Observable
         _view.Refresh();
         Preview = "";
         Notify(nameof(Shown));
+        Notify(nameof(EmptyHint));
     }
 }

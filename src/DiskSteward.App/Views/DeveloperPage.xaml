@@ -8,8 +8,17 @@
         <DataTemplate x:Key="ActionItem">
             <DockPanel Margin="0,4">
                 <Button DockPanel.Dock="Right" Content="{Binding ActionText, Mode=OneWay}" Click="OnAction"
-                        IsEnabled="{Binding CanAct, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
-                        AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
+                        app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.clearing}"
+                        app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
+                        AutomationProperties.HelpText="{Binding Name, Mode=OneWay}">
+                    <Button.IsEnabled>
+                        <MultiBinding Converter="{StaticResource All}">
+                            <Binding Path="CanAct" Mode="OneWay"/>
+                            <Binding Path="DataContext.IsIdle" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                        </MultiBinding>
+                    </Button.IsEnabled>
+                </Button>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Figure}"
                            FontSize="18" VerticalAlignment="Center"/>
                 <StackPanel>
@@ -65,20 +74,21 @@
                     IsEnabled="{Binding IsIdle}" Margin="8,0,0,8" VerticalAlignment="Top"/>
             <ContentControl Style="{StaticResource Notice}" Content="{Binding ElevatedNote, Mode=OneWay}"/>
         </DockPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" MaxHeight="60"
-                   Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
 
         <TabControl x:Name="Tabs">
             <TabItem Header="{app:T dev.caches}">
                 <DockPanel>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{app:T dev.measure}"
                             Style="{DynamicResource AccentButtonStyle}"
-                            Click="OnMeasure" IsEnabled="{Binding IsIdle}"/>
+                            Click="OnMeasure" IsEnabled="{Binding IsIdle}"
+                            app:Busy.On="dev.measuring" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.measuring}"/>
                     <Grid>
                         <ListBox x:Name="CacheList" ItemsSource="{Binding Caches}" ItemContainerStyle="{StaticResource PathRow}"
                                  ItemTemplate="{StaticResource ActionItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  AutomationProperties.Name="{app:T dev.caches}"/>
                         <TextBlock Text="{Binding CachesEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=CacheList}"/>
                     </Grid>
                 </DockPanel>
             </TabItem>
@@ -94,6 +104,7 @@
                         <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}" Click="OnReviewProjects"
                                 IsEnabled="{Binding IsIdle}"/>
                         <Button HorizontalAlignment="Left" Content="{app:T dev.projects.choose}" Click="OnChooseProjects"
+                                app:Busy.On="dev.projects.searching" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.searching}"
                                 IsEnabled="{Binding IsIdle}"/>
                     </DockPanel>
                     <Grid>
@@ -117,6 +128,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <TextBlock Text="{Binding ProjectsEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ProjectList}"/>
                     </Grid>
                 </DockPanel>
             </TabItem>
@@ -139,6 +151,7 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock Text="{app:T dev.docker.compact}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,0,0,8"/>
                         <Button HorizontalAlignment="Left" Content="{app:T dev.docker.check}" Click="OnCheckDocker"
+                                app:Busy.On="dev.docker.checking" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.checking}"
                                 IsEnabled="{Binding IsIdle}"/>
                     </StackPanel>
                     <ListBox x:Name="DockerList" ItemsSource="{Binding Docker}" ItemContainerStyle="{StaticResource PathRow}"

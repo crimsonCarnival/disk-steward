@@ -16,35 +16,46 @@
         <app:CategoryBrushConverter x:Key="AreaBrush" Prefix="Brush.Area."/>
         <BooleanToVisibilityConverter x:Key="Visible"/>
 
+        <!-- The same place on every page: what is running on the left, refresh and language on the right. -->
         <DataTemplate x:Key="RefreshStrip">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,8,24,0">
-                <Button Command="NavigationCommands.Refresh" ToolTip="{app:T app.refresh.tip}"
-                        AutomationProperties.Name="{app:T app.refresh}" Margin="0,0,8,0">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{app:T app.refresh}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <ComboBox SelectedIndex="{Binding LanguageIndex}" MinWidth="108"
-                          AutomationProperties.Name="{app:T language.label}">
-                    <ComboBoxItem Content="English"/>
-                    <ComboBoxItem Content="Español"/>
-                </ComboBox>
-            </StackPanel>
+            <DockPanel Margin="24,8,24,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                    <Button Command="NavigationCommands.Refresh" ToolTip="{app:T app.refresh.tip}"
+                            AutomationProperties.Name="{app:T app.refresh}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{app:T app.refresh}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <ComboBox SelectedIndex="{Binding LanguageIndex}" MinWidth="108"
+                              AutomationProperties.Name="{app:T language.label}">
+                        <ComboBoxItem Content="English"/>
+                        <ComboBoxItem Content="Español"/>
+                    </ComboBox>
+                </StackPanel>
+                <Border DataContext="{Binding Activity}" Style="{StaticResource ShownWhenSlow}" CornerRadius="6" BorderThickness="1"
+                        Visibility="{Binding IsBusy, Converter={StaticResource Visible}, Mode=OneWay}"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}">
+                    <DockPanel Margin="12,0,4,0">
+                        <Control DockPanel.Dock="Left" Style="{StaticResource Spinner}" Margin="0,0,12,0"
+                                 Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                        <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel" Padding="8,2" MinHeight="0"
+                                VerticalAlignment="Center" Margin="8,0,0,0"
+                                Visibility="{Binding CanCancel, Converter={StaticResource Visible}, Mode=OneWay}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding More, Mode=OneWay}" ToolTip="{app:T busy.more.tip}"
+                                   Style="{StaticResource Secondary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Elapsed, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                   VerticalAlignment="Center" Margin="8,0,4,0"/>
+                        <TextBlock Text="{Binding Text, Mode=OneWay}" ToolTip="{Binding Text, Mode=OneWay}" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="StatusStrip">
-            <DockPanel Margin="24,0,24,8">
-                <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel"
-                        Visibility="{Binding IsBusy, Converter={StaticResource Visible}, Mode=OneWay}"/>
-                <ProgressBar DockPanel.Dock="Right" Width="140" Height="4" Margin="12,0" VerticalAlignment="Center"
-                             Visibility="{Binding IsBusy, Converter={StaticResource Visible}, Mode=OneWay}"
-                             IsIndeterminate="{Binding IsBusy, Mode=OneWay}"
-                             AutomationProperties.Name="{Binding Status, Mode=OneWay}"/>
-                <TextBlock Text="{Binding Status, Mode=OneWay}" Style="{StaticResource Secondary}" TextWrapping="NoWrap"
-                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                           AutomationProperties.LiveSetting="Polite"/>
-            </DockPanel>
+            <ContentControl Content="{Binding Status, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="24,0,24,12"/>
         </DataTemplate>
 
     </Window.Resources>
@@ -143,6 +154,8 @@
 
                                             <DockPanel Margin="0,8,0,0">
                                                 <Button DockPanel.Dock="Right" Content="{Binding ScanText, Mode=OneWay}" Click="OnMapDrive"
+                                                        app:Busy.On="{Binding Root}" app:Busy.Text="{app:T busy.scanning}"
+                                                        app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         Style="{DynamicResource AccentButtonStyle}"
                                                         IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
@@ -181,6 +194,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}"
                                     Content="{app:T optimization.start}" Click="OnOptimize" IsEnabled="{Binding IsIdle}"
+                                    app:Busy.On="storage.analyzing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.analyzing}"
                                     MinWidth="120" VerticalAlignment="Center" Margin="16,0,0,0"/>
                             <StackPanel>
                                 <TextBlock Text="{app:T dashboard.cleanup.title}" Style="{StaticResource Strong}" FontSize="16"/>
@@ -227,13 +241,14 @@
         </TabItem>
 
         <!-- Storage -->
-        <TabItem x:Name="StorageTab" Style="{StaticResource RailItem}" Tag="&#xEDA2;" Header="{app:T nav.storage}"
+        <TabItem x:Name="StorageTab" app:Busy.IsPageBusy="{Binding IsBusy}" Style="{StaticResource RailItem}" Tag="&#xEDA2;" Header="{app:T nav.storage}"
                  AutomationProperties.Name="{app:T nav.storage}">
             <DockPanel Margin="{StaticResource PageMargin}">
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="{app:T nav.storage}" Style="{StaticResource PageTitle}"/>
                     <DockPanel Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right" Content="{app:T storage.scan.start}" Click="OnScan"
+                                app:Busy.On="busy.scanning" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.scanning}"
                                 Style="{DynamicResource AccentButtonStyle}" IsEnabled="{Binding IsIdle}" Margin="8,0,0,0"/>
                         <Button DockPanel.Dock="Right" Content="{app:T storage.scan.browse}" Click="OnBrowse"
                                 IsEnabled="{Binding IsIdle}" Margin="8,0,0,0"/>
@@ -380,10 +395,14 @@
                                                 <DataTrigger Binding="{Binding HasItems, ElementName=LargeList}" Value="False">
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                                <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=LargeList}"/>
                             </Grid>
                         </DockPanel>
                     </TabItem>
@@ -394,7 +413,8 @@
                                 <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}"
                                         Click="OnReviewDuplicates" IsEnabled="{Binding IsIdle}"/>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="{app:T storage.duplicates.find}" Click="OnFindDuplicates" IsEnabled="{Binding IsIdle}"/>
+                                    <Button Content="{app:T storage.duplicates.find}" Click="OnFindDuplicates" IsEnabled="{Binding IsIdle}"
+                                            app:Busy.On="storage.duplicates.searching" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.comparing}"/>
                                     <Label Content="{app:T storage.duplicates.limit}" Target="{Binding ElementName=DuplicateLimit}"
                                            VerticalAlignment="Center" Margin="12,0,0,0"/>
                                     <ComboBox x:Name="DuplicateLimit" ItemsSource="{Binding DuplicateSizes, Mode=OneWay}" SelectedValuePath="Value"
@@ -416,10 +436,14 @@
                                                 <DataTrigger Binding="{Binding HasItems, ElementName=DuplicateList}" Value="False">
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                                <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=DuplicateList}"/>
                             </Grid>
                         </DockPanel>
                     </TabItem>
@@ -430,6 +454,7 @@
                                 <Button DockPanel.Dock="Right" Content="{app:T storage.review.selected}"
                                         Click="OnReviewRecommendations" IsEnabled="{Binding IsIdle}"/>
                                 <Button HorizontalAlignment="Left" Content="{app:T storage.analyze}" Click="OnAnalyze"
+                                        app:Busy.On="storage.analyzing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.analyzing}"
                                         IsEnabled="{Binding IsIdle}"/>
                             </DockPanel>
                             <Grid>
@@ -467,10 +492,14 @@
                                                 <DataTrigger Binding="{Binding HasItems, ElementName=RecommendationList}" Value="False">
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                                <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=RecommendationList}"/>
                             </Grid>
                         </DockPanel>
                     </TabItem>
@@ -541,10 +570,14 @@
                                             <DataTrigger Binding="{Binding HasItems, ElementName=SkippedList}" Value="False">
                                                 <Setter Property="Visibility" Value="Visible"/>
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
+                            <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=SkippedList}"/>
                         </Grid>
                     </TabItem>
                 </TabControl>
@@ -552,35 +585,35 @@
         </TabItem>
 
         <!-- Recycle Bin -->
-        <TabItem x:Name="FolderTab" Style="{StaticResource RailItem}" Tag="&#xE8B7;" Header="{app:T nav.folders}">
+        <TabItem x:Name="FolderTab" app:Busy.IsPageBusy="{Binding FolderScan.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE8B7;" Header="{app:T nav.folders}">
             <views:FolderScanPage DataContext="{Binding FolderScan}"/>
         </TabItem>
 
-        <TabItem x:Name="UnusedTab" Style="{StaticResource RailItem}" Tag="&#xE823;" Header="{app:T nav.unused}">
+        <TabItem x:Name="UnusedTab" app:Busy.IsPageBusy="{Binding Unused.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE823;" Header="{app:T nav.unused}">
             <views:UnusedPage x:Name="UnusedView" DataContext="{Binding Unused}"/>
         </TabItem>
 
-        <TabItem x:Name="BinTab" Style="{StaticResource RailItem}" Tag="&#xE74D;" Header="{app:T nav.bin}"
+        <TabItem x:Name="BinTab" app:Busy.IsPageBusy="{Binding RecycleBin.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE74D;" Header="{app:T nav.bin}"
                  AutomationProperties.Name="{app:T nav.bin}">
             <views:RecycleBinPage DataContext="{Binding RecycleBin}"/>
         </TabItem>
 
         <!-- Developer -->
-        <TabItem x:Name="DeveloperTab" Style="{StaticResource RailItem}" Tag="&#xE943;" Header="{app:T nav.developer}"
+        <TabItem x:Name="DeveloperTab" app:Busy.IsPageBusy="{Binding Developer.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE943;" Header="{app:T nav.developer}"
                  AutomationProperties.Name="{app:T nav.developer}">
             <views:DeveloperPage x:Name="DeveloperView" DataContext="{Binding Developer}"/>
         </TabItem>
 
         <!-- Storage Sense -->
-        <TabItem x:Name="AiTab" Style="{StaticResource RailItem}" Tag="&#xE99A;" Header="{app:T nav.ai}">
+        <TabItem x:Name="AiTab" app:Busy.IsPageBusy="{Binding Ai.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE99A;" Header="{app:T nav.ai}">
             <views:AiPage DataContext="{Binding Ai}"/>
         </TabItem>
 
-        <TabItem x:Name="TasksTab" Style="{StaticResource RailItem}" Tag="&#xE9D9;" Header="{app:T nav.tasks}">
+        <TabItem x:Name="TasksTab" app:Busy.IsPageBusy="{Binding Tasks.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE9D9;" Header="{app:T nav.tasks}">
             <views:TasksPage x:Name="TasksView" DataContext="{Binding Tasks}"/>
         </TabItem>
 
-        <TabItem x:Name="WindowsTab" Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
+        <TabItem x:Name="WindowsTab" app:Busy.IsPageBusy="{Binding WindowsSpace.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE713;" Header="{app:T nav.sense}"
                  AutomationProperties.Name="{app:T nav.sense}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel Margin="{StaticResource PageMargin}">
@@ -598,13 +631,13 @@
         </TabItem>
 
         <!-- Power, effects, privacy and Windows features -->
-        <TabItem x:Name="SystemTab" Style="{StaticResource RailItem}" Tag="&#xE9E9;" Header="{app:T nav.system}"
+        <TabItem x:Name="SystemTab" app:Busy.IsPageBusy="{Binding Tuning.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE9E9;" Header="{app:T nav.system}"
                  AutomationProperties.Name="{app:T nav.system}">
             <views:SystemPage x:Name="SystemView" DataContext="{Binding Tuning}"/>
         </TabItem>
 
         <!-- History -->
-        <TabItem x:Name="HistoryTab" Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
+        <TabItem x:Name="HistoryTab" app:Busy.IsPageBusy="{Binding History.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE81C;" Header="{app:T nav.history}"
                  AutomationProperties.Name="{app:T nav.history}">
             <DockPanel Margin="{StaticResource PageMargin}">
                 <TextBlock DockPanel.Dock="Top" Text="{app:T nav.history}" Style="{StaticResource PageTitle}"/>
@@ -613,14 +646,16 @@
                     <TextBox Text="{Binding History.Filter, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="{app:T history.filter}"/>
                 </DockPanel>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding History.Result, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
-                           AutomationProperties.LiveSetting="Polite"/>
-                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <ContentControl DockPanel.Dock="Bottom" Content="{Binding History.Result, Mode=OneWay}" Style="{StaticResource Outcome}"
+                                Margin="0,8,0,0"/>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" IsEnabled="{Binding History.IsIdle}">
                     <Button DockPanel.Dock="Right" Content="{app:T history.clear}" Click="OnClearHistory"/>
                     <WrapPanel>
                         <Button Content="{app:T history.undo.action}" Click="OnUndoAction" Margin="0,0,8,0"
+                                app:Busy.On="action" app:Busy.Work="{Binding History.WorkTarget}" app:Busy.Text="{app:T busy.undoing}"
                                 IsEnabled="{Binding SelectedItem.CanUndo, ElementName=HistoryList, FallbackValue=False, Mode=OneWay}"/>
                         <Button Content="{app:T history.undo.run}" Click="OnUndoRun"
+                                app:Busy.On="run" app:Busy.Work="{Binding History.WorkTarget}" app:Busy.Text="{app:T busy.undoing}"
                                 IsEnabled="{Binding SelectedItem.CanUndo, ElementName=HistoryList, FallbackValue=False, Mode=OneWay}"/>
                     </WrapPanel>
                 </DockPanel>

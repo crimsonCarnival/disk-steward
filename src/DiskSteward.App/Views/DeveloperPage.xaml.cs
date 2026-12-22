@@ -96,8 +96,7 @@ public partial class DeveloperPage : UserControl
 
     private async void OnReviewProjects(object sender, RoutedEventArgs e)
     {
-        var selected = Model.SelectedProjects();
-        if (selected.Count > 0) await ReviewAsync(selected);
+        await ReviewAsync(Model.SelectedProjects()); // With nothing ticked, the review says so.
     }
 
     private async Task ReviewAsync(IReadOnlyList<Candidate> candidates)

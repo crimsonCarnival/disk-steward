@@ -39,8 +39,7 @@
             </DockPanel>
             <TextBlock Text="{app:T tasks.search.hint}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
             <TabItem Header="{app:T tasks.processes}">
                 <DockPanel>
@@ -68,6 +67,8 @@
                         <TextBlock Grid.Column="4" Text="{app:T tasks.col.io}" Style="{StaticResource Secondary}" FontSize="12" HorizontalAlignment="Right"
                                    ToolTip="{app:T monitor.ioNote}"/>
                     </Grid>
+                    <Grid>
+                    <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ProcessList}"/>
                     <ListBox x:Name="ProcessList" ItemsSource="{Binding Processes}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="{app:T tasks.processes}">
@@ -94,6 +95,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 
@@ -113,7 +115,14 @@
                         </WrapPanel>
                     </StackPanel>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.toggle}" Click="OnToggleStartup"
-                            Margin="0,8,0,0"/>
+                            Margin="0,8,0,0" app:Busy.On="system.changing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.changing}">
+                        <Button.IsEnabled>
+                            <MultiBinding Converter="{StaticResource All}">
+                                <Binding Path="IsIdle"/>
+                                <Binding Path="HasPick" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                            </MultiBinding>
+                        </Button.IsEnabled>
+                    </Button>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="2*"/>
@@ -124,6 +133,7 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup}"/>
                         <TextBlock Grid.Row="1" Text="{app:T tasks.startup.signIn}" Style="{StaticResource Strong}" Margin="0,12,0,4"/>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=SignInList}" Grid.Row="2"/>
                         <ListBox Grid.Row="2" x:Name="SignInList" ItemsSource="{Binding SignInTasks}" ItemTemplate="{StaticResource Entry}" SelectionChanged="OnPick"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                                  AutomationProperties.Name="{app:T tasks.startup.signIn}"/>
@@ -136,10 +146,20 @@
                     <TextBlock DockPanel.Dock="Top" Text="{app:T tasks.scheduled.note}" Style="{StaticResource Secondary}"
                                FontSize="12" Margin="0,8"/>
                     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Content="{app:T tasks.toggle}" Click="OnToggleScheduled"
-                            Margin="0,8,0,0"/>
+                            Margin="0,8,0,0" app:Busy.On="system.changing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.changing}">
+                        <Button.IsEnabled>
+                            <MultiBinding Converter="{StaticResource All}">
+                                <Binding Path="IsIdle"/>
+                                <Binding Path="SelectedItem" ElementName="ScheduledList" Converter="{StaticResource NotNull}"/>
+                            </MultiBinding>
+                        </Button.IsEnabled>
+                    </Button>
+                    <Grid>
+                    <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ScheduledList}"/>
                     <ListBox x:Name="ScheduledList" ItemsSource="{Binding Scheduled}" ItemTemplate="{StaticResource Entry}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                              AutomationProperties.Name="{app:T tasks.scheduled}"/>
+                    </Grid>
                 </DockPanel>
             </TabItem>
         </TabControl>

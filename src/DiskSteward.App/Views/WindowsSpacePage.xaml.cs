@@ -40,7 +40,7 @@ public partial class WindowsSpacePage : UserControl
     private async void OnReview(object sender, RoutedEventArgs e)
     {
         if (Window.GetWindow(this) is not MainWindow window) return;
-        var files = await Task.Run(Model.ShaderFiles);
+        var files = await Model.ShaderFilesAsync();
         await window.ReviewAsync(files);
         await Model.LoadAsync();
     }

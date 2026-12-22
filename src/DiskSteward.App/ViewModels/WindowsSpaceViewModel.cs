@@ -41,55 +41,43 @@ public sealed class WindowsSpaceRow(WindowsSpaceItem item, bool elevated, string
 }
 
 /// <summary>Space Windows manages itself, measured and cleaned with Windows' own tools (STO-17).</summary>
-public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, Action changed) : Observable
+public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, Action changed) : WorkingViewModel
 {
     public const string PreviousWindowsPage = "ms-settings:storagesense";
 
     private readonly WindowsSpace _space = WindowsSpace.ForThisPc(elevated);
     private Func<string>? _message; // Built again on a language change.
-    private bool _busy;
 
     public ObservableCollection<WindowsSpaceRow> Rows { get; } = [];
-    public string Message => _message?.Invoke() ?? "";
-    public bool IsIdle => !_busy;
+    protected override string Outcome => _message?.Invoke() ?? "";
+    public override string PageKey => "nav.sense";
     public bool CanElevate => !elevated;
 
     public async Task LoadAsync()
     {
-        if (_busy) return;
-        Busy(true);
-        try
-        {
-            var report = Rows.FirstOrDefault(r => r.Kind == WindowsSpaceKind.ComponentStore)?.Report;
-            var (items, hibernation) = await Task.Run(() =>
-                (_space.Measure(CancellationToken.None), SystemSettings.ForThisPc().Read("power.hibernate")));
-            Rows.Clear();
-            foreach (var item in items) Rows.Add(new WindowsSpaceRow(item, elevated, hibernation) { Report = report });
-        }
-        finally { Busy(false); }
+        if (IsBusy) return;
+        using var job = Begin("windows.measuring");
+        var report = Rows.FirstOrDefault(r => r.Kind == WindowsSpaceKind.ComponentStore)?.Report;
+        var (items, hibernation) = await Task.Run(() =>
+            (_space.Measure(CancellationToken.None), SystemSettings.ForThisPc().Read("power.hibernate")));
+        Rows.Clear();
+        foreach (var item in items) Rows.Add(new WindowsSpaceRow(item, elevated, hibernation) { Report = report });
     }
 
     public async Task AnalyzeAsync()
     {
-        if (_busy || Rows.FirstOrDefault(r => r.CanAnalyze) is not { } row) return;
-        Busy(true);
-        Say("windows.analyzing");
-        try
-        {
-            row.Report = await Task.Run(() => _space.AnalyzeComponentStore(CancellationToken.None));
-            row.Refresh();
-            Say(row.Report is null ? "windows.failed" : "windows.analyzed", row.Name);
-        }
-        finally { Busy(false); }
+        if (IsBusy || Rows.FirstOrDefault(r => r.CanAnalyze) is not { } row) return;
+        using var job = Begin("windows.analyzing");
+        row.Report = await Task.Run(() => _space.AnalyzeComponentStore(CancellationToken.None));
+        row.Refresh();
+        Say(row.Report is null ? "windows.failed" : "windows.analyzed", row.Name);
     }
 
     /// <summary>Runs Windows' own cleanup. The caller has already had the user confirm it cannot be undone.</summary>
     public async Task CleanAsync(WindowsSpaceRow row)
     {
-        if (_busy || !row.CanClean) return;
-        Busy(true);
-        Say("windows.cleaning", row.Name);
-        try
+        if (IsBusy || !row.CanClean) return;
+        using (Begin("windows.cleaning", row.Kind.ToString(), args: row.Name))
         {
             var root = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))!;
             var before = SpaceAccounting.FreeOnDisk(root);
@@ -103,31 +91,29 @@ public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, A
             Notify(nameof(Message));
             changed();
         }
-        finally { Busy(false); }
         await LoadAsync();
     }
 
     /// <summary>A reversible setting: recorded in history like any other and undone from there.</summary>
     public async Task SetHibernationAsync(string value)
     {
-        if (_busy) return;
-        Busy(true);
-        try
+        if (IsBusy) return;
+        using (Begin("system.changing", nameof(WindowsSpaceKind.Hibernation), args: Loc.T("setting.power.hibernate")))
         {
             var action = await Task.Run(() => new SettingChanger(history, SystemSettings.ForThisPc()).Apply("power.hibernate", value));
             Say(action.Status == ActionStatus.Succeeded ? "system.changed" : "system.failed", Loc.T("setting.power.hibernate"));
             changed();
         }
-        finally { Busy(false); }
         await LoadAsync();
     }
 
-    public IReadOnlyList<Candidate> ShaderFiles()
+    public async Task<IReadOnlyList<Candidate>> ShaderFilesAsync()
     {
+        using var job = Begin("windows.measuring", nameof(WindowsSpaceKind.ShaderCache));
         var folders = Rows.FirstOrDefault(r => r.Kind == WindowsSpaceKind.ShaderCache)?.Item.Folders ?? [];
-        return folders.SelectMany(f => DriveScanner.Scan(f).Files)
+        return await Task.Run(() => folders.SelectMany(f => DriveScanner.Scan(f).Files)
             .Select(f => new Candidate(f.Path, f.Length, "reason.shaderCache"))
-            .ToList();
+            .ToList());
     }
 
     public void Refresh()
@@ -140,11 +126,5 @@ public sealed class WindowsSpaceViewModel(HistoryStore history, bool elevated, A
     {
         _message = () => Loc.F(key, args);
         Notify(nameof(Message));
-    }
-
-    private void Busy(bool busy)
-    {
-        _busy = busy;
-        Notify(nameof(IsIdle));
     }
 }

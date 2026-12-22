@@ -4,7 +4,7 @@ using DiskSteward.Core;
 
 namespace DiskSteward.App.ViewModels;
 
-public sealed class MainViewModel : Observable
+public sealed class MainViewModel : WorkingViewModel
 {
     private const long Mb = 1024 * 1024;
     private long _largeMb = 100, _duplicateMb = 1;
@@ -17,7 +17,6 @@ public sealed class MainViewModel : Observable
     // What the last full scan of each drive found, for the drive map. Kept only while the app runs.
     private readonly Dictionary<string, AreaScan> _maps = new(StringComparer.OrdinalIgnoreCase);
 
-    private CancellationTokenSource? _work;
     private ScanResult? _scan;
     private (string Key, object[] Args)? _status;
 
@@ -43,6 +42,8 @@ public sealed class MainViewModel : Observable
         LoadDrives();
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
         History.Reload();
+        Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, RecycleBin, Developer, Ai, Tasks,
+            WindowsSpace, Tuning, History) { Front = this };
     }
 
     public PathGuard Guard { get; }
@@ -113,9 +114,9 @@ public sealed class MainViewModel : Observable
     private string _scanPath = "";
     public string ScanPath { get => _scanPath; set => Set(ref _scanPath, value); }
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); } }
-    public bool IsIdle => !IsBusy;
+    public override string PageKey => "nav.storage";
+    public PreparingViewModel Preparing { get; } = new();
+    public ActivityViewModel Activity { get; }
 
     public string Status => _status is { } s
         ? Loc.F(s.Key, s.Args.Select(a => a is Bytes b ? Loc.Size(b.Value) : a).ToArray())
@@ -233,30 +234,23 @@ public sealed class MainViewModel : Observable
         return ScanAsync();
     }
 
-    public void Cancel() => _work?.Cancel();
-
     /// <summary>Runs one long operation at a time, off the UI thread.</summary>
-    private async Task RunAsync(Func<CancellationToken, Task> work)
+    private async Task RunAsync(string key, Func<Job, Task> work, string target = "")
     {
         if (IsBusy) return;
-        IsBusy = true;
-        using var source = _work = new CancellationTokenSource();
+        ClearMessage();
+        using var job = Begin(key, target, cancelable: true);
         try
         {
-            await work(source.Token);
+            await work(job);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             SetStatus("storage.scan.failed", e.Message);
         }
-        finally
-        {
-            _work = null;
-            IsBusy = false;
-        }
     }
 
-    public Task ScanAsync() => RunAsync(async ct =>
+    public Task ScanAsync() => RunAsync("busy.scanning", async job =>
     {
         var requested = ScanPath.Trim();
         if (requested.Length == 2 && requested[1] == ':') requested += @"\";
@@ -267,10 +261,8 @@ public sealed class MainViewModel : Observable
         }
         var root = NativeFile.LongPath(Path.GetFullPath(requested));
 
-        var progress = new Progress<ScanProgress>(p =>
-        {
-            if (IsBusy) SetStatus("storage.scan.progress", p.Files, new Bytes(p.Bytes), p.CurrentPath);
-        });
+        var progress = new Progress<ScanProgress>(p => job.Report("storage.scan.progress",
+            p.Files.ToString("N0", Loc.Instance.Culture), Loc.Size(p.Bytes), p.CurrentPath));
         // A canceled scan, or one of a single folder, says nothing about the whole drive.
         var wholeDrive = string.Equals(Path.GetPathRoot(root), root, StringComparison.OrdinalIgnoreCase);
         var fast = UseFastScan && _elevated && wholeDrive;
@@ -282,14 +274,14 @@ public sealed class MainViewModel : Observable
             {
                 try
                 {
-                    result = NtfsScanner.ScanVolume(root, progress, ct);
+                    result = NtfsScanner.ScanVolume(root, progress, job.Token);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
                 {
                     fellBack = e.Message;
                 }
             }
-            result ??= DriveScanner.Scan(root, progress, ct);
+            result ??= DriveScanner.Scan(root, progress, job.Token);
             return (result, wholeDrive && !result.Canceled ? DriveMap.Totals(result.Files, AreaRoots.ForCurrentUser()) : null);
         }, CancellationToken.None);
         if (totals is not null)
@@ -308,7 +300,7 @@ public sealed class MainViewModel : Observable
         await ShowLargeAsync();
         ShowScanText();
         ScanMemory.ReleaseSoon();
-    });
+    }, ScanPath.Trim());
 
     /// <summary>Gathers what other pages already measured; it measures nothing itself except the bin.</summary>
     public void RefreshOverview()
@@ -375,11 +367,10 @@ public sealed class MainViewModel : Observable
         RefreshOverview();
     }
 
-    public Task FindDuplicatesAsync() => RunAsync(async ct =>
+    public Task FindDuplicatesAsync() => RunAsync("storage.duplicates.searching", async job =>
     {
         if (_scan is not { } scan) return;
-        SetStatus("storage.duplicates.searching");
-        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, _duplicateMb * Mb, ct), CancellationToken.None);
+        var result = await Task.Run(() => DuplicateFinder.Find(scan.Files, _duplicateMb * Mb, job.Token), CancellationToken.None);
 
         Duplicates.Clear();
         var group = 0;
@@ -390,17 +381,30 @@ public sealed class MainViewModel : Observable
                 foreach (var path in copy.Paths)
                     Duplicates.Add(new FileRow(path, duplicate.Length, null) { Group = group, Copy = copy });
         }
-        SetStatus("storage.duplicates.done", result.Groups.Count, new Bytes(result.Groups.Sum(g => g.ReclaimableBytes)));
+        if (result.Canceled) SetStatus("busy.canceled");
+        else SetStatus("storage.duplicates.done", result.Groups.Count, new Bytes(result.Groups.Sum(g => g.ReclaimableBytes)));
     });
 
-    public Task AnalyzeAsync() => RunAsync(async ct =>
+    /// <summary>False when it was canceled or something else was running; the earlier findings then stay.</summary>
+    public async Task<bool> AnalyzeAsync()
     {
-        var found = await Task.Run(() => Recommender.Analyze(CleanupLocation.ForCurrentUser(), DateTime.UtcNow, ct),
-            CancellationToken.None);
-        Recommendations.Clear();
-        foreach (var recommendation in found) Recommendations.Add(new RecommendationRow(recommendation));
-        if (found.Count == 0) SetStatus("optimization.nothing");
-    });
+        var analyzed = false;
+        await RunAsync("storage.analyzing", async job =>
+        {
+            var found = await Task.Run(() => Recommender.Analyze(CleanupLocation.ForCurrentUser(), DateTime.UtcNow, job.Token),
+                CancellationToken.None);
+            if (job.Token.IsCancellationRequested)
+            {
+                SetStatus("busy.canceled");
+                return;
+            }
+            analyzed = true;
+            Recommendations.Clear();
+            foreach (var recommendation in found) Recommendations.Add(new RecommendationRow(recommendation));
+            if (found.Count == 0) SetStatus("optimization.nothing");
+        });
+        return analyzed;
+    }
 
     public IReadOnlyList<Candidate> SelectedLargeFiles() =>
         LargeFiles.Where(f => f.IsSelected).Select(LargeCandidate).ToList();
@@ -454,10 +458,10 @@ public sealed class MainViewModel : Observable
     public IReadOnlyList<Candidate> SelectedRecommendations() =>
         Recommendations.Where(r => r.IsSelected).SelectMany(CandidatesOf).ToList();
 
-    /// <summary>One click: everything found, with only the safe kinds ticked. Changes nothing.</summary>
-    public async Task<IReadOnlyList<Candidate>> OptimizeAsync()
+    /// <summary>One click: everything found, with only the safe kinds ticked. Changes nothing. Null when canceled.</summary>
+    public async Task<IReadOnlyList<Candidate>?> OptimizeAsync()
     {
-        await AnalyzeAsync();
+        if (!await AnalyzeAsync()) return null;
         return Recommendations.SelectMany(r => ToCandidates(r.Recommendation, r.Recommendation.Preselected)).ToList();
     }
 

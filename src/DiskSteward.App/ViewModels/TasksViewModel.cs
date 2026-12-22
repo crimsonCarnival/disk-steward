@@ -111,7 +111,7 @@ public sealed record ScheduledRow(ScheduledTaskInfo Info) : ISearchable
     }.Where(s => s.Length > 0));
 }
 
-public sealed class TasksViewModel : Observable
+public sealed class TasksViewModel : WorkingViewModel
 {
     private static readonly int OwnSession = Process.GetCurrentProcess().SessionId;
     private static readonly string Windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
@@ -143,10 +143,11 @@ public sealed class TasksViewModel : Observable
     public ObservableCollection<ScheduledRow> Scheduled { get; } = [];
     /// <summary>Scheduled tasks that start at sign-in or startup, shown beside the startup entries.</summary>
     public ObservableCollection<ScheduledRow> SignInTasks { get; } = [];
+    public override string PageKey => "nav.tasks";
     public string BootText => _boot is { } b ? BootSummary(b.Log, b.Changed) : "";
     public bool CanElevate => !_elevated;
     public const string StartupAppsPage = "ms-settings:startupapps";
-    public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
 
     private SearchQuery _query = SearchQuery.Empty;
     private string _search = "";
@@ -173,6 +174,8 @@ public sealed class TasksViewModel : Observable
     {
         if (_sampling) return;
         _sampling = true;
+        // Only the first reading leaves the list empty; the ones every two seconds after it are not worth announcing.
+        using var job = Processes.Count == 0 ? Begin("tasks.sampling") : null;
         try
         {
             // Version info is read once per program file (cached); windows and services are cheap enough each time.
@@ -258,6 +261,7 @@ public sealed class TasksViewModel : Observable
 
     public async Task LoadScheduledAsync()
     {
+        using var job = Begin("tasks.loading");
         try
         {
             var tasks = await Task.Run(ScheduledTasks.List);
@@ -275,6 +279,8 @@ public sealed class TasksViewModel : Observable
 
     public async Task ToggleAsync(ScheduledRow row)
     {
+        if (IsBusy) return;
+        using var job = Begin("system.changing", args: row.Name);
         var changed = await Task.Run(() => ScheduledTasks.SetEnabled(row.Info.Path, !row.Info.Enabled));
         if (changed) Record(AppSettings.TaskKey(row.Info.Path), row.Info.Enabled);
         Say(changed ? "tasks.scheduled.done" : "tasks.scheduled.denied", row.Name);

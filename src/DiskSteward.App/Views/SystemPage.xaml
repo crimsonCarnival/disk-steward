@@ -5,8 +5,7 @@
              IsVisibleChanged="OnShown">
     <DockPanel Margin="{StaticResource PageMargin}">
         <TextBlock DockPanel.Dock="Top" Text="{app:T nav.system}" Style="{StaticResource PageTitle}"/>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8"
-                   AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl DockPanel.Dock="Top" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,0,0,8"/>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button DockPanel.Dock="Right" Content="{app:T system.restore.open}" Click="OnSystemRestore"/>
             <TextBlock Text="{app:T system.restore.note}" Style="{StaticResource Secondary}" FontSize="12"
@@ -14,8 +13,10 @@
         </DockPanel>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
             <TabItem Header="{app:T system.settings}">
+                <Grid>
+                <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=SettingList}"/>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding Settings}" IsTabStop="False" Margin="0,8,8,0">
+                    <ItemsControl x:Name="SettingList" ItemsSource="{Binding Settings}" IsEnabled="{Binding IsIdle}" IsTabStop="False" Margin="0,8,8,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,8" Padding="{StaticResource CompactCardPadding}">
@@ -48,6 +49,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                </Grid>
             </TabItem>
             <TabItem Header="{app:T system.features}">
                 <DockPanel>
@@ -56,9 +58,12 @@
                         <TextBlock Text="{app:T system.features.impact}" Style="{StaticResource Secondary}" FontSize="12"
                                    TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <Button Content="{Binding FeatureAction}" Click="OnOpenFeatures" HorizontalAlignment="Right"
-                                IsEnabled="{Binding FeatureIdle}"/>
+                                IsEnabled="{Binding IsIdle}"
+                                app:Busy.On="system.features.applying" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.changing}"/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding FeatureNote, Mode=OneWay}" TextWrapping="Wrap"/>
+                    <Grid>
+                    <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=FeatureList}"/>
                     <ListBox x:Name="FeatureList" ItemsSource="{Binding Features}" VirtualizingPanel.IsVirtualizing="True"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
                              ItemContainerStyle="{StaticResource PathRow}" AutomationProperties.Name="{app:T system.features}">
@@ -75,6 +80,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </Grid>
                 </DockPanel>
             </TabItem>
         </TabControl>

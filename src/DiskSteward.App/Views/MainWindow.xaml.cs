@@ -13,13 +13,21 @@ namespace DiskSteward.App.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
-    private bool _refreshingPage;
+    private bool _refreshingPage, _frontBusy;
 
     public MainWindow(MainViewModel model)
     {
         InitializeComponent();
         DataContext = _model = model;
         AddMenus();
+        // The Refresh button waits for the open page, and nothing else would make WPF ask about it again.
+        _model.Activity.PropertyChanged += (_, _) =>
+        {
+            var busy = _model.Activity.Front is { IsBusy: true };
+            if (busy == _frontBusy) return;
+            _frontBusy = busy;
+            CommandManager.InvalidateRequerySuggested();
+        };
         Loaded += (_, _) => _model.RefreshOverview();
         IsVisibleChanged += (_, _) => WatchProcesses();
         StateChanged += (_, _) => WatchProcesses();
@@ -70,8 +78,8 @@ public partial class MainWindow : Window
 
     private IEnumerable<MenuEntry?> HistoryMenu(HistoryRow row) =>
     [
-        new(Loc.T("history.undo.action"), async () => await UndoAsync(row), row.CanUndo),
-        new(Loc.T("history.undo.run"), async () => await _model.History.UndoAsync(row, wholeRun: true), row.CanUndo),
+        new(Loc.T("history.undo.action"), async () => await UndoAsync(row), row.CanUndo && _model.History.IsIdle),
+        new(Loc.T("history.undo.run"), async () => await _model.History.UndoAsync(row, wholeRun: true), row.CanUndo && _model.History.IsIdle),
         null,
         new(Loc.T("history.copy"), () => RowMenu.Copy(row.Details)),
         // Settings and maintenance runs have a name, not a path.
@@ -87,7 +95,7 @@ public partial class MainWindow : Window
     internal void RequestElevation()
     {
         if (RestartAsAdministrator is null || _model.IsElevated) return;
-        if (_model.IsBusy || _model.Games.InSession)
+        if (_model.Activity.IsBusy || _model.Games.InSession)
         {
             _model.ShowMessage("elevation.busy");
             return;
@@ -130,7 +138,7 @@ public partial class MainWindow : Window
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
-        if (preview && IsEnabled && !_model.IsBusy) await ReviewAsync(await _model.OptimizeAsync());
+        if (preview && IsEnabled && !_model.IsBusy) await OptimizeAsync();
     }
 
     /// <summary>
@@ -164,28 +172,31 @@ public partial class MainWindow : Window
         _model.Monitor.Dispose();
     }
 
-    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates)
+    private async Task OptimizeAsync()
+    {
+        if (await _model.OptimizeAsync() is { } found) await ReviewAsync(found, "optimization.nothing");
+    }
+
+    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked")
     {
         if (candidates.Count == 0)
         {
-            _model.ShowMessage("optimization.nothing");
+            _model.ShowMessage(whenEmpty);
             return;
         }
 
         var review = new ReviewViewModel(_model.Guard, _model.Store);
         // Thousands of files take a moment to inspect. Block input so a second preview cannot start.
-        _model.ShowMessage("optimization.preparing");
         Mouse.OverrideCursor = Cursors.Wait;
         IsEnabled = false;
         try
         {
-            await review.LoadAsync(candidates);
+            await _model.Preparing.RunAsync(() => review.LoadAsync(candidates));
         }
         finally
         {
             IsEnabled = true;
             Mouse.OverrideCursor = null;
-            _model.ClearMessage();
         }
 
         new ReviewWindow(review) { Owner = this }.ShowDialog();
@@ -197,13 +208,32 @@ public partial class MainWindow : Window
     private void OnPageChanged(object sender, SelectionChangedEventArgs e)
     {
         // Lists and tabs inside a page raise the same event.
-        if (e.OriginalSource == Nav && _model is not null) WatchProcesses();
+        if (e.OriginalSource == Nav && _model is not null)
+        {
+            WatchProcesses();
+            _model.Activity.Front = FrontPage();
+        }
         if (e.OriginalSource == Nav && Nav.SelectedIndex == 0) _model?.RefreshOverview();
         if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
     }
 
+    private WorkingViewModel? FrontPage() => Nav.SelectedItem switch
+    {
+        var tab when tab == FolderTab => _model.FolderScan,
+        var tab when tab == UnusedTab => _model.Unused,
+        var tab when tab == BinTab => _model.RecycleBin,
+        var tab when tab == DeveloperTab => _model.Developer,
+        var tab when tab == AiTab => _model.Ai,
+        var tab when tab == TasksTab => _model.Tasks,
+        var tab when tab == WindowsTab => _model.WindowsSpace,
+        var tab when tab == SystemTab => _model.Tuning,
+        var tab when tab == HistoryTab => _model.History,
+        var tab when tab == GamesTab => null,
+        _ => _model, // The dashboard and Storage share the drive scan.
+    };
+
     private void CanRefreshPage(object sender, CanExecuteRoutedEventArgs e) =>
-        e.CanExecute = _model is { IsIdle: true } && !_refreshingPage;
+        e.CanExecute = _model is { IsIdle: true, Activity.Front: not { IsBusy: true } } && !_refreshingPage;
 
     private async void OnRefreshPage(object sender, ExecutedRoutedEventArgs e)
     {
@@ -292,7 +322,7 @@ public partial class MainWindow : Window
 
     private async void OnScan(object sender, RoutedEventArgs e) => await _model.ScanAsync();
 
-    private void OnCancel(object sender, RoutedEventArgs e) => _model.Cancel();
+    private void OnCancel(object sender, RoutedEventArgs e) => _model.Activity.Cancel();
 
     private void OnBrowse(object sender, RoutedEventArgs e)
     {
@@ -300,7 +330,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog(this) == true) _model.ScanPath = dialog.FolderName;
     }
 
-    private async void OnOptimize(object sender, RoutedEventArgs e) => await ReviewAsync(await _model.OptimizeAsync());
+    private async void OnOptimize(object sender, RoutedEventArgs e) => await OptimizeAsync();
 
     private async void OnFindDuplicates(object sender, RoutedEventArgs e) => await _model.FindDuplicatesAsync();
 

@@ -30,7 +30,7 @@ public sealed class ProjectRow(ProjectFolder folder, string root) : Observable
 
 public sealed record DiskRow(string Path, string Size);
 
-public sealed class DeveloperViewModel : Observable
+public sealed class DeveloperViewModel : WorkingViewModel
 {
     private static readonly string Profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
@@ -66,17 +66,22 @@ public sealed class DeveloperViewModel : Observable
     public ObservableCollection<DiskRow> Disks { get; } = [];
     public IReadOnlyList<DockerUsage> DockerUsage => _report?.Usage ?? [];
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); Notify(nameof(Message)); } }
-    public bool IsIdle => !IsBusy;
+    public override string PageKey => "nav.developer";
 
-    public string Message => IsBusy ? Loc.T("dev.running") : _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override void BusyChanged()
+    {
+        base.BusyChanged();
+        Notify(nameof(CachesEmpty));
+        Notify(nameof(ProjectsEmpty));
+    }
+
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string ElevatedNote => _elevated ? Loc.T("dev.elevated") : "";
     public bool Elevated => _elevated;
     private string? _projectRoot;
-    public string CachesEmpty => Caches.Count == 0 ? Loc.T("dev.caches.empty") : "";
+    public string CachesEmpty => Caches.Count == 0 && !IsBusy ? Loc.T("dev.caches.empty") : "";
     public string DockerStatus => _report is null ? Loc.T("dev.docker.unchecked") : Loc.T($"dev.docker.state.{_report.State}");
-    public string ProjectsEmpty => Projects.Count > 0 ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
+    public string ProjectsEmpty => Projects.Count > 0 || IsBusy ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
     public string DisksEmpty => Disks.Count == 0 ? Loc.T("dev.disks.empty") : "";
 
     public void Refresh()
@@ -128,7 +133,7 @@ public sealed class DeveloperViewModel : Observable
         Notify(nameof(DockerUsage));
     }
 
-    public Task MeasureAsync() => RunAsync(async () =>
+    public Task MeasureAsync() => RunAsync("dev.measuring", async () =>
     {
         (_caches, _folders, _toolchains) = await Task.Run(() => (
             _cleaner.Inspect(),
@@ -141,7 +146,7 @@ public sealed class DeveloperViewModel : Observable
         Build();
     });
 
-    public Task CheckDockerAsync() => RunAsync(async () =>
+    public Task CheckDockerAsync() => RunAsync("dev.docker.checking", async () =>
     {
         _report = await Task.Run(() => _docker.Inspect());
         _message = null;
@@ -152,7 +157,7 @@ public sealed class DeveloperViewModel : Observable
     public async Task ClearAsync(ActionRow row)
     {
         (string, object[])? outcome = null;
-        await RunAsync(async () =>
+        await RunAsync("dev.clearing", async () =>
         {
             var result = await Task.Run(() => row.Source switch
             {
@@ -163,7 +168,7 @@ public sealed class DeveloperViewModel : Observable
             });
             outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Command])
                 : ("dev.failed", [result?.Output.Trim() is { Length: > 0 } error ? error : row.Command]);
-        });
+        }, row.Command);
         if (row.Source is DockerAction) await CheckDockerAsync();
         else await MeasureAsync();
         _message = outcome ?? _message;
@@ -176,7 +181,7 @@ public sealed class DeveloperViewModel : Observable
         Notify(nameof(Message));
     }
 
-    public Task FindProjectsAsync(string root) => RunAsync(async () =>
+    public Task FindProjectsAsync(string root) => RunAsync("dev.projects.searching", async () =>
     {
         var found = await Task.Run(() => ProjectFinder.Find(root, _guard));
         _projectRoot = root;
@@ -207,16 +212,15 @@ public sealed class DeveloperViewModel : Observable
         Notify(nameof(ProjectsEmpty));
     }
 
-    private async Task RunAsync(Func<Task> work)
+    private async Task RunAsync(string key, Func<Task> work, string target = "")
     {
         if (IsBusy) return;
-        IsBusy = true;
+        using var job = Begin(key, target, args: target);
         try { await work(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException
             or System.ComponentModel.Win32Exception)
         {
             _message = ("dev.failed", [e.Message]);
         }
-        finally { IsBusy = false; }
     }
 }

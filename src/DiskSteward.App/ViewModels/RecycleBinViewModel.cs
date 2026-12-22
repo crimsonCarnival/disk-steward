@@ -15,7 +15,7 @@ public sealed record BinRow(BinItem Item)
     public string Date => Item.RecycledUtc.ToLocalTime().ToString("d", Loc.Instance.Culture);
 }
 
-public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, Action changed) : Observable
+public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, Action changed) : WorkingViewModel
 {
     private static readonly int[] AgeDays = [0, 7, 30];
 
@@ -33,15 +33,21 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
         set { if (value >= 0) { _ageIndex = value; _ = ReloadAsync(); } }
     }
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(string.Empty); } }
+    public override string PageKey => "nav.bin";
+
+    protected override void BusyChanged()
+    {
+        base.BusyChanged();
+        Notify(nameof(CanPurge));
+        Notify(nameof(CanEmpty));
+    }
 
     public bool CanPurge => !IsBusy && Rows.Count > 0;
     public bool CanEmpty => !IsBusy && Total.Items > 0;
     public string TotalText => Loc.F("bin.total", Total.Items, Loc.Size(Total.Bytes));
     public string MineText => Loc.F("bin.mine.total", Rows.Count, Loc.Size(Rows.Sum(r => r.Item.Bytes)));
     public string EmptyHint => Rows.Count == 0 ? Loc.T("bin.mine.empty") : "";
-    public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
 
     public string PurgeWarning => Loc.F("bin.purge.warning", Rows.Count, Loc.Size(Rows.Sum(r => r.Item.Bytes)));
     public string EmptyWarning => Loc.F("bin.emptyAll.warning", Total.Items, Loc.Size(Total.Bytes));
@@ -72,11 +78,11 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
     public Task PurgeAsync(IReadOnlyList<BinRow> rows)
     {
         var items = rows.Select(r => r.Item).ToList();
-        return RunAsync(() => ("bin.done", [_service.Purge(items, approved: true)]));
+        return RunAsync("bin.purging", () => ("bin.done", [_service.Purge(items, approved: true)]));
     }
 
     /// <summary>Puts one item back where it was, with the checks that undoing it from History has.</summary>
-    public Task RestoreAsync(BinRow row) => RunAsync(() =>
+    public Task RestoreAsync(BinRow row) => RunAsync("bin.restoring", () =>
     {
         // Read again: the item may have been restored or removed from another page since this list was made.
         if (_service.AppItems().FirstOrDefault(i => i.Action.Id == row.Item.Action.Id) is not { } item)
@@ -86,23 +92,24 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
         return item.Action.Status == ActionStatus.Undone
             ? ("bin.restored", [row.Name])
             : ("bin.notRestored", [row.Name, Loc.T($"detail.{item.Action.Detail}")]);
-    });
+    }, row.Name);
 
     /// <summary>Call only after the user confirmed.</summary>
     public Task EmptyAllAsync() =>
-        RunAsync(() => (_service.EmptyAll(approved: true) ? "bin.emptied" : "bin.failed", []));
+        RunAsync("bin.emptying", () => (_service.EmptyAll(approved: true) ? "bin.emptied" : "bin.failed", []));
 
-    private async Task RunAsync(Func<(string, object[])> work)
+    private async Task RunAsync(string key, Func<(string, object[])> work, params object[] args)
     {
         if (IsBusy) return;
-        IsBusy = true;
-        try { _message = await Sta.Run(work); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException)
+        using (Begin(key, args: args))
         {
-            _message = ("storage.scan.failed", [e.Message]);
+            try { _message = await Sta.Run(work); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException)
+            {
+                _message = ("storage.scan.failed", [e.Message]);
+            }
+            await ReloadAsync(); // Still busy, so the list never offers items that are already gone.
         }
-        finally { IsBusy = false; }
-        await ReloadAsync();
         changed();
     }
 }

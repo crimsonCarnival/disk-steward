@@ -42,10 +42,9 @@
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}"
+                        app:Busy.On="busy.scanning" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.scanning}"
                         Style="{DynamicResource AccentButtonStyle}"
                         VerticalAlignment="Top"/>
-                <Button DockPanel.Dock="Right" Content="{app:T scan.cancel}" Click="OnCancel" Margin="0,0,8,0"
-                        VerticalAlignment="Top" IsEnabled="{Binding IsBusy}"/>
                 <TextBlock Text="{app:T nav.folders}" Style="{StaticResource PageTitle}"/>
             </DockPanel>
             <DockPanel Margin="0,0,0,8" Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
@@ -69,6 +68,7 @@
             <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" FontSize="16" Margin="0,0,0,8"/>
             <DockPanel Visibility="{Binding HasScan, Mode=OneWay, Converter={StaticResource Visible}}">
                 <Button DockPanel.Dock="Right" Content="{app:T scan.duplicates.find}" Click="OnFindDuplicates" Margin="0,0,0,8"
+                        app:Busy.On="scan.duplicates.working" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.comparing}"
                         Style="{StaticResource Finding}" VerticalAlignment="Top" IsEnabled="{Binding CanFindDuplicates, Mode=OneWay}"/>
                 <Button DockPanel.Dock="Left" Content="{app:T scan.all}" Click="OnShowAll" Style="{StaticResource Finding}" VerticalAlignment="Top"
                         Visibility="{Binding IsFiltered, Mode=OneWay, Converter={StaticResource Visible}}"/>
@@ -94,6 +94,7 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button DockPanel.Dock="Right" Content="{app:T scan.reveal}" Click="OnReveal" IsEnabled="{Binding HasScan, Mode=OneWay}"/>
             <Button DockPanel.Dock="Right" Content="{app:T scan.review}" Click="OnReview" Margin="0,0,8,0"
+                    app:Busy.On="scan.preparing" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.checking}"
                     ToolTip="{app:T scan.review.tip}" IsEnabled="{Binding CanReview, Mode=OneWay}"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding Picked, Mode=OneWay}" Style="{StaticResource Secondary}"
                        VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -163,6 +164,7 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <ContentControl Grid.RowSpan="3" Style="{StaticResource ListBusy}" Tag="{Binding HasScan, Mode=OneWay}"/>
             <TextBlock Grid.RowSpan="3" Text="{Binding Hint, Mode=OneWay}" Style="{StaticResource EmptyHint}" FontSize="15"/>
         </Grid>
     </DockPanel>

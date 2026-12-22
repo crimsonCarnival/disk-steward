@@ -18,14 +18,14 @@ public partial class SystemPage : UserControl
         RowMenu.On<FeatureRow>(FeatureList, feature =>
         [
             new(Model.IsElevated ? Loc.T(feature.Enabled ? "system.features.turnOff" : "system.features.turnOn") : Model.FeatureAction,
-                async () => await ChangeAsync(feature), Model.FeatureIdle),
+                async () => await ChangeAsync(feature), Model.IsIdle),
             new(Loc.T("system.features.copyName"), () => RowMenu.Copy(feature.Id)),
         ]);
     }
 
     private SystemViewModel Model => (SystemViewModel)DataContext;
 
-    internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 && !Model.FeatureIdle ? Task.CompletedTask :
+    internal Task RefreshPageAsync() => Tabs.SelectedIndex == 1 && !Model.IsIdle ? Task.CompletedTask :
         Tabs.SelectedIndex == 1 ? Model.LoadFeaturesAsync() : Model.LoadAsync();
 
     // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
@@ -65,7 +65,7 @@ public partial class SystemPage : UserControl
             if (Window.GetWindow(this) is MainWindow window) window.RequestElevation();
             return;
         }
-        if (!Model.FeatureIdle || _confirmingFeature) return;
+        if (!Model.IsIdle || _confirmingFeature) return;
         if (row is null)
         {
             Model.Say("system.features.select");

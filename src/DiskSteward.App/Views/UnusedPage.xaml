@@ -7,14 +7,14 @@
             <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Apps}"/>
             <TextBlock Text="{app:T nav.unused}" Style="{StaticResource PageTitle}"/>
         </StackPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,8,0,0"
-                   AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
         <TabControl x:Name="Tabs" SelectionChanged="OnTab">
             <TabItem Header="{app:T unused.files}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="0,8">
                         <WrapPanel>
                             <Button Content="{app:T scan.choose}" Click="OnChoose" IsEnabled="{Binding IsIdle}" Margin="0,0,8,0"
+                                    app:Busy.On="unused.files.scanning" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.scanning}"
                                     Style="{DynamicResource AccentButtonStyle}"/>
                             <ComboBox SelectedIndex="{Binding AgeIndex}" MinWidth="220"
                                       AutomationProperties.Name="{app:T unused.files.age}">
@@ -22,7 +22,6 @@
                                 <ComboBoxItem Content="{app:T unused.files.age12}"/>
                                 <ComboBoxItem Content="{app:T unused.files.age3}"/>
                             </ComboBox>
-                            <Button Content="{app:T scan.cancel}" Click="OnCancel" IsEnabled="{Binding IsBusy}" Margin="8,0,0,0"/>
                         </WrapPanel>
                         <TextBlock Text="{Binding Found, Mode=OneWay}" Style="{StaticResource Secondary}" Margin="0,8,0,0"/>
                     </StackPanel>
@@ -33,6 +32,7 @@
                                  ItemContainerStyle="{StaticResource PathRow}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{app:T unused.files}"/>
                         <TextBlock Text="{Binding FilesHint, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=FileList}"/>
                     </Grid>
                 </DockPanel>
             </TabItem>
@@ -50,8 +50,18 @@
                     </StackPanel>
                     <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
                         <Button Content="{app:T unused.apps.openSettings}" Click="OnSettings" Margin="0,0,8,0"/>
-                        <Button Content="{app:T unused.apps.uninstall}" Click="OnUninstall"/>
+                        <Button Content="{app:T unused.apps.uninstall}" Click="OnUninstall"
+                                app:Busy.On="unused.apps.running" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.uninstalling}">
+                            <Button.IsEnabled>
+                                <MultiBinding Converter="{StaticResource All}">
+                                    <Binding Path="IsIdle"/>
+                                    <Binding Path="SelectedItem" ElementName="AppList" Converter="{StaticResource NotNull}"/>
+                                </MultiBinding>
+                            </Button.IsEnabled>
+                        </Button>
                     </WrapPanel>
+                    <Grid>
+                    <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=AppList}"/>
                     <ListBox x:Name="AppList" ItemsSource="{Binding Apps}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
                              AutomationProperties.Name="{app:T unused.apps}">
@@ -74,6 +84,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </Grid>
                 </DockPanel>
             </TabItem>
         </TabControl>

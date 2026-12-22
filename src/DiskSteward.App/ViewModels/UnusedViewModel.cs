@@ -26,13 +26,12 @@ public sealed class AppRow(InstalledApp app, DateTime? lastRun, long? measured =
             when.ToLocalTime().ToString("d", Loc.Instance.Culture));
 }
 
-public sealed class UnusedViewModel : Observable
+public sealed class UnusedViewModel : WorkingViewModel
 {
     private static readonly int[] Months = [6, 12, 3];
     private const int MaxRows = 500;
 
     private readonly bool _elevated;
-    private CancellationTokenSource? _work;
     private ScanResult? _scan;
     private IReadOnlyList<(InstalledApp App, DateTime? LastRun)> _apps = [];
     private (string Key, object[] Args)? _message;
@@ -46,9 +45,13 @@ public sealed class UnusedViewModel : Observable
     public ObservableCollection<AppRow> Apps { get; } = [];
     public bool AppsLoaded { get; private set; }
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); } }
-    public bool IsIdle => !IsBusy;
+    public override string PageKey => "nav.unused";
+
+    protected override void BusyChanged()
+    {
+        base.BusyChanged();
+        Notify(nameof(FilesHint));
+    }
 
     private int _ageIndex;
     public int AgeIndex { get => _ageIndex; set { Set(ref _ageIndex, value); ShowFiles(); } }
@@ -56,7 +59,7 @@ public sealed class UnusedViewModel : Observable
     private int _sortIndex;
     public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); ShowApps(); } }
 
-    public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string FilesHint => Files.Count > 0 || IsBusy ? "" : Loc.T(_scan is null ? "unused.files.empty" : "unused.files.none");
 
     public string Found { get; private set; } = "";
@@ -64,13 +67,11 @@ public sealed class UnusedViewModel : Observable
     public async Task ScanAsync(string folder)
     {
         if (IsBusy) return;
-        IsBusy = true;
-        using var source = _work = new CancellationTokenSource();
+        using var job = Begin("unused.files.scanning", cancelable: true);
         try
         {
             var root = NativeFile.LongPath(Path.GetFullPath(folder));
-            Say("unused.files.scanning");
-            _scan = await Task.Run(() => DriveScanner.Scan(root, null, source.Token));
+            _scan = await Task.Run(() => DriveScanner.Scan(root, null, job.Token));
             _message = null;
             ShowFiles();
             ScanMemory.ReleaseSoon();
@@ -81,14 +82,9 @@ public sealed class UnusedViewModel : Observable
         }
         finally
         {
-            _work = null;
-            IsBusy = false;
-            Notify(nameof(FilesHint));
             Notify(nameof(Message));
         }
     }
-
-    public void Cancel() => _work?.Cancel();
 
     public Task RescanAsync() => _scan is { } scan ? ScanAsync(scan.Root.Path) : Task.CompletedTask;
 
@@ -99,6 +95,8 @@ public sealed class UnusedViewModel : Observable
 
     public async Task LoadAppsAsync()
     {
+        if (IsDoing("unused.apps.loading")) return;
+        using var job = Begin("unused.apps.loading");
         _apps = await Task.Run(() =>
         {
             var traces = UsageTraces.Read(Registry.CurrentUser);
@@ -123,11 +121,13 @@ public sealed class UnusedViewModel : Observable
             return;
         }
 
+        if (IsBusy) return;
+        // The uninstaller is another program and may wait for the user, so waiting for it can be given up.
+        using var job = Begin("unused.apps.running", cancelable: true, args: row.Name);
         try
         {
-            Say("unused.apps.running", row.Name);
             using var process = Process.Start(new ProcessStartInfo(launch.File, launch.Arguments) { UseShellExecute = false })!;
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsync(job.Token);
             await LoadAppsAsync();
             var still = _apps.Any(a => a.App.Name == row.App.Name && a.App.Version == row.App.Version);
             // 3010: Windows Installer finished and wants a restart.
@@ -136,6 +136,10 @@ public sealed class UnusedViewModel : Observable
         catch (Win32Exception e)
         {
             Say("unused.apps.failed", e.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            Say("unused.apps.notWaiting", row.Name);
         }
     }
 

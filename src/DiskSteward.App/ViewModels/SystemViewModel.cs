@@ -66,7 +66,7 @@ public sealed record FeatureRow(OptionalFeature Feature)
 }
 
 /// <summary>Power, effects and privacy settings, and optional Windows features.</summary>
-public sealed class SystemViewModel(HistoryStore history, Action changed, bool elevated = false) : Observable
+public sealed class SystemViewModel(HistoryStore history, Action changed, bool elevated = false) : WorkingViewModel
 {
     private readonly SystemSettings _settings = SystemSettings.ForThisPc();
     private IReadOnlyList<SettingInfo> _infos = [];
@@ -76,24 +76,25 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
 
     public ObservableCollection<SystemSettingRow> Settings { get; } = [];
     public ObservableCollection<FeatureRow> Features { get; } = [];
-    public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
     public string FeatureNote { get; private set; } = "";
     public bool IsElevated => elevated;
     public string FeatureAction => Loc.T(IsElevated ? "system.features.toggle" : "elevation.restart");
-    private bool _featureBusy;
-    public bool FeatureIdle => !_featureBusy;
+    public override string PageKey => "nav.system";
 
     public bool OnlyEnabled { get => _onlyOn; set { Set(ref _onlyOn, value); ShowFeatures(); } }
 
     public async Task LoadAsync()
     {
+        using var job = Begin("system.settings.loading");
         _infos = await Task.Run(() => SystemSettings.Keys.Select(_settings.Describe).ToList());
         ShowSettings();
     }
 
     public async Task LoadFeaturesAsync()
     {
-        FeatureNote = Loc.T("system.features.loading");
+        using var job = Begin("system.features.loading");
+        FeatureNote = "";
         Notify(nameof(FeatureNote));
         _features = await Task.Run(OptionalFeatures.List);
         ShowFeatures();
@@ -101,6 +102,8 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
 
     public async Task ChangeAsync(SystemSettingRow row, string value)
     {
+        if (IsBusy) return;
+        using var job = Begin("system.changing", args: row.Name);
         var action = await Task.Run(() => new SettingChanger(history, _settings).Apply(row.Info.Key, value));
         Say(action.Status == ActionStatus.Succeeded ? "system.changed" : "system.failed", row.Name);
         changed();
@@ -109,10 +112,8 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
 
     public async Task ChangeFeatureAsync(FeatureRow row)
     {
-        if (!elevated || !FeatureIdle) return;
-        _featureBusy = true;
-        Notify(nameof(FeatureIdle));
-        Say("system.features.applying", row.Name);
+        if (!elevated || IsBusy) return;
+        using var job = Begin("system.features.applying", args: row.Name);
         try
         {
             var result = await Task.Run(() => OptionalFeatures.SetEnabled(new ProcessToolRunner(),
@@ -130,11 +131,6 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
             or UnauthorizedAccessException or OperationCanceledException)
         {
             Say("system.failed", e.Message);
-        }
-        finally
-        {
-            _featureBusy = false;
-            Notify(nameof(FeatureIdle));
         }
     }
 

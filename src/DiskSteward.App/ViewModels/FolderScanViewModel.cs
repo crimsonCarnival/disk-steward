@@ -35,7 +35,7 @@ public sealed record InsightRow(Insight Insight, bool IsActive)
         Loc.Size(Insight.Bytes), Insight.Type.Length == 0 ? Loc.T("scan.type.none") : Insight.Type);
 }
 
-public sealed class FolderScanViewModel : Observable
+public sealed class FolderScanViewModel : WorkingViewModel
 {
     /// <summary>Tiles drawn at once. More would be too small to read or click.</summary>
     public const int MaxTiles = 40;
@@ -51,7 +51,6 @@ public sealed class FolderScanViewModel : Observable
     private IReadOnlyDictionary<string, string> _keepers = new Dictionary<string, string>();
     private Insight? _filter;
     private IReadOnlyList<ScanRow> _picked = [];
-    private CancellationTokenSource? _work;
     private ScanResult? _scan;
     private FolderMap? _map;
     private AreaClassifier? _areas;
@@ -65,9 +64,15 @@ public sealed class FolderScanViewModel : Observable
     /// <summary>Raised after <see cref="Rows"/> is rebuilt, so the treemap can be redrawn once.</summary>
     public event Action? Changed;
 
-    private bool _isBusy;
-    public bool IsBusy { get => _isBusy; private set { Set(ref _isBusy, value); Notify(nameof(IsIdle)); Notify(nameof(CanReview)); Notify(nameof(CanFindDuplicates)); } }
-    public bool IsIdle => !IsBusy;
+    public override string PageKey => "nav.folders";
+
+    protected override void BusyChanged()
+    {
+        base.BusyChanged();
+        Notify(nameof(CanReview));
+        Notify(nameof(CanFindDuplicates));
+        Notify(nameof(Hint));
+    }
 
     public bool CanGoUp => Crumbs.Count > 1 || _filter is not null || MapStart > 0;
     public bool CanReview => IsIdle && _picked.Count > 0;
@@ -84,7 +89,7 @@ public sealed class FolderScanViewModel : Observable
     public string Position { get => _position; private set => Set(ref _position, value); }
     public bool HasScan => _scan is not null;
     public string Hint => _scan is null && !IsBusy ? Loc.T("scan.drop") : "";
-    public string Message => _message is { } m ? Loc.F(m.Key, m.Args) : "";
+    protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
 
     public string Summary => Crumbs.LastOrDefault() is { } folder
         ? Loc.F("scan.summary", Loc.Size(folder.Bytes), folder.FileCount.ToString("N0", Loc.Instance.Culture))
@@ -102,19 +107,17 @@ public sealed class FolderScanViewModel : Observable
             return;
         }
 
-        IsBusy = true;
-        using var source = _work = new CancellationTokenSource();
+        using var job = Begin("busy.scanning", cancelable: true);
+        _message = null;
         try
         {
             var root = NativeFile.LongPath(Path.GetFullPath(path));
             var progress = new Progress<ScanProgress>(p =>
-            {
-                if (IsBusy) Say("scan.progress", p.Files.ToString("N0", Loc.Instance.Culture), p.CurrentPath);
-            });
-            Say("scan.progress", "0", root);
+                job.Report("scan.progress", p.Files.ToString("N0", Loc.Instance.Culture), p.CurrentPath));
+            job.Report("scan.progress", "0", root);
             var (scanned, areas, folders) = await Task.Run(() =>
             {
-                var result = DriveScanner.Scan(root, progress, source.Token);
+                var result = DriveScanner.Scan(root, progress, job.Token);
                 var (areas, folders) = Areas(result);
                 return (result, areas, folders);
             });
@@ -126,8 +129,6 @@ public sealed class FolderScanViewModel : Observable
         }
         finally
         {
-            _work = null;
-            IsBusy = false;
             Notify(string.Empty);
         }
     }
@@ -156,7 +157,7 @@ public sealed class FolderScanViewModel : Observable
     public async Task ShowAsync(ScanResult scan)
     {
         if (IsBusy) return;
-        IsBusy = true;
+        using var job = Begin("busy.loading");
         try
         {
             var (areas, folders) = await Task.Run(() => Areas(scan));
@@ -164,7 +165,6 @@ public sealed class FolderScanViewModel : Observable
         }
         finally
         {
-            IsBusy = false;
             Notify(string.Empty);
         }
     }
@@ -207,8 +207,6 @@ public sealed class FolderScanViewModel : Observable
         Notify(nameof(Picked));
         Notify(nameof(CanReview));
     }
-
-    public void Cancel() => _work?.Cancel();
 
     public void Open(FolderNode folder)
     {
@@ -284,15 +282,13 @@ public sealed class FolderScanViewModel : Observable
     {
         if (IsBusy || _scan is not { } scan) return;
         var folder = Crumbs[^1];
-        IsBusy = true;
-        using var source = _work = new CancellationTokenSource();
-        Say("scan.duplicates.working");
+        using var job = Begin("scan.duplicates.working", cancelable: true);
         try
         {
             var (canceled, keepers, extras) = await Task.Run(() =>
             {
                 var files = scan.Under(folder.Path);
-                var result = DuplicateFinder.Find(files, MinDuplicateBytes, source.Token);
+                var result = DuplicateFinder.Find(files, MinDuplicateBytes, job.Token);
                 var keepers = FolderInsights.Extras(result);
                 return (result.Canceled, keepers,
                     files.Where(f => keepers.ContainsKey(f.Path)).OrderByDescending(f => f.Length).ToList());
@@ -311,8 +307,6 @@ public sealed class FolderScanViewModel : Observable
         }
         finally
         {
-            _work = null;
-            IsBusy = false;
             Notify(string.Empty);
         }
     }
@@ -322,8 +316,7 @@ public sealed class FolderScanViewModel : Observable
     {
         if (!CanReview || _scan is not { } scan) return null;
         var picked = _picked;
-        IsBusy = true;
-        Say("scan.preparing");
+        using var job = Begin("scan.preparing");
         try
         {
             var candidates = await Task.Run(() => Candidates(picked, scan, Guard, Profile, DateTime.UtcNow));
@@ -335,7 +328,6 @@ public sealed class FolderScanViewModel : Observable
         }
         finally
         {
-            IsBusy = false;
             Notify(string.Empty);
         }
     }
@@ -390,7 +382,7 @@ public sealed class FolderScanViewModel : Observable
     {
         if (IsBusy || _scan is not { } scan) return;
         var path = Crumbs.Skip(1).Select(folder => folder.Path).ToArray();
-        IsBusy = true;
+        using var job = Begin("busy.loading");
         try
         {
             var next = await Task.Run(() =>
@@ -407,7 +399,6 @@ public sealed class FolderScanViewModel : Observable
         }
         finally
         {
-            IsBusy = false;
             Notify(string.Empty);
         }
     }

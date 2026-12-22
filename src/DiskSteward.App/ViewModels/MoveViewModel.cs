@@ -49,8 +49,13 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
     private string _destination = "";
     public string Destination { get => _destination; private set => Set(ref _destination, value); }
 
+    public int Moved { get; private set; }
+    public int Total { get; private set; }
+    public string Work => IsRunning ? "move" : "";
+    public bool CanCancel => _run is { IsCancellationRequested: false };
+
     private bool _isRunning;
-    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanMove)); } }
+    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanMove)); Notify(nameof(Work)); Notify(nameof(CanCancel)); } }
     public bool IsIdle => !IsRunning;
 
     public string Result { get => _result; private set => Set(ref _result, value); }
@@ -122,7 +127,13 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
         Notify(nameof(CanMove));
     }
 
-    public void Cancel() => _run?.Cancel();
+    public void Cancel()
+    {
+        if (!CanCancel) return;
+        _run!.Cancel();
+        Result = Loc.T("review.stopping");
+        Notify(nameof(CanCancel));
+    }
 
     public async Task MoveAsync()
     {
@@ -136,11 +147,22 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
         }
         if (IsRunning || changes.Count == 0) return;
 
-        IsRunning = true;
+        (Moved, Total) = (0, changes.Count);
+        Notify(nameof(Moved));
+        Notify(nameof(Total));
+        Result = Loc.F("move.progress", 0, Total);
         using var source = _run = new CancellationTokenSource();
+        IsRunning = true;
         try
         {
-            var progress = new Progress<ActionRecord>(a => rows[a.Id].Report(a));
+            var progress = new Progress<ActionRecord>(a =>
+            {
+                rows[a.Id].Report(a);
+                if (!IsRunning) return;
+                Moved++;
+                Notify(nameof(Moved));
+                if (!source.IsCancellationRequested) Result = Loc.F("move.progress", Moved, Total);
+            });
             var volumes = SpaceAccounting.Volumes(changes);
             var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
             var run = await Task.Run(() => new CleanupExecutor(guard, history, new ShellRecycler())

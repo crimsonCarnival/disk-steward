@@ -21,7 +21,7 @@ public partial class UnusedPage : UserControl
         RowMenu.On<AppRow>(AppList, app =>
         [
             // Windows removes Store apps in its own Settings page.
-            new(Loc.T("unused.apps.uninstall"), async () => await UninstallAsync(app), !app.App.Store),
+            new(Loc.T("unused.apps.uninstall"), async () => await UninstallAsync(app), !app.App.Store && Model.IsIdle),
             null,
             new(Loc.T("unused.apps.openFolder"), () => Shell.Open(app.App.InstallFolder), Directory.Exists(app.App.InstallFolder)),
             new(Loc.T("unused.apps.copyName"), () => RowMenu.Copy(app.Name)),
@@ -44,8 +44,6 @@ public partial class UnusedPage : UserControl
         var dialog = new OpenFolderDialog();
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Model.ScanAsync(dialog.FolderName);
     }
-
-    private void OnCancel(object sender, RoutedEventArgs e) => Model.Cancel();
 
     private async void OnReview(object sender, RoutedEventArgs e) => await ReviewAsync(Model.SelectedFiles());
 

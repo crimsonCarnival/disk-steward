@@ -47,7 +47,7 @@ public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
         || Kind.Contains(filter, StringComparison.OrdinalIgnoreCase);
 }
 
-public sealed class HistoryViewModel : Observable
+public sealed class HistoryViewModel : WorkingViewModel
 {
     private readonly PathGuard _guard;
     private readonly HistoryStore _history;
@@ -62,6 +62,8 @@ public sealed class HistoryViewModel : Observable
         View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(HistoryRow.RunKey)));
         View.Filter = row => ((HistoryRow)row).Matches(_filter.Trim());
     }
+
+    public override string PageKey => "nav.history";
 
     public ObservableCollection<HistoryRow> Rows { get; } = [];
 
@@ -103,6 +105,9 @@ public sealed class HistoryViewModel : Observable
 
     public async Task UndoAsync(HistoryRow row, bool wholeRun, bool confirmed = false)
     {
+        if (IsBusy) return;
+        using var job = Begin("history.undoing", wholeRun ? "run" : "action");
+        Result = "";
         var undo = Undoer();
         var summary = await Task.Run(() =>
         {

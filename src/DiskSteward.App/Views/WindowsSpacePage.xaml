@@ -14,10 +14,10 @@
                        TextWrapping="Wrap" Margin="0,0,8,0"/>
             <Button Content="{app:T elevation.restart}" Click="OnRestartElevated"/>
         </WrapPanel>
-        <TextBlock Text="{Binding Message, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8"
-                   AutomationProperties.LiveSetting="Polite"/>
+        <ContentControl Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,0,0,8"/>
 
-        <ItemsControl ItemsSource="{Binding Rows}" IsTabStop="False">
+        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=Spaces}"/>
+        <ItemsControl x:Name="Spaces" ItemsSource="{Binding Rows}" IsTabStop="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Border Style="{StaticResource Card}" Padding="{StaticResource CompactCardPadding}" Margin="0,0,0,8">
@@ -33,17 +33,22 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                         IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
-                                <Button Content="{app:T windows.analyze}" Click="OnAnalyze" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}" Margin="0,0,0,4"
+                                <Button Content="{app:T windows.analyze}" Click="OnAnalyze" app:Busy.On="windows.analyzing" app:Busy.Text="{app:T busy.analyzing}"
+                                        app:Busy.Work="{Binding DataContext.Work, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}" Margin="0,0,0,4"
                                         Visibility="{Binding CanAnalyze, Converter={StaticResource Shown}}"/>
-                                <Button Content="{app:T windows.clean}" Click="OnClean" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
+                                <Button Content="{app:T windows.clean}" Click="OnClean" app:Busy.Text="{app:T busy.clearing}"
+                                        app:Busy.On="{Binding Kind}" app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                         Visibility="{Binding CanClean, Converter={StaticResource Shown}}"/>
-                                <Button Content="{app:T windows.review}" Click="OnReview" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
+                                <Button Content="{app:T windows.review}" Click="OnReview" app:Busy.Text="{app:T busy.measuring}"
+                                        app:Busy.On="{Binding Kind}" app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                         Visibility="{Binding CanReview, Converter={StaticResource Shown}}"/>
                                 <Button Content="{app:T windows.openSettings}" Click="OnOpenSettings" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                         Visibility="{Binding CanOpenSettings, Converter={StaticResource Shown}}"/>
-                                <Button Content="{app:T windows.hibernate.reduce}" Click="OnReduce" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
+                                <Button Content="{app:T windows.hibernate.reduce}" Click="OnReduce" app:Busy.Text="{app:T busy.changing}"
+                                        app:Busy.On="{Binding Kind}" app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                         Visibility="{Binding CanReduce, Converter={StaticResource Shown}}"/>
-                                <Button Content="{app:T windows.hibernate.full}" Click="OnFull" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
+                                <Button Content="{app:T windows.hibernate.full}" Click="OnFull" app:Busy.Text="{app:T busy.changing}"
+                                        app:Busy.On="{Binding Kind}" app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=ItemsControl}}" AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"
                                         Visibility="{Binding CanRestore, Converter={StaticResource Shown}}"/>
                             </StackPanel>
                         </Grid>
@@ -52,6 +57,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <Button HorizontalAlignment="Left" Content="{app:T sense.reread}" Click="OnReload" IsEnabled="{Binding IsIdle}"
+                app:Busy.On="windows.measuring" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.measuring}"
                 Margin="0,0,0,16"/>
     </StackPanel>
 </UserControl>

@@ -38,14 +38,18 @@
 
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" Margin="0,12,0,0"/>
-            <TextBlock Text="{Binding Result, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <ContentControl Content="{Binding Result, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
+            <ProgressBar Foreground="{DynamicResource AccentFillColorDefaultBrush}" Margin="0,8,0,0" Height="6" Value="{Binding Moved, Mode=OneWay}" Maximum="{Binding Total, Mode=OneWay}"
+                         AutomationProperties.Name="{Binding Result, Mode=OneWay}"
+                         Visibility="{Binding IsRunning, Converter={StaticResource Visible}}"/>
             <DockPanel Margin="0,12,0,0" LastChildFill="False">
                 <Button DockPanel.Dock="Left" Content="{app:T move.add}" Click="OnAdd" IsEnabled="{Binding IsIdle}"/>
                 <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButtonStyle}" Content="{app:T move.apply}"
-                        Click="OnMove" IsEnabled="{Binding CanMove, Mode=OneWay}" Margin="8,0,0,0"/>
+                        Click="OnMove" IsEnabled="{Binding CanMove, Mode=OneWay}"
+                        app:Busy.On="move" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.moving}" Margin="8,0,0,0"/>
                 <Button DockPanel.Dock="Right" Content="{app:T dialog.close}" Click="OnClose" Margin="8,0,0,0"/>
                 <Button DockPanel.Dock="Right" Content="{app:T storage.scan.cancel}" Click="OnCancel"
-                        IsEnabled="{Binding IsRunning}" Margin="8,0,0,0"/>
+                        IsEnabled="{Binding CanCancel, Mode=OneWay}" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" Margin="8,0,0,0"/>
             </DockPanel>
         </StackPanel>
 

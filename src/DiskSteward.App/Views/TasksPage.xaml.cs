@@ -44,7 +44,7 @@ public partial class TasksPage : UserControl
 
     private IEnumerable<MenuEntry?> Menu(ScheduledRow task) =>
     [
-        new(Loc.T("tasks.toggle"), async () => await ToggleAsync(task)),
+        new(Loc.T("tasks.toggle"), async () => await ToggleAsync(task), Model.IsIdle),
         new(Loc.T("dev.copy"), () => RowMenu.Copy(task.Command), task.Command.Length > 0),
     ];
 
@@ -92,9 +92,16 @@ public partial class TasksPage : UserControl
             await Model.EndAsync(row);
     }
 
+    public static readonly DependencyProperty HasPickProperty =
+        DependencyProperty.Register(nameof(HasPick), typeof(bool), typeof(TasksPage));
+
+    /// <summary>Something is selected in either startup list.</summary>
+    public bool HasPick { get => (bool)GetValue(HasPickProperty); private set => SetValue(HasPickProperty, value); }
+
     // One selection across both lists, so the button acts on what the user picked last.
     private void OnPick(object sender, SelectionChangedEventArgs e)
     {
+        HasPick = StartupList.SelectedItem is not null || SignInList.SelectedItem is not null;
         if (e.AddedItems.Count == 0) return;
         (sender == StartupList ? SignInList : StartupList).SelectedItem = null;
     }
