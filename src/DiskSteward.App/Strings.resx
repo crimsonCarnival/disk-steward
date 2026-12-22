@@ -190,7 +190,6 @@
   <data name="dev.cleared" xml:space="preserve"><value>Done: {0}</value></data>
   <data name="dev.failed" xml:space="preserve"><value>The command failed: {0}</value></data>
   <data name="dev.copied" xml:space="preserve"><value>Command copied.</value></data>
-  <data name="dev.running" xml:space="preserve"><value>Working...</value></data>
   <data name="dev.projects.choose" xml:space="preserve"><value>Choose projects folder...</value></data>
   <data name="dev.projects.empty" xml:space="preserve"><value>Choose where your projects live to find dependency and build folders.</value></data>
   <data name="dev.projects.none" xml:space="preserve"><value>No dependency or build folders found there.</value></data>
@@ -800,4 +799,43 @@
   <data name="system.features.turnOff" xml:space="preserve"><value>Turn off...</value></data>
   <data name="system.features.copyName" xml:space="preserve"><value>Copy feature name</value></data>
   <data name="history.copy" xml:space="preserve"><value>Copy details</value></data>
+  <data name="busy.canceling" xml:space="preserve"><value>Canceling...</value></data>
+  <data name="busy.scanning" xml:space="preserve"><value>Scanning...</value></data>
+  <data name="busy.loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="busy.measuring" xml:space="preserve"><value>Measuring...</value></data>
+  <data name="busy.checking" xml:space="preserve"><value>Checking...</value></data>
+  <data name="busy.searching" xml:space="preserve"><value>Searching...</value></data>
+  <data name="busy.comparing" xml:space="preserve"><value>Comparing...</value></data>
+  <data name="busy.analyzing" xml:space="preserve"><value>Analyzing...</value></data>
+  <data name="busy.clearing" xml:space="preserve"><value>Clearing...</value></data>
+  <data name="busy.deleting" xml:space="preserve"><value>Deleting...</value></data>
+  <data name="busy.recycling" xml:space="preserve"><value>Recycling...</value></data>
+  <data name="busy.moving" xml:space="preserve"><value>Moving...</value></data>
+  <data name="busy.undoing" xml:space="preserve"><value>Undoing...</value></data>
+  <data name="busy.changing" xml:space="preserve"><value>Changing...</value></data>
+  <data name="busy.uninstalling" xml:space="preserve"><value>Uninstalling...</value></data>
+  <data name="busy.elsewhere" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="busy.more" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="busy.more.tip" xml:space="preserve"><value>Other pages are working too. They are marked on the left.</value></data>
+  <data name="storage.analyzing" xml:space="preserve"><value>Looking for things to clean up...</value></data>
+  <data name="dev.measuring" xml:space="preserve"><value>Measuring caches and toolchains...</value></data>
+  <data name="dev.docker.checking" xml:space="preserve"><value>Asking Docker how much space it uses...</value></data>
+  <data name="dev.projects.searching" xml:space="preserve"><value>Looking for project folders that can be rebuilt...</value></data>
+  <data name="dev.clearing" xml:space="preserve"><value>Running: {0}</value></data>
+  <data name="unused.apps.loading" xml:space="preserve"><value>Reading installed apps...</value></data>
+  <data name="unused.apps.notWaiting" xml:space="preserve"><value>No longer waiting for the uninstaller of {0}. It may still be open.</value></data>
+  <data name="tasks.loading" xml:space="preserve"><value>Reading scheduled tasks...</value></data>
+  <data name="tasks.sampling" xml:space="preserve"><value>Reading running processes...</value></data>
+  <data name="system.settings.loading" xml:space="preserve"><value>Reading settings...</value></data>
+  <data name="system.changing" xml:space="preserve"><value>Changing: {0}...</value></data>
+  <data name="bin.purging" xml:space="preserve"><value>Deleting from the Recycle Bin...</value></data>
+  <data name="bin.emptying" xml:space="preserve"><value>Emptying the Recycle Bin...</value></data>
+  <data name="bin.restoring" xml:space="preserve"><value>Restoring {0}...</value></data>
+  <data name="history.undoing" xml:space="preserve"><value>Undoing...</value></data>
+  <data name="windows.measuring" xml:space="preserve"><value>Measuring the space Windows manages...</value></data>
+  <data name="ai.empty" xml:space="preserve"><value>Nothing matches this kind, age and search.</value></data>
+  <data name="move.progress" xml:space="preserve"><value>Moving: {0} of {1}</value></data>
+  <data name="busy.canceled" xml:space="preserve"><value>Canceled.</value></data>
+  <data name="review.nothingPicked" xml:space="preserve"><value>Nothing is selected. Select the items you want to review first.</value></data>
+  <data name="dev.running" xml:space="preserve"><value>Working...</value></data>
 </root>

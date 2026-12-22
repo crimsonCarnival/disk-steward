@@ -4,6 +4,113 @@
                     xmlns:core="clr-namespace:DiskSteward.Core;assembly=DiskSteward.Core">
 
     <app:CompactWindowConverter x:Key="CompactWindow"/>
+    <app:NotNullConverter x:Key="NotNull"/>
+    <app:AllConverter x:Key="All"/>
+
+    <!-- A turning ring for work in progress. It turns only while visible, and not at all when Windows' animations are off. -->
+    <Style x:Key="Spinner" TargetType="Control">
+        <Setter Property="Width" Value="16"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Viewbox>
+                        <Grid Width="16" Height="16">
+                            <Ellipse Stroke="{TemplateBinding Foreground}" StrokeThickness="2" Opacity="0.25"/>
+                            <Path x:Name="Arc" Data="M 8,1 A 7,7 0 0 1 15,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0,0">
+                                <Path.RenderTransform><RotateTransform CenterX="8" CenterY="8"/></Path.RenderTransform>
+                            </Path>
+                        </Grid>
+                    </Viewbox>
+                    <ControlTemplate.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True"/>
+                            </MultiDataTrigger.Conditions>
+                            <MultiDataTrigger.EnterActions>
+                                <BeginStoryboard x:Name="Turn">
+                                    <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
+                                        <DoubleAnimation Storyboard.TargetName="Arc" From="0" To="360" Duration="0:0:0.9"
+                                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiDataTrigger.EnterActions>
+                            <MultiDataTrigger.ExitActions><StopStoryboard BeginStoryboardName="Turn"/></MultiDataTrigger.ExitActions>
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- What a button shows while the work it started runs; see Busy in Controls.cs. -->
+    <DataTemplate x:Key="BusyContent">
+        <StackPanel Orientation="Horizontal">
+            <Control Style="{StaticResource Spinner}" Width="14" Height="14" Margin="0,0,8,0"
+                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+            <TextBlock Text="{Binding (app:Busy.Text), RelativeSource={RelativeSource AncestorType=Button}}" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- Fades in after a moment, so work that ends at once does not flash. -->
+    <Style x:Key="ShownWhenSlow" TargetType="FrameworkElement">
+        <Setter Property="Opacity" Value="0"/>
+        <Style.Triggers>
+            <Trigger Property="IsVisible" Value="True">
+                <Trigger.EnterActions>
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" BeginTime="0:0:0.25" Duration="0:0:0.15"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </Trigger.EnterActions>
+                <!-- Not StopStoryboard: it needs a name, and styles based on this one cannot see names declared here. -->
+                <Trigger.ExitActions>
+                    <BeginStoryboard>
+                        <Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0"/></Storyboard>
+                    </BeginStoryboard>
+                </Trigger.ExitActions>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Stands in for a list that has no rows yet while its page works. Tag is the list's HasItems. -->
+    <Style x:Key="ListBusy" TargetType="ContentControl" BasedOn="{StaticResource ShownWhenSlow}">
+        <Setter Property="Content" Value="{Binding WorkText, Mode=OneWay}"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel Margin="24" MaxWidth="460">
+                        <Control Style="{StaticResource Spinner}" Width="32" Height="32" Margin="0,0,0,12" HorizontalAlignment="Center"
+                                 Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                        <TextBlock Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap"
+                                   MaxHeight="60" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsBusy}" Value="True"/>
+                    <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="False"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <Style x:Key="AboutHost" TargetType="ContentControl">
         <Setter Property="IsTabStop" Value="False"/>
@@ -168,6 +275,30 @@
         </Style.Triggers>
     </Style>
 
+    <!-- What the last operation did. Takes no room when there is nothing to say. -->
+    <Style x:Key="Outcome" TargetType="ContentControl">
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6" Padding="12,8"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" VerticalAlignment="Top"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,2,8,0"/>
+                            <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- The bar beside a page title that ties the page to its colour on the drive map. -->
     <Style x:Key="AreaMark" TargetType="Border">
         <Setter Property="Width" Value="5"/>
@@ -276,7 +407,12 @@
                         <DockPanel>
                             <Border x:Name="Mark" Width="3" Height="16" CornerRadius="1.5" Margin="0,0,8,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>
-                            <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Margin="0,0,12,0"/>
+                            <!-- While the page works, its icon gives way to the ring, so it also shows on the narrow rail. -->
+                            <Grid Margin="0,0,12,0">
+                                <TextBlock x:Name="RailIcon" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}"/>
+                                <Control x:Name="RailBusy" Style="{StaticResource Spinner}" Visibility="Collapsed"
+                                         Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+                            </Grid>
                             <ContentPresenter x:Name="RailLabel" ContentSource="Header" VerticalAlignment="Center">
                                 <ContentPresenter.Resources>
                                     <Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
@@ -285,6 +421,10 @@
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding (app:Busy.IsPageBusy), RelativeSource={RelativeSource Self}}" Value="True">
+                            <Setter TargetName="RailIcon" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="RailBusy" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                         <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource CompactWindow}}" Value="True">
                             <Setter TargetName="RailLabel" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>

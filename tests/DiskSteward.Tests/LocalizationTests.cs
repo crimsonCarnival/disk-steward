@@ -93,6 +93,6 @@ public partial class LocalizationTests
     }
 
     // {app:T key}, Loc.T("key"), Loc.F("key", ...), SetStatus("key"), quoted column and reason keys.
-    [GeneratedRegex("""(?:\{app:T |Loc\.[TF]\("|SetStatus\("|ShowMessage\("|")(?<key>(?:dashboard|review|app|nav|language|storage|drive|column|optimization|cleanup|dialog|recovery|elevation|history|reason|move|bin|dev|sense|scan|ai|unused|tasks|map|area|risk|explain|system|setting|value|restore|monitor|alert|widget|games|windows|crash|free)\.[A-Za-z.]*[A-Za-z])(?=["}])""")]
+    [GeneratedRegex("""(?:\{app:T |Loc\.[TF]\("|SetStatus\("|ShowMessage\("|")(?<key>(?:dashboard|review|app|nav|language|storage|drive|column|optimization|cleanup|dialog|recovery|elevation|history|reason|move|bin|dev|sense|scan|ai|unused|tasks|map|area|risk|explain|system|setting|value|restore|monitor|alert|widget|games|windows|crash|free|busy)\.[A-Za-z.]*[A-Za-z])(?=["}])""")]
     private static partial Regex KeyUse();
 }
