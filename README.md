@@ -91,19 +91,21 @@ Download a build from [Releases](https://github.com/crimsonCarnival/disk-steward
 - About this item: what a selected file or folder is, what removing it risks, how to get it back.
 - System: power plan and sleep, animations and transparency, advertising ID, optional Windows features, with history and undo.
 - Live processor, memory and disk on the dashboard, optional alerts and desktop widget.
-- Games: temporary per-game profiles that are undone when the game closes, and before/after frame figures from PresentMon files.
+- Games: installed games found from the common launchers with their size and last played date, folders Steam left behind, temporary per-game profiles that are undone when the game closes, starting a game with its profile, and before/after frame figures from PresentMon files.
+- Drivers: installed drivers, and updates from Windows Update with a restore point first. Firmware is left to Windows Update.
 - Fast scan (optional, administrator, NTFS): reads the file table of the drive.
 - Storage Sense preferences and Windows Game Mode can be changed in Disk Steward. Storage Sense runs on the Windows schedule and respects managed policy.
 - Folder scan: pick or drop a folder, drill down through a treemap and list.
-- Unused: files not modified for months, and installed apps by size with their uninstallers.
+- Old files: files not modified for months.
+- Apps: installed desktop and Store apps with their icons, uninstalled from inside the app; entries whose files are already gone can be cleared.
 - AI files: instruction, skill, memory and chat-history files of Claude, Codex, Gemini and others.
 - Tasks: running processes by their program description and publisher, with their window title or hosted services and I/O per second (command lines are not read, as they can hold secrets), one search over every tab (words, `field:text` such as `publisher:microsoft` or `service:update`, numbers such as `cpu>5`, `mem>500mb`, `-word` to exclude), startup apps (re-added entries are detected), tasks that start at sign-in, and startup times from the Windows boot log (administrator).
 - Windows space: component store, Delivery Optimization cache, previous Windows installation, hibernation file and graphics shader caches, measured and cleaned only with Windows' own tools.
 - Where to free space: one dashboard list of every source with its size and how it can be recovered.
 - Recent alerts: the busiest processes in the minutes before each alert.
-- Unused apps include Store apps, and app sizes measured from the last scan.
+- App sizes as reported by the installer and as measured from the last scan.
 - Crash log: `%LOCALAPPDATA%\stewardex\logs` (paths and errors only, size-capped).
-- Own title bar: round close, minimize and maximize buttons (Snap Layouts on maximize) and the open page's name; dialogs use the same bar.
+- Own title bar: round close, minimize and maximize buttons (Snap Layouts on maximize), the open page's name, what was scanned and the free space; dialogs use the same bar.
 
 ## Recovery behaviour
 
@@ -144,11 +146,11 @@ History is stored in `%LOCALAPPDATA%\stewardex\history`.
 - Reading the hibernation file type assumes Windows stores 1 for reduced and 2 for full; every change is read back.
 - Startup times need the boot log, which Windows opens only to administrators.
 - I/O per process counts all reads and writes, not only disk.
-- A full `C:\` scan of 2.4 million files peaks around 600 MB of memory.
+- A full `C:\` scan of 2.4 million files takes the app to around 430 MB of memory. It is cleared after 10 minutes away from its page, unless files in it are ticked.
 - If UAC elevates into a *different* administrator account, temp folders, history and the Recycle Bin are that account's.
 - Folder picker and UAC prompt follow the Windows language, not the app language.
 - "Possibly unused" comes from undocumented Explorer records. No record means nothing.
 - Monitoring and alerts run only while the app or widget is open.
-- Game captures are imported from PresentMon CSV files; the app does not start PresentMon.
+- Game captures are imported from PresentMon CSV files; the app can open an administrator PowerShell window that runs PresentMon, which is installed separately.
 - The fast NTFS scan has not yet been tried on a real volume.
 - The published exe is not code-signed, so SmartScreen may warn. Keep it under `C:\Program Files`: it asks for administrator rights, so it should not sit where any program can replace it.
