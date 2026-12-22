@@ -213,6 +213,7 @@ public partial class MainWindow : Window
         // Lists and tabs inside a page raise the same event.
         if (e.OriginalSource == Nav && _model is not null)
         {
+            if (Nav.SelectedItem != FolderTab) FolderView.Origin = null;
             WatchProcesses();
             _model.Activity.Front = FrontPage();
         }
@@ -302,8 +303,25 @@ public partial class MainWindow : Window
     /// <summary>Each source opens the page that reviews it; the overview itself changes nothing (STO-18).</summary>
     internal Task OpenFolderScanAsync(string folder)
     {
-        Nav.SelectedItem = FolderTab;
+        ShowFolders();
         return _model.FolderScan.ScanAsync(folder);
+    }
+
+
+    /// <summary>Remembers the page that sent the user to Folder scan, which otherwise offers no way back to it.</summary>
+    private void ShowFolders()
+    {
+        if (Nav.SelectedItem != FolderTab) FolderView.Origin = Nav.SelectedItem as TabItem;
+        Nav.SelectedItem = FolderTab;
+    }
+
+    private void CanGoBack(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = FolderView?.Origin is not null;
+
+    private void OnBack(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (FolderView.Origin is not { } origin) return;
+        Nav.SelectedItem = origin;
+        origin.Focus(); // The button that had the focus is gone with its page.
     }
 
     private void OnFreeSource(object sender, RoutedEventArgs e)
@@ -376,12 +394,10 @@ public partial class MainWindow : Window
                 ((UnusedPage)UnusedTab.Content).ShowApps();
                 break;
             case DriveArea.Downloads:
-                Nav.SelectedItem = FolderTab;
-                await _model.FolderScan.ScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
+                await OpenFolderScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);
                 break;
             case DriveArea.Cloud when AreaRoots.CloudFolders() is [var cloud, ..]:
-                Nav.SelectedItem = FolderTab;
-                await _model.FolderScan.ScanAsync(cloud);
+                await OpenFolderScanAsync(cloud);
                 break;
         }
     }
@@ -409,7 +425,7 @@ public partial class MainWindow : Window
     private async void OnTreemap(object sender, RoutedEventArgs e)
     {
         if (_model.LastScan is not { } scan) return;
-        Nav.SelectedItem = FolderTab;
+        ShowFolders();
         await _model.FolderScan.ShowAsync(scan);
     }
 

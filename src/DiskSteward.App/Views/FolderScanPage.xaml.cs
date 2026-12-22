@@ -11,6 +11,16 @@ namespace DiskSteward.App.Views;
 
 public partial class FolderScanPage : UserControl
 {
+    public static readonly DependencyProperty OriginProperty =
+        DependencyProperty.Register(nameof(Origin), typeof(TabItem), typeof(FolderScanPage));
+
+    /// <summary>The page that opened this one, offered as a way back. Null when the user came here directly.</summary>
+    public TabItem? Origin
+    {
+        get => (TabItem?)GetValue(OriginProperty);
+        set => SetValue(OriginProperty, value);
+    }
+
     public FolderScanPage()
     {
         InitializeComponent();

@@ -841,6 +841,7 @@
   <data name="ai.preview.empty" xml:space="preserve"><value>Selecciona un archivo para ver aquí su contenido.</value></data>
   <data name="games.executable.empty" xml:space="preserve"><value>Aún no has elegido un juego</value></data>
   <data name="app.administrator" xml:space="preserve"><value>Administrador</value></data>
+  <data name="app.back" xml:space="preserve"><value>Volver (Alt+Izquierda)</value></data>
   <data name="scan.status.files" xml:space="preserve"><value>en {0} archivos</value></data>
   <data name="scan.status.percent" xml:space="preserve"><value>Aprox. {0}</value></data>
   <data name="scan.status.largest" xml:space="preserve"><value>Carpetas más grandes hasta ahora</value></data>
