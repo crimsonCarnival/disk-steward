@@ -1,16 +1,18 @@
 using System.Collections.ObjectModel;
+using System.Windows.Threading;
 using DiskSteward.Core;
 
 namespace DiskSteward.App.ViewModels;
 
-public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool isProtected, bool inCloud = false) : Observable
+/// <param name="blocked">Why the item cannot be changed, known before anything is tried. None when it can.</param>
+public sealed class ReviewRow(Candidate candidate, ProposedChange? change, ActionDetail blocked, bool inCloud = false) : Observable
 {
-    private bool _isSelected = candidate.Preselected && change is not null && !isProtected;
-    private ActionStatus? _status = change is null ? ActionStatus.Stale : isProtected ? ActionStatus.Skipped : null;
-    private ActionDetail _detail =
-        change is null ? ActionDetail.Missing : isProtected ? ActionDetail.Protected : ActionDetail.None;
+    private bool _isSelected = candidate.Preselected && change is not null && blocked == ActionDetail.None;
+    private ActionStatus? _status = change is null ? ActionStatus.Stale : blocked != ActionDetail.None ? ActionStatus.Skipped : null;
+    private ActionDetail _detail = change is null ? ActionDetail.Missing : blocked;
     private ChangeKind? _completedKind;
 
+    public ActionDetail Blocked => blocked;
     public ProposedChange? Change => change;
     public long Bytes => candidate.Bytes;
     public string Path => candidate.Path;
@@ -20,7 +22,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, bool 
     // Removing a synced file here also removes it from the cloud copy (STO-16).
     public string Reason => Loc.T(candidate.ReasonKey) + (inCloud ? " " + Loc.T("review.cloud") : "");
 
-    public bool CanSelect => change is not null && !isProtected && _status != ActionStatus.Succeeded;
+    public bool CanSelect => change is not null && blocked == ActionDetail.None && _status != ActionStatus.Succeeded;
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value && CanSelect); }
 
     public bool Recycled => _status == ActionStatus.Succeeded && _completedKind is ChangeKind.Recycle or ChangeKind.RecycleFolder;
@@ -46,12 +48,54 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
     /// <summary>The kind of change being applied, so only the button that started it shows it.</summary>
     public string Work { get; private set; } = "";
+    // What the run has done so far, for the figures under the list. They stay when it ends.
+    private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(0.5) };
+    private IReadOnlyList<string> _order = [];
+    private DateTime _started;
+    private TimeSpan _took;
+    private int _moved;
+    private long _movedBytes, _totalBytes;
+
+    private TimeSpan Took => IsRunning ? DateTime.UtcNow - _started : _took;
+
+    public bool HasStats => Total > 0;
+    public double Percent => Total == 0 ? 0 : 100.0 * Applied / Total;
+    public string PercentText => (Percent / 100).ToString("P0", Loc.Instance.Culture);
+    public string Current => IsRunning && Applied < _order.Count ? ScanStatus.Shorten(_order[Applied]) : "";
+    public string DoneText => Loc.F("review.stats.of", Number(_moved), Number(Total));
+    public string BytesText => Loc.F("review.stats.of", Loc.Size(_movedBytes), Loc.Size(_totalBytes));
+    public string FailedText => Number(Applied - _moved);
+    public string SpeedText => Took.TotalSeconds < 1 ? "–" : Loc.F("review.stats.perSecond", (Applied / Took.TotalSeconds).ToString("N1", Loc.Instance.Culture));
+    public string ElapsedText => Clock(Took);
+    /// <summary>From the pace so far, so only after enough items to have one.</summary>
+    public string LeftText => !IsRunning ? "–" : Applied < 5 || Took.TotalSeconds < 2 ? "…"
+        : Clock(TimeSpan.FromSeconds(Took.TotalSeconds / Applied * (Total - Applied)));
+
+    /// <summary>Why items were not changed, most common reason first.</summary>
+    public string Reasons { get; private set; } = "";
+
+    private static string Number(int value) => value.ToString("N0", Loc.Instance.Culture);
+    private static string Clock(TimeSpan time) => $"{(int)time.TotalMinutes}:{time.Seconds:00}";
+
+    private void StatsChanged()
+    {
+        foreach (var name in new[] { nameof(Applied), nameof(HasStats), nameof(Percent), nameof(PercentText), nameof(Current), nameof(DoneText),
+                     nameof(BytesText), nameof(FailedText), nameof(SpeedText), nameof(ElapsedText), nameof(LeftText), nameof(Reasons) }) Notify(name);
+    }
+
+    public bool CanSelectAny => IsIdle && Rows.Any(r => r.CanSelect);
+    /// <summary>Said up front, because otherwise the buttons just seem not to work.</summary>
+    public string Notice => Rows.Count(r => r.Blocked == ActionDetail.NeedsAdministrator) is var admin and > 0
+            ? Loc.F("review.needsAdministrator", Number(admin))
+        : Rows.Count > 0 && Rows.All(r => r.Change is null || r.Blocked != ActionDetail.None) ? Loc.T("review.allBlocked") : "";
+    public bool CanElevate => IsIdle && Rows.Any(r => r.Blocked == ActionDetail.NeedsAdministrator);
+
     public int Applied { get; private set; }
     public int Total { get; private set; }
     public bool CanCancel => _run is { IsCancellationRequested: false };
 
     private bool _isRunning;
-    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanApply)); } }
+    public bool IsRunning { get => _isRunning; private set { Set(ref _isRunning, value); Notify(nameof(IsIdle)); Notify(nameof(CanApply)); Notify(nameof(CanSelectAny)); Notify(nameof(CanElevate)); } }
     public bool IsIdle => !IsRunning;
     public bool CanApply => IsIdle && Rows.Any(row => row.IsSelected);
     public bool HasResult => Result.Length > 0;
@@ -92,7 +136,10 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
                 ? null
                 : ProposedChange.TryCreate(c.Path, c.Kind, c.ReasonKey, keeper);
             var inCloud = clouds.Any(root => c.Path.Replace(@"\\?\", "").StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase));
-            return new ReviewRow(c, change, guard.IsProtected(c.Path), inCloud);
+            var blocked = guard.IsProtected(c.Path) ? ActionDetail.Protected
+                : change is not null && CleanupExecutor.NeedsAdministrator(c.Path) ? ActionDetail.NeedsAdministrator
+                : ActionDetail.None;
+            return new ReviewRow(c, change, blocked, inCloud);
         }).ToList());
 
         foreach (var row in rows)
@@ -126,6 +173,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     {
         Notify(nameof(Summary));
         Notify(nameof(CanApply));
+        Notify(nameof(CanSelectAny));
     }
 
     /// <summary>Folders have their own kinds, so "permanent" maps a folder recycle to a folder delete.</summary>
@@ -139,6 +187,10 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         if (IsRunning || rows.Count == 0) return;
 
         (Work, Applied, Total) = (kind.ToString(), 0, rows.Count);
+        (_moved, _movedBytes, _totalBytes, _started, Reasons) = (0, 0, rows.Values.Sum(r => r.Bytes), DateTime.UtcNow, "");
+        _order = rows.Values.Select(r => r.Path).ToList();
+        _clock.Tick += OnClock;
+        _clock.Start();
         Result = Loc.F("optimization.progress", 0, Total);
         using var source = _run = new CancellationTokenSource();
         IsRunning = true;
@@ -153,7 +205,8 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
                 rows[a.Id].Report(a);
                 if (!IsRunning) return;
                 Applied++;
-                Notify(nameof(Applied));
+                if (a.Status == ActionStatus.Succeeded) (_moved, _movedBytes) = (_moved + 1, _movedBytes + rows[a.Id].Bytes);
+                StatsChanged();
                 if (!source.IsCancellationRequested) Result = Loc.F("optimization.progress", Applied, Total);
             });
             var volumes = SpaceAccounting.Volumes(changes);
@@ -166,6 +219,11 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
             foreach (var action in run.Actions) rows[action.Id].Report(action);
             var done = run.Actions.Where(a => a.Status == ActionStatus.Succeeded).ToList();
+            // Reports still queued are ignored from here on, so the final figures come from the run itself.
+            (Applied, _moved, _movedBytes) = (run.Actions.Count, done.Count, done.Sum(a => rows[a.Id].Bytes));
+            Reasons = string.Join(Environment.NewLine, run.Actions.Where(a => a.Status != ActionStatus.Succeeded)
+                .GroupBy(a => (a.Status, a.Detail)).OrderByDescending(g => g.Count())
+                .Select(g => $"{Number(g.Count())}: {Loc.T($"status.{g.Key.Status}")} {Loc.T($"detail.{g.Key.Detail}")}".Trim()));
             var key = kind == ChangeKind.Recycle ? "review.recycled.result" : "optimization.result";
             Result = Loc.F(key, done.Count, run.Actions.Count - done.Count,
                 Loc.Size(done.Sum(a => rows[a.Id].Bytes)))
@@ -179,9 +237,20 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         {
             _run = null;
             Work = "";
+            _took = DateTime.UtcNow - _started;
+            _clock.Stop();
+            _clock.Tick -= OnClock;
             IsRunning = false;
+            StatsChanged();
             Notify(nameof(Work));
             SelectionChanged();
         }
+    }
+
+    private void OnClock(object? sender, EventArgs e)
+    {
+        Notify(nameof(ElapsedText));
+        Notify(nameof(SpeedText));
+        Notify(nameof(LeftText));
     }
 }

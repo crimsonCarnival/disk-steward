@@ -845,4 +845,14 @@
   <data name="scan.status.largest" xml:space="preserve"><value>Carpetas más grandes hasta ahora</value></data>
   <data name="scan.status.reading" xml:space="preserve"><value>Leyendo</value></data>
   <data name="scan.status.soon" xml:space="preserve"><value>Los resultados aparecen aquí cuando termine el análisis.</value></data>
+  <data name="review.stats.of" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="review.stats.perSecond" xml:space="preserve"><value>{0} por segundo</value></data>
+  <data name="review.stats.done" xml:space="preserve"><value>Hechos</value></data>
+  <data name="review.stats.size" xml:space="preserve"><value>Tamaño</value></data>
+  <data name="review.stats.failed" xml:space="preserve"><value>Sin cambios</value></data>
+  <data name="review.stats.speed" xml:space="preserve"><value>Velocidad</value></data>
+  <data name="review.stats.elapsed" xml:space="preserve"><value>Transcurrido</value></data>
+  <data name="review.stats.left" xml:space="preserve"><value>Tiempo restante</value></data>
+  <data name="review.allBlocked" xml:space="preserve"><value>Ninguno de estos elementos se puede cambiar. El motivo aparece junto a cada uno.</value></data>
+  <data name="review.needsAdministrator" xml:space="preserve"><value>{0} elementos pertenecen a Windows o a un instalador. Tu cuenta puede leerlos pero no quitarlos, así que requieren acceso de administrador.</value></data>
 </root>

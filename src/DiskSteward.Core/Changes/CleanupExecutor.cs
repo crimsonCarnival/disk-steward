@@ -87,23 +87,31 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException
             or ArgumentException or System.Runtime.InteropServices.COMException)
         {
-            return (ActionStatus.Failed, ActionDetail.AccessFailed);
+            return (ActionStatus.Failed, NeedsAdministrator(change.Path) ? ActionDetail.NeedsAdministrator : ActionDetail.AccessFailed);
         }
     }
 
+    /// <summary>
+    /// This user may not delete the item, as with files a service or an elevated installer left in a user folder.
+    /// Never true when already elevated: a restart as administrator would not help then.
+    /// </summary>
+    public static bool NeedsAdministrator(string path) => !Environment.IsPrivilegedProcess && RefusesDelete(path, 5); // ERROR_ACCESS_DENIED
+
     /// <summary>Asking for delete access is refused with a sharing violation while another program holds the file.</summary>
-    internal static bool IsInUse(string path)
+    internal static bool IsInUse(string path) => RefusesDelete(path, 32, 33); // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+
+    private static bool RefusesDelete(string path, params int[] errors)
     {
         try
         {
             using var _ = NativeFile.OpenForDelete(path);
             return false;
         }
-        catch (Win32Exception e) when (e.NativeErrorCode is 32 or 33) // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+        catch (Win32Exception e)
         {
-            return true;
+            return errors.Contains(e.NativeErrorCode);
         }
-        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -157,10 +165,11 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         }
 
         var result = recycler.Recycle(change.Path);
-        // The shell gives the same failure for a file another program holds open as for a refused bin.
+        // The shell gives the same failure for a file it may not delete, or another program holds open, as for a refused bin.
         if (!result.Recycled)
-            return (ActionStatus.Failed, change.Kind == ChangeKind.Recycle && IsInUse(change.Path)
-                ? ActionDetail.InUse : ActionDetail.RecycleUnavailable);
+            return (ActionStatus.Failed, NeedsAdministrator(change.Path) ? ActionDetail.NeedsAdministrator
+                : change.Kind == ChangeKind.Recycle && IsInUse(change.Path) ? ActionDetail.InUse
+                : ActionDetail.RecycleUnavailable);
         if (result.RecycledPath is { } landed && !IsSameItem(landed, change.Expected.Identity))
             return PutBack(landed, change.Path);
         action.RecycledPath = result.RecycledPath;

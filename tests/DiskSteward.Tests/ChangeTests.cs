@@ -85,6 +85,23 @@ public sealed class ChangeTests : IDisposable
         Assert.True(File.Exists(path));
     }
 
+    [Theory]
+    [InlineData(ChangeKind.Recycle)]
+    [InlineData(ChangeKind.PermanentDelete)]
+    public void A_file_this_user_may_not_delete_says_it_needs_an_administrator(ChangeKind kind)
+    {
+        if (Environment.IsPrivilegedProcess) return; // Elevated, the restart it asks for would change nothing.
+        var path = _tree.File(@"service\a.bin");
+        _tree.DenyDeleting(path);
+        var change = Change(path, kind);
+
+        var run = Executor().Execute([change], new HashSet<Guid> { change.Id });
+
+        Assert.Equal((ActionStatus.Failed, ActionDetail.NeedsAdministrator), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.True(File.Exists(path));
+        Assert.False(CleanupExecutor.NeedsAdministrator(_tree.File("mine.bin")));
+    }
+
     [Fact]
     public void Permanent_delete_needs_its_own_approval()
     {
