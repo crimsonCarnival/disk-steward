@@ -225,6 +225,7 @@ public partial class MainWindow : Window
     {
         var tab when tab == FolderTab => _model.FolderScan,
         var tab when tab == UnusedTab => _model.Unused,
+        var tab when tab == AppsTab => _model.Apps,
         var tab when tab == BinTab => _model.RecycleBin,
         var tab when tab == DeveloperTab => _model.Developer,
         var tab when tab == AiTab => _model.Ai,
@@ -269,6 +270,7 @@ public partial class MainWindow : Window
             }
             else if (tab == FolderTab) await _model.FolderScan.RescanAsync();
             else if (tab == UnusedTab) await UnusedView.RefreshPageAsync();
+            else if (tab == AppsTab) await _model.Apps.ReloadAsync();
             else if (tab == BinTab) await _model.RecycleBin.ReloadAsync();
             else if (tab == DeveloperTab) await DeveloperView.RefreshPageAsync();
             else if (tab == AiTab) await _model.Ai.LoadAsync();
@@ -390,8 +392,7 @@ public partial class MainWindow : Window
             case DriveArea.AiFiles: Nav.SelectedItem = AiTab; break;
             case DriveArea.RecycleBin: Nav.SelectedItem = BinTab; break;
             case DriveArea.Apps:
-                Nav.SelectedItem = UnusedTab;
-                ((UnusedPage)UnusedTab.Content).ShowApps();
+                Nav.SelectedItem = AppsTab;
                 break;
             case DriveArea.Downloads:
                 await OpenFolderScanAsync(AreaRoots.ForCurrentUser().Downloads[0]);

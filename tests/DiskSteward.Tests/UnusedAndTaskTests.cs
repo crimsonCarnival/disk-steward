@@ -91,6 +91,73 @@ public sealed class UnusedAndTaskTests : IDisposable
         Assert.Null(Uninstaller.Parse(command, path => !path.Contains("missing"), @"C:\Sys"));
     }
 
+    [Theory]
+    [InlineData("MsiExec.exe /I{12345678-1234-1234-1234-123456789ABC}", "", "C:\\Sys\\msiexec.exe", "/X{12345678-1234-1234-1234-123456789ABC} /qb /norestart", true)]
+    [InlineData("\"C:\\a\\u.exe\" /x", "\"C:\\a\\u.exe\" /S", "C:\\a\\u.exe", "/S", true)]
+    [InlineData("\"C:\\a\\u.exe\" /x", "cmd.exe /c del x", "C:\\a\\u.exe", "/x", false)]
+    [InlineData("\"C:\\a\\u.exe\" /x", "", "C:\\a\\u.exe", "/x", false)]
+    public void Apps_are_removed_with_the_fewest_windows(string normal, string quiet, string file, string arguments, bool isQuiet)
+    {
+        var app = new InstalledApp("a", "", "", null, null, "", normal, PerUser: false, QuietCommand: quiet);
+
+        Assert.Equal(new UninstallPlan(new Launch(file, arguments), isQuiet), Uninstaller.Plan(app, _ => true, @"C:\Sys"));
+    }
+
+    [Fact]
+    public void An_app_without_a_safe_command_has_no_uninstall_plan() =>
+        Assert.Null(Uninstaller.Plan(new InstalledApp("a", "", "", null, null, "", "cmd.exe /c del x", PerUser: false), _ => true, @"C:\Sys"));
+
+    [Fact]
+    public void An_entry_is_a_leftover_only_when_its_uninstaller_and_folder_are_both_gone()
+    {
+        var app = new InstalledApp("a", "", "", 5, null, @"C:\Games\a", @"""C:\Games\a\unins000.exe""", PerUser: false,
+            Key: @"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\a_is1");
+        bool Leftover(InstalledApp a, params string[] there) => Uninstaller.IsLeftover(a, there.Contains, there.Contains, @"C:\Sys");
+
+        Assert.True(Leftover(app, @"C:\"));
+        Assert.False(Leftover(app)); // The drive is not connected.
+        Assert.False(Leftover(app, @"C:\", @"C:\Games\a"));
+        Assert.False(Leftover(app, @"C:\", @"C:\Games\a\unins000.exe"));
+        Assert.False(Leftover(app with { UninstallCommand = "" }, @"C:\"));
+        Assert.False(Leftover(app with { InstallFolder = "" }, @"C:\"));
+        Assert.False(Leftover(app with { UninstallCommand = "MsiExec.exe /X{1234}" }, @"C:\", @"C:\Sys\msiexec.exe"));
+    }
+
+    [Theory]
+    [InlineData(@"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Operation7_is1", true)]
+    [InlineData(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{1234}", true)]
+    [InlineData(@"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall", false)]
+    [InlineData(@"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\", false)]
+    [InlineData(@"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\a\b", false)]
+    [InlineData(@"HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\a"" /va", false)]
+    [InlineData(@"HKLM\Software\Microsoft\Windows", false)]
+    [InlineData("", false)]
+    public void Only_a_single_entry_of_the_app_list_can_be_forgotten(string key, bool allowed) =>
+        Assert.Equal(allowed, Uninstaller.ForgetEntry(key, "b.reg") is not null);
+
+    [Fact]
+    public void Packages_of_the_windows_package_manager_are_removed_with_it()
+    {
+        var app = new InstalledApp("a", "", "", null, null, "", "winget uninstall --product-code a_b", PerUser: true);
+
+        var plan = Uninstaller.Plan(app, path => path.EndsWith(@"\WindowsApps\winget.exe"), @"C:\Sys")!;
+
+        Assert.Equal((true, "uninstall --product-code a_b"), (plan.Quiet, plan.Launch.Arguments));
+        Assert.Null(Uninstaller.Plan(app, _ => false, @"C:\Sys"));
+    }
+
+    /// <summary>Its file is writable by the user, so running it as administrator would hand those rights to any program.</summary>
+    [Fact]
+    public void The_windows_package_manager_never_runs_as_administrator()
+    {
+        const string command = "winget uninstall --product-code a_b";
+        var app = new InstalledApp("a", "", "", null, null, "", command, PerUser: false);
+
+        Assert.Null(Uninstaller.Plan(app, _ => true, @"C:\Sys"));
+        Assert.Null(Uninstaller.Plan(app with { UninstallCommand = "", QuietCommand = command }, _ => true, @"C:\Sys"));
+        Assert.False(Uninstaller.MayRun(app with { PerUser = true }, elevated: true));
+    }
+
     [Fact]
     public void An_elevated_app_never_runs_a_command_the_user_account_could_have_written()
     {
@@ -288,13 +355,14 @@ public sealed class UnusedAndTaskTests : IDisposable
 public sealed class StoreAppTests
 {
     [Fact]
-    public void Store_apps_are_read_from_appx_lines_and_go_to_settings_to_be_removed()
+    public void Store_apps_are_read_from_appx_lines_with_the_package_that_removes_them()
     {
-        var apps = StoreApps.Parse("Microsoft.WindowsCalculator\tCN=Microsoft Corporation, O=Microsoft, C=US\t11.2\tC:\\Program Files\\WindowsApps\\calc\r\n"
+        var apps = StoreApps.Parse("Microsoft.WindowsCalculator\tCN=Microsoft Corporation, O=Microsoft, C=US\t11.2\tC:\\Program Files\\WindowsApps\\calc\tCalc_11.2_x64__8wekyb3d8bbwe\r\n"
             + "broken line\r\n");
 
         var calc = Assert.Single(apps);
         Assert.Equal(("Microsoft.WindowsCalculator", "Microsoft Corporation", "11.2", true), (calc.Name, calc.Publisher, calc.Version, calc.Store));
+        Assert.Equal("Calc_11.2_x64__8wekyb3d8bbwe", calc.Package);
         Assert.Null(Uninstaller.Parse(calc.UninstallCommand, _ => true, @"C:\Windows\System32"));
     }
 
@@ -312,5 +380,48 @@ public sealed class StoreAppTests
         Assert.Null(MeasuredSize.Of(scan, @"C:\Program Files\Edit"));
         Assert.Null(MeasuredSize.Of(scan, @"D:\Program Files\Editor"));
         Assert.Null(MeasuredSize.Of(null, @"C:\Program Files\Editor"));
+    }
+
+
+    [Fact]
+    public void Only_a_package_name_reaches_the_remove_command()
+    {
+        var runner = new Runner();
+
+        Assert.Null(StoreApps.Remove(runner, @"C:\Sys", "a'; calc; '"));
+        Assert.Null(StoreApps.Remove(runner, @"C:\Sys", ""));
+        Assert.Empty(runner.Scripts);
+
+        StoreApps.Remove(runner, @"C:\Sys", "Calc_11.2_x64__8wekyb3d8bbwe");
+        Assert.Contains("Remove-AppxPackage -Package 'Calc_11.2_x64__8wekyb3d8bbwe'", Assert.Single(runner.Scripts));
+    }
+
+    private sealed class Runner : IToolRunner
+    {
+        public List<string> Scripts { get; } = [];
+        public ToolResult Run(string file, IReadOnlyList<string> arguments, CancellationToken ct)
+        {
+            Scripts.Add(System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(arguments[^1])));
+            return new ToolResult(0, "");
+        }
+    }
+
+
+    [Fact]
+    public void A_store_logo_is_found_among_its_size_and_theme_variants()
+    {
+        using var tree = new TempTree();
+        File.WriteAllText(tree.At("AppxManifest.xml"), """
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10">
+              <Applications><Application><uap:VisualElements Square44x44Logo="Assets\Logo.png"/></Application></Applications>
+            </Package>
+            """);
+        foreach (var name in new[] { "Logo.scale-200.png", "Logo.targetsize-48.png", "Logo.targetsize-48_altform-unplated.png",
+                     "Logo.targetsize-48_altform-lightunplated.png", "Logo.targetsize-48_altform-unplated_contrast-white.png", "LogoWide.scale-200.png" })
+            tree.File(@"Assets\" + name);
+
+        Assert.Equal("Logo.targetsize-48_altform-unplated.png", Path.GetFileName(StoreApps.Logo(tree.Root, light: false)));
+        Assert.Equal("Logo.targetsize-48_altform-lightunplated.png", Path.GetFileName(StoreApps.Logo(tree.Root, light: true)));
+        Assert.Null(StoreApps.Logo(tree.At("missing"), light: false));
     }
 }

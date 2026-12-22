@@ -650,6 +650,11 @@
             <views:FolderScanPage x:Name="FolderView" DataContext="{Binding FolderScan}"/>
         </TabItem>
 
+        <TabItem x:Name="AppsTab" app:Busy.IsPageBusy="{Binding Apps.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE71D;" Header="{app:T nav.apps}"
+                 AutomationProperties.Name="{app:T nav.apps}">
+            <views:AppsPage DataContext="{Binding Apps}"/>
+        </TabItem>
+
         <TabItem x:Name="UnusedTab" app:Busy.IsPageBusy="{Binding Unused.IsBusy}" Style="{StaticResource RailItem}" Tag="&#xE823;" Header="{app:T nav.unused}">
             <views:UnusedPage x:Name="UnusedView" DataContext="{Binding Unused}"/>
         </TabItem>

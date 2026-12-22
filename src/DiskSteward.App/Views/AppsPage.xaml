@@ -1,0 +1,69 @@
+<UserControl x:Class="DiskSteward.App.Views.AppsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:DiskSteward.App"
+             IsVisibleChanged="OnShown">
+    <DockPanel Margin="{StaticResource PageMargin}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <Border Style="{StaticResource AreaMark}" Background="{StaticResource Brush.Area.Apps}"/>
+            <TextBlock Text="{app:T nav.apps}" Style="{StaticResource PageTitle}"/>
+        </StackPanel>
+        <ContentControl DockPanel.Dock="Bottom" Content="{Binding Message, Mode=OneWay}" Style="{StaticResource Outcome}" Margin="0,8,0,0"/>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <DockPanel>
+                    <ComboBox SelectedIndex="{Binding SortIndex}" MinWidth="220" DockPanel.Dock="Left"
+                              AutomationProperties.Name="{app:T apps.sort}">
+                        <ComboBoxItem Content="{app:T apps.sort.size}"/>
+                        <ComboBoxItem Content="{app:T apps.sort.name}"/>
+                        <ComboBoxItem Content="{app:T apps.sort.usage}"/>
+                    </ComboBox>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Shown, Mode=OneWay}" Style="{StaticResource Secondary}"
+                               VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <app:SearchBox Hint="{app:T apps.search}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="8,0,0,0"
+                                   AutomationProperties.Name="{app:T apps.search}"/>
+                </DockPanel>
+                <TextBlock Text="{app:T apps.note}" Style="{StaticResource Secondary}" FontSize="12" Margin="0,8,0,0"/>
+            </StackPanel>
+            <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <Button Content="{app:T apps.scanFolder}" Click="OnScanFolder" Margin="0,0,8,0" IsEnabled="{Binding IsIdle}"
+                        Visibility="{Binding SelectedItem.OnlyFolder, ElementName=AppList, FallbackValue=Collapsed, TargetNullValue=Collapsed, Converter={StaticResource Shown}}"/>
+                <Button Content="{app:T apps.uninstall}" Click="OnUninstall"
+                        app:Busy.On="apps.running" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.uninstalling}">
+                    <Button.IsEnabled>
+                        <MultiBinding Converter="{StaticResource All}">
+                            <Binding Path="IsIdle"/>
+                            <Binding Path="SelectedItem" ElementName="AppList" Converter="{StaticResource NotNull}"/>
+                        </MultiBinding>
+                    </Button.IsEnabled>
+                </Button>
+            </WrapPanel>
+            <Grid>
+            <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=AppList}"/>
+            <ListBox x:Name="AppList" ItemContainerStyle="{StaticResource Row}" ItemsSource="{Binding Apps}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
+                     AutomationProperties.Name="{app:T nav.apps}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,4">
+                            <app:ShellIcon File="{Binding Icon, Mode=OneWay}" Picture="{Binding Logo, Mode=OneWay}" Width="32" Height="32"/>
+                            <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
+                                <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
+                                <TextBlock Text="{Binding Measured, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                           FontSize="12" HorizontalAlignment="Right"/>
+                                <TextBlock Text="{Binding Installed, Mode=OneWay}" Style="{StaticResource Secondary}"
+                                           FontSize="12" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                                <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                                <TextBlock Text="{Binding Usage, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            </Grid>
+        </DockPanel>
+    </DockPanel>
+</UserControl>
