@@ -13,7 +13,7 @@
   <data name="nav.storage" xml:space="preserve"><value>Almacenamiento</value></data>
   <data name="nav.startup" xml:space="preserve"><value>Inicio de Windows</value></data>
   <data name="nav.settings" xml:space="preserve"><value>Configuración de Windows</value></data>
-  <data name="nav.apps" xml:space="preserve"><value>Aplicaciones y características</value></data>
+  <data name="nav.apps" xml:space="preserve"><value>Aplicaciones</value></data>
   <data name="nav.monitor" xml:space="preserve"><value>Monitor de recursos</value></data>
   <data name="nav.gaming" xml:space="preserve"><value>Juegos</value></data>
   <data name="nav.history" xml:space="preserve"><value>Historial</value></data>
@@ -292,7 +292,7 @@
   <data name="ai.scanning" xml:space="preserve"><value>Buscando archivos de IA...</value></data>
   <data name="reason.aiFile" xml:space="preserve"><value>Archivo de instrucciones, habilidad o memoria de IA que elegiste</value></data>
   <data name="reason.aiHistory" xml:space="preserve"><value>Historial antiguo de chats de IA que elegiste</value></data>
-  <data name="nav.unused" xml:space="preserve"><value>Sin usar</value></data>
+  <data name="nav.unused" xml:space="preserve"><value>Archivos antiguos</value></data>
   <data name="nav.tasks" xml:space="preserve"><value>Tareas</value></data>
   <data name="unused.files" xml:space="preserve"><value>Archivos antiguos</value></data>
   <data name="unused.files.age" xml:space="preserve"><value>Tiempo sin cambios</value></data>
@@ -304,26 +304,22 @@
   <data name="unused.files.none" xml:space="preserve"><value>No hay archivos tan antiguos en esta carpeta.</value></data>
   <data name="unused.files.found" xml:space="preserve"><value>{0} archivos antiguos, {1}. En la lista: {2}, los mayores primero. Sin modificar no significa sin usar.</value></data>
   <data name="unused.files.review" xml:space="preserve"><value>Revisar seleccionados</value></data>
-  <data name="unused.apps" xml:space="preserve"><value>Aplicaciones</value></data>
-  <data name="unused.apps.sort" xml:space="preserve"><value>Ordenar aplicaciones por</value></data>
-  <data name="unused.apps.sort.size" xml:space="preserve"><value>Las mayores primero</value></data>
-  <data name="unused.apps.sort.name" xml:space="preserve"><value>Por nombre</value></data>
-  <data name="unused.apps.sort.usage" xml:space="preserve"><value>Más tiempo sin un inicio registrado</value></data>
-  <data name="unused.apps.note" xml:space="preserve"><value>Solo aplicaciones de escritorio. Los tamaños son los que declaró cada instalador. Windows no guarda una fecha de último uso fiable: el uso sale de registros del Explorador sin documentar, y no tener registro no significa que no se use.</value></data>
-  <data name="unused.apps.noSize" xml:space="preserve"><value>Tamaño desconocido</value></data>
-  <data name="unused.apps.installed" xml:space="preserve"><value>Instalada el {0}</value></data>
-  <data name="unused.apps.noTrace" xml:space="preserve"><value>Sin registro de uso</value></data>
-  <data name="unused.apps.lastRun" xml:space="preserve"><value>Último inicio registrado: {0}</value></data>
-  <data name="unused.apps.maybe" xml:space="preserve"><value>Quizá sin usar. Último inicio registrado: {0}</value></data>
-  <data name="unused.apps.uninstall" xml:space="preserve"><value>Desinstalar...</value></data>
-  <data name="unused.apps.openSettings" xml:space="preserve"><value>Abrir Aplicaciones instaladas</value></data>
-  <data name="unused.apps.warning" xml:space="preserve"><value>¿Iniciar el desinstalador de {0}? Esta aplicación no puede deshacer una desinstalación.</value></data>
-  <data name="unused.apps.running" xml:space="preserve"><value>Esperando al desinstalador de {0}.</value></data>
-  <data name="unused.apps.removed" xml:space="preserve"><value>{0} ya no aparece en la lista de instaladas.</value></data>
-  <data name="unused.apps.still" xml:space="preserve"><value>{0} sigue en la lista. Puede que el desinstalador siga abierto, o que se cancelara o fallara.</value></data>
-  <data name="unused.apps.restart" xml:space="preserve"><value>{0} necesita reiniciar para terminar la desinstalación.</value></data>
-  <data name="unused.apps.failed" xml:space="preserve"><value>No se pudo iniciar el desinstalador: {0}</value></data>
-  <data name="unused.apps.settings" xml:space="preserve"><value>Se abrió Aplicaciones instaladas en Configuración de Windows. Desinstálala allí.</value></data>
+  <data name="apps.sort" xml:space="preserve"><value>Ordenar aplicaciones por</value></data>
+  <data name="apps.sort.size" xml:space="preserve"><value>Las mayores primero</value></data>
+  <data name="apps.sort.name" xml:space="preserve"><value>Por nombre</value></data>
+  <data name="apps.sort.usage" xml:space="preserve"><value>Más tiempo sin un inicio registrado</value></data>
+  <data name="apps.note" xml:space="preserve"><value>Los tamaños son los que informó cada instalador. Windows no guarda una fecha de último uso fiable: el uso sale de registros no documentados del Explorador, y que no haya registro no significa que no se use.</value></data>
+  <data name="apps.noSize" xml:space="preserve"><value>Tamaño desconocido</value></data>
+  <data name="apps.installed" xml:space="preserve"><value>Instalada el {0}</value></data>
+  <data name="apps.noTrace" xml:space="preserve"><value>Sin registro de uso</value></data>
+  <data name="apps.lastRun" xml:space="preserve"><value>Último inicio registrado: {0}</value></data>
+  <data name="apps.maybe" xml:space="preserve"><value>Quizá sin usar. Último inicio registrado: {0}</value></data>
+  <data name="apps.uninstall" xml:space="preserve"><value>Desinstalar...</value></data>
+  <data name="apps.running" xml:space="preserve"><value>Esperando al desinstalador de {0}.</value></data>
+  <data name="apps.removed" xml:space="preserve"><value>{0} ya no aparece en la lista de instaladas.</value></data>
+  <data name="apps.still" xml:space="preserve"><value>{0} sigue en la lista. Puede que el desinstalador siga abierto, o que se cancelara o fallara.</value></data>
+  <data name="apps.restart" xml:space="preserve"><value>{0} necesita reiniciar para terminar la desinstalación.</value></data>
+  <data name="apps.failed" xml:space="preserve"><value>No se pudo desinstalar {0}: {1}</value></data>
   <data name="reason.oldFile" xml:space="preserve"><value>Archivo sin modificar desde hace tiempo que elegiste</value></data>
   <data name="tasks.processes" xml:space="preserve"><value>En ejecución</value></data>
   <data name="tasks.startup" xml:space="preserve"><value>Inicio</value></data>
@@ -708,9 +704,9 @@
   <data name="games.background.title" xml:space="preserve"><value>Sesión de juego en curso</value></data>
   <data name="games.background.ask" xml:space="preserve"><value>El perfil de juego sigue aplicado. ¿Mantener la aplicación vigilando en segundo plano, sin ventana, para que restaure la configuración cuando se cierre el juego? Si no, se restaura la próxima vez que se inicie la aplicación.</value></data>
   <data name="games.background.keep" xml:space="preserve"><value>Seguir vigilando</value></data>
-  <data name="unused.apps.store" xml:space="preserve"><value>Aplicación de Store</value></data>
-  <data name="unused.apps.reported" xml:space="preserve"><value>Indica {0}</value></data>
-  <data name="unused.apps.measured" xml:space="preserve"><value>Medido {0}</value></data>
+  <data name="apps.store" xml:space="preserve"><value>Aplicación de Store</value></data>
+  <data name="apps.reported" xml:space="preserve"><value>Indica {0}</value></data>
+  <data name="apps.measured" xml:space="preserve"><value>Medido {0}</value></data>
   <data name="storage.large.limit" xml:space="preserve"><value>Al menos</value></data>
   <data name="storage.duplicates.limit" xml:space="preserve"><value>Archivos de al menos</value></data>
   <data name="windows.row.needsAdmin" xml:space="preserve"><value>Requiere administrador</value></data>
@@ -781,8 +777,8 @@
   <data name="scan.type.only" xml:space="preserve"><value>Mostrar solo este tipo ({0})</value></data>
   <data name="scan.position.copy" xml:space="preserve"><value>Copiar ID de archivo y dirección en disco</value></data>
   <data name="scan.review.count" xml:space="preserve"><value>Revisar y eliminar {0} elementos...</value></data>
-  <data name="unused.apps.openFolder" xml:space="preserve"><value>Abrir carpeta de instalación</value></data>
-  <data name="unused.apps.copyName" xml:space="preserve"><value>Copiar nombre</value></data>
+  <data name="apps.openFolder" xml:space="preserve"><value>Abrir carpeta de instalación</value></data>
+  <data name="apps.copyName" xml:space="preserve"><value>Copiar nombre</value></data>
   <data name="bin.restore" xml:space="preserve"><value>Restaurar</value></data>
   <data name="bin.deleteOne" xml:space="preserve"><value>Eliminar definitivamente...</value></data>
   <data name="bin.deleteOne.warning" xml:space="preserve"><value>¿Eliminar definitivamente {0} ({1})? No podrás deshacerlo.</value></data>
@@ -821,8 +817,8 @@
   <data name="dev.docker.checking" xml:space="preserve"><value>Consultando a Docker cuánto espacio usa...</value></data>
   <data name="dev.projects.searching" xml:space="preserve"><value>Buscando carpetas de proyectos que se pueden regenerar...</value></data>
   <data name="dev.clearing" xml:space="preserve"><value>Ejecutando: {0}</value></data>
-  <data name="unused.apps.loading" xml:space="preserve"><value>Leyendo las aplicaciones instaladas...</value></data>
-  <data name="unused.apps.notWaiting" xml:space="preserve"><value>Ya no se espera al desinstalador de {0}. Puede que siga abierto.</value></data>
+  <data name="apps.loading" xml:space="preserve"><value>Leyendo las aplicaciones instaladas...</value></data>
+  <data name="apps.notWaiting" xml:space="preserve"><value>Ya no se espera al desinstalador de {0}. Puede que siga abierto.</value></data>
   <data name="tasks.loading" xml:space="preserve"><value>Leyendo las tareas programadas...</value></data>
   <data name="tasks.sampling" xml:space="preserve"><value>Leyendo los procesos en ejecución...</value></data>
   <data name="system.settings.loading" xml:space="preserve"><value>Leyendo la configuración...</value></data>
@@ -858,4 +854,17 @@
   <data name="review.stats.left" xml:space="preserve"><value>Tiempo restante</value></data>
   <data name="review.allBlocked" xml:space="preserve"><value>Ninguno de estos elementos se puede cambiar. El motivo aparece junto a cada uno.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} elementos pertenecen a Windows o a un instalador. Tu cuenta puede leerlos pero no quitarlos, así que requieren acceso de administrador.</value></data>
+  <data name="apps.search" xml:space="preserve"><value>Buscar aplicaciones</value></data>
+  <data name="apps.none" xml:space="preserve"><value>Ninguna aplicación coincide.</value></data>
+  <data name="apps.shown" xml:space="preserve"><value>{0} aplicaciones, {1} conocidos</value></data>
+  <data name="apps.warning.quiet" xml:space="preserve"><value>¿Desinstalar {0} ahora? Se quita sin más preguntas y esta aplicación no puede deshacerlo. Windows puede pedir permiso.</value></data>
+  <data name="apps.warning.window" xml:space="preserve"><value>¿Desinstalar {0}? No ofrece desinstalación silenciosa, así que se abre su propio desinstalador y terminas ahí. Esta aplicación no puede deshacerlo.</value></data>
+  <data name="apps.canceled" xml:space="preserve"><value>{0} no se desinstaló: se canceló.</value></data>
+  <data name="apps.blocked.elevated" xml:space="preserve"><value>{0} está instalado solo para tu cuenta y esos desinstaladores nunca se ejecutan como administrador. Cierra Disk Steward, ábrelo normalmente e inténtalo de nuevo.</value></data>
+  <data name="apps.blocked.command" xml:space="preserve"><value>{0} no registró un comando de desinstalación que se pueda ejecutar con seguridad, o no permite quitarlo.</value></data>
+  <data name="apps.leftover" xml:space="preserve"><value>Archivos ya eliminados</value></data>
+  <data name="apps.scanFolder" xml:space="preserve"><value>Revisar su carpeta...</value></data>
+  <data name="apps.warning.leftover" xml:space="preserve"><value>Los archivos de {0} ya no están: {1} ya no existe y su desinstalador tampoco. Solo queda su entrada en la lista de aplicaciones de Windows. ¿Quitar esa entrada? Antes se guarda una copia. Windows puede pedir permiso.</value></data>
+  <data name="apps.forgotten" xml:space="preserve"><value>{0} se quitó de la lista de aplicaciones de Windows. No se liberó espacio: sus archivos ya no estaban. Para recuperar la entrada, abre {1}.</value></data>
+  <data name="apps.blocked.folder" xml:space="preserve"><value>{0} no tiene un desinstalador que se pueda ejecutar, pero su carpeta sigue ahí. Usa "Revisar su carpeta" para ver los archivos y eliminarlos.</value></data>
 </root>

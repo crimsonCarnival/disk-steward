@@ -3,9 +3,13 @@ using Microsoft.Win32;
 
 namespace DiskSteward.Core;
 
-/// <summary>Bytes is what the app reported to Windows. Store apps are removed in Windows Settings only.</summary>
+/// <param name="Bytes">What the app reported to Windows.</param>
+/// <param name="Package">Full package name of a Store app.</param>
+/// <param name="Icon">As recorded: an icon or program file, with an icon number after a comma.</param>
+/// <param name="Key">The entry in Windows' uninstall list, as reg.exe names it.</param>
 public sealed record InstalledApp(string Name, string Publisher, string Version, long? Bytes, DateTime? Installed,
-    string InstallFolder, string UninstallCommand, bool PerUser, bool Store = false);
+    string InstallFolder, string UninstallCommand, bool PerUser, bool Store = false, string QuietCommand = "", string Package = "",
+    string Icon = "", string Key = "");
 
 /// <summary>Desktop apps as Windows' own uninstall list records them. Store apps are not included.</summary>
 public static class InstalledApps
@@ -30,7 +34,11 @@ public static class InstalledApps
                     key.GetValue("EstimatedSize") is int kilobytes and > 0 ? kilobytes * 1024L : null,
                     DateTime.TryParseExact(Text(key, "InstallDate"), "yyyyMMdd", CultureInfo.InvariantCulture,
                         DateTimeStyles.None, out var date) ? date : null,
-                    Folder(key), Text(key, "UninstallString"), perUser));
+                    Folder(key),
+                    // Windows' own list offers no uninstall for these either.
+                    key.GetValue("NoRemove") is 1 ? "" : Text(key, "UninstallString"), perUser,
+                    QuietCommand: key.GetValue("NoRemove") is 1 ? "" : Text(key, "QuietUninstallString"),
+                    Icon: Text(key, "DisplayIcon"), Key: $@"{(perUser ? "HKCU" : "HKLM")}\{path}\{id}"));
             }
         }
         return apps.DistinctBy(a => (a.Name, a.Version)).ToList();
@@ -52,15 +60,69 @@ public static class InstalledApps
 
 public sealed record Launch(string File, string Arguments);
 
-public static class Uninstaller
+/// <param name="Quiet">It asks nothing more. Otherwise the app's own uninstaller window opens.</param>
+public sealed record UninstallPlan(Launch Launch, bool Quiet);
+
+public static partial class Uninstaller
 {
+    // Windows Package Manager records its portable packages as "winget uninstall ...", without a path.
+    private const string Winget = "winget ";
+    private static readonly string WingetPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
+
+    /// <summary>
+    /// True when the entry outlived its app: both the recorded uninstaller and the recorded folder are gone, from a
+    /// drive that is there. Anything less certain is not a leftover.
+    /// </summary>
+    public static bool IsLeftover(InstalledApp app, Func<string, bool> fileExists, Func<string, bool> folderExists, string systemDirectory)
+    {
+        if (app.Store || app.Key.Length == 0 || !Path.IsPathFullyQualified(app.InstallFolder)) return false;
+        if (Parse(app.UninstallCommand, _ => true, systemDirectory) is not { } launch || fileExists(launch.File)) return false;
+        return Path.GetPathRoot(app.InstallFolder) is { Length: 3 } drive && folderExists(drive)
+            && Path.GetPathRoot(launch.File) is { Length: 3 } other && folderExists(other)
+            && !folderExists(app.InstallFolder);
+    }
+
+    /// <summary>reg.exe arguments that save an entry of the uninstall list to a file, then remove it. Null for any other key.</summary>
+    public static (string[] Save, string[] Remove)? ForgetEntry(string key, string backup) =>
+        EntryKey().IsMatch(key) ? (["export", key, backup, "/y"], ["delete", key, "/f"]) : null;
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\AHK(CU|LM)\\Software\\(WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Uninstall\\[^\\""\r\n]+\z")]
+    private static partial System.Text.RegularExpressions.Regex EntryKey();
+
+    /// <summary>
+    /// How to remove a desktop app with the fewest windows: Windows Installer by product code, else the quiet command
+    /// the app recorded, else its normal uninstaller. Null when nothing recorded can be run safely.
+    /// </summary>
+    public static UninstallPlan? Plan(InstalledApp app, Func<string, bool> exists, string systemDirectory)
+    {
+        var normal = ForApp(app.UninstallCommand);
+        var installer = Path.Combine(systemDirectory, "msiexec.exe");
+        // Many entries record /I, which opens a change-or-repair window instead of removing the app.
+        if (normal is not null && normal.File.Equals(installer, StringComparison.OrdinalIgnoreCase)
+            && ProductCode().Match(normal.Arguments) is { Success: true } code)
+            return new(new Launch(installer, $"/X{code.Value} /qb /norestart"), Quiet: true);
+        if (ForApp(app.QuietCommand) is { } quiet) return new(quiet, Quiet: true);
+        return normal is null ? null : new(normal, Quiet: normal.File == WingetPath);
+
+        // Entries for all users run as administrator, and winget.exe is in a folder any program of this user can write to.
+        Launch? ForApp(string command) =>
+            Parse(command, exists, systemDirectory) is { } launch && (app.PerUser || launch.File != WingetPath) ? launch : null;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}")]
+    private static partial System.Text.RegularExpressions.Regex ProductCode();
+
     /// <summary>
     /// Splits a recorded uninstall command into a full program path and its arguments. Null when that is not
-    /// unambiguous; the user is then sent to Windows Settings instead of the app guessing what to run.
+    /// unambiguous: the app never guesses what to run.
     /// </summary>
     public static Launch? Parse(string command, Func<string, bool> exists, string systemDirectory)
     {
         command = command.Trim();
+        if (command.StartsWith(Winget, StringComparison.OrdinalIgnoreCase))
+            return exists(WingetPath) ? new Launch(WingetPath, command[Winget.Length..].Trim()) : null;
         string file, arguments;
         if (command.StartsWith('"'))
         {
@@ -154,19 +216,17 @@ public static class UsageTraces
 /// Store apps of this user, from Windows' own Appx module, which is loaded from the Windows folder only.
 /// Frameworks and apps Windows marks as not removable are left out (SYS-03).
 /// </summary>
-public static class StoreApps
+public static partial class StoreApps
 {
     public static IReadOnlyList<InstalledApp> Read(IToolRunner runner, string system32)
     {
         const string script = "$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
             + @"Import-Module ""$PSHOME\Modules\Appx\Appx.psd1"";"
             + "Appx\\Get-AppxPackage -PackageTypeFilter Main | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -eq 'Store' }"
-            + " | ForEach-Object { $_.Name + [char]9 + $_.Publisher + [char]9 + $_.Version + [char]9 + $_.InstallLocation }";
+            + " | ForEach-Object { $_.Name + [char]9 + $_.Publisher + [char]9 + $_.Version + [char]9 + $_.InstallLocation + [char]9 + $_.PackageFullName }";
         try
         {
-            var result = runner.Run(Path.Combine(system32, @"WindowsPowerShell\v1.0\powershell.exe"),
-                ["-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script))],
-                CancellationToken.None);
+            var result = PowerShell(runner, system32, script);
             return result.ExitCode == 0 ? Parse(result.Output) : [];
         }
         catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or OperationCanceledException)
@@ -175,12 +235,63 @@ public static class StoreApps
         }
     }
 
+    /// <summary>Removes a Store app for this user. Null when the name is not a package name, so nothing was run.</summary>
+    public static ToolResult? Remove(IToolRunner runner, string system32, string package) =>
+        !PackageName().IsMatch(package) ? null : PowerShell(runner, system32,
+            "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+            + "try { "
+            + @"Import-Module ""$PSHOME\Modules\Appx\Appx.psd1"";"
+            + $"Appx\\Remove-AppxPackage -Package '{package}' }} catch {{ [Console]::Error.Write($_.Exception.Message); exit 1 }}");
+
+    private static ToolResult PowerShell(IToolRunner runner, string system32, string script) =>
+        runner.Run(Path.Combine(system32, @"WindowsPowerShell\v1.0\powershell.exe"),
+            ["-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script))],
+            CancellationToken.None);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A[A-Za-z0-9._~-]+\z")]
+    private static partial System.Text.RegularExpressions.Regex PackageName();
+
     public static IReadOnlyList<InstalledApp> Parse(string output) => output
         .Split('\n', StringSplitOptions.RemoveEmptyEntries)
         .Select(line => line.TrimEnd('\r').Split('\t'))
-        .Where(f => f.Length == 4 && f[0].Length > 0)
-        .Select(f => new InstalledApp(f[0], Publisher(f[1]), f[2], null, null, f[3], "", PerUser: true, Store: true))
+        .Where(f => f.Length >= 4 && f[0].Length > 0)
+        .Select(f => new InstalledApp(f[0], Publisher(f[1]), f[2], null, null, f[3], "", PerUser: true, Store: true,
+            Package: f.Length > 4 ? f[4] : ""))
         .ToList();
+
+    /// <summary>
+    /// The image file of a Store app's icon. The manifest names it without the size and theme that the real files carry
+    /// in their names. Null when there is none to read.
+    /// </summary>
+    public static string? Logo(string installFolder, bool light)
+    {
+        try
+        {
+            var manifest = System.Xml.Linq.XDocument.Load(Path.Combine(installFolder, "AppxManifest.xml"));
+            if (manifest.Descendants().FirstOrDefault(e => e.Name.LocalName == "VisualElements")?.Attribute("Square44x44Logo")?.Value
+                is not { } named) return null;
+            var plain = Path.Combine(installFolder, named);
+            var name = Path.GetFileNameWithoutExtension(plain);
+            return Directory.EnumerateFiles(Path.GetDirectoryName(plain)!, name + "*" + Path.GetExtension(plain))
+                .Where(f => !f.Contains("contrast-", StringComparison.OrdinalIgnoreCase)
+                    && Path.GetFileName(f)[name.Length] == '.') // Not the files of a logo whose name only starts the same.
+                .OrderByDescending(f => LogoRank(Path.GetFileName(f), light))
+                .FirstOrDefault();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    // "Unplated" files are made to stand on their own, without the coloured tile behind them.
+    private static int LogoRank(string file, bool light)
+    {
+        bool Has(string part) => file.Contains(part, StringComparison.OrdinalIgnoreCase);
+        return (Has(light ? "altform-lightunplated" : "altform-unplated") ? 100 : Has("altform-") || Has("theme-") ? -50 : 0)
+            + (Has("targetsize-48") ? 9 : Has("targetsize-64") ? 8 : Has("targetsize-256") ? 7 : Has("scale-200") ? 6
+                : Has("targetsize-32") ? 5 : Has("scale-") ? 4 : 0);
+    }
 
     // "CN=Microsoft Corporation, O=..., C=US" names the publisher in its first part.
     private static string Publisher(string distinguished) =>

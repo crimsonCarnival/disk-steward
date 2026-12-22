@@ -13,7 +13,7 @@
   <data name="nav.storage" xml:space="preserve"><value>Storage</value></data>
   <data name="nav.startup" xml:space="preserve"><value>Startup</value></data>
   <data name="nav.settings" xml:space="preserve"><value>Windows settings</value></data>
-  <data name="nav.apps" xml:space="preserve"><value>Apps and features</value></data>
+  <data name="nav.apps" xml:space="preserve"><value>Apps</value></data>
   <data name="nav.monitor" xml:space="preserve"><value>Resource monitor</value></data>
   <data name="nav.gaming" xml:space="preserve"><value>Gaming</value></data>
   <data name="nav.history" xml:space="preserve"><value>History</value></data>
@@ -292,7 +292,7 @@
   <data name="ai.scanning" xml:space="preserve"><value>Looking for AI files...</value></data>
   <data name="reason.aiFile" xml:space="preserve"><value>AI instruction, skill or memory file you selected</value></data>
   <data name="reason.aiHistory" xml:space="preserve"><value>Old AI chat history you selected</value></data>
-  <data name="nav.unused" xml:space="preserve"><value>Unused</value></data>
+  <data name="nav.unused" xml:space="preserve"><value>Old files</value></data>
   <data name="nav.tasks" xml:space="preserve"><value>Tasks</value></data>
   <data name="unused.files" xml:space="preserve"><value>Old files</value></data>
   <data name="unused.files.age" xml:space="preserve"><value>How long unchanged</value></data>
@@ -304,26 +304,22 @@
   <data name="unused.files.none" xml:space="preserve"><value>No files that old in this folder.</value></data>
   <data name="unused.files.found" xml:space="preserve"><value>{0} old files, {1}. Listed: {2}, largest first. Not modified does not mean not used.</value></data>
   <data name="unused.files.review" xml:space="preserve"><value>Review selected</value></data>
-  <data name="unused.apps" xml:space="preserve"><value>Apps</value></data>
-  <data name="unused.apps.sort" xml:space="preserve"><value>Sort apps by</value></data>
-  <data name="unused.apps.sort.size" xml:space="preserve"><value>Largest first</value></data>
-  <data name="unused.apps.sort.name" xml:space="preserve"><value>By name</value></data>
-  <data name="unused.apps.sort.usage" xml:space="preserve"><value>Longest without a recorded start</value></data>
-  <data name="unused.apps.note" xml:space="preserve"><value>Desktop apps only. Sizes are what each installer reported. Windows keeps no reliable last-used date: usage comes from undocumented Explorer records, and no record does not mean unused.</value></data>
-  <data name="unused.apps.noSize" xml:space="preserve"><value>Size unknown</value></data>
-  <data name="unused.apps.installed" xml:space="preserve"><value>Installed {0}</value></data>
-  <data name="unused.apps.noTrace" xml:space="preserve"><value>No usage record</value></data>
-  <data name="unused.apps.lastRun" xml:space="preserve"><value>Last recorded start: {0}</value></data>
-  <data name="unused.apps.maybe" xml:space="preserve"><value>Possibly unused. Last recorded start: {0}</value></data>
-  <data name="unused.apps.uninstall" xml:space="preserve"><value>Uninstall...</value></data>
-  <data name="unused.apps.openSettings" xml:space="preserve"><value>Open Installed apps</value></data>
-  <data name="unused.apps.warning" xml:space="preserve"><value>Start the uninstaller for {0}? This app cannot undo an uninstall.</value></data>
-  <data name="unused.apps.running" xml:space="preserve"><value>Waiting for the uninstaller of {0}.</value></data>
-  <data name="unused.apps.removed" xml:space="preserve"><value>{0} is no longer in the installed list.</value></data>
-  <data name="unused.apps.still" xml:space="preserve"><value>{0} is still listed. The uninstaller may be running, or it was canceled or failed.</value></data>
-  <data name="unused.apps.restart" xml:space="preserve"><value>{0} needs a restart to finish uninstalling.</value></data>
-  <data name="unused.apps.failed" xml:space="preserve"><value>The uninstaller could not start: {0}</value></data>
-  <data name="unused.apps.settings" xml:space="preserve"><value>Opened Installed apps in Windows Settings. Uninstall it there.</value></data>
+  <data name="apps.sort" xml:space="preserve"><value>Sort apps by</value></data>
+  <data name="apps.sort.size" xml:space="preserve"><value>Largest first</value></data>
+  <data name="apps.sort.name" xml:space="preserve"><value>By name</value></data>
+  <data name="apps.sort.usage" xml:space="preserve"><value>Longest without a recorded start</value></data>
+  <data name="apps.note" xml:space="preserve"><value>Sizes are what each installer reported. Windows keeps no reliable last-used date: usage comes from undocumented Explorer records, and no record does not mean unused.</value></data>
+  <data name="apps.noSize" xml:space="preserve"><value>Size unknown</value></data>
+  <data name="apps.installed" xml:space="preserve"><value>Installed {0}</value></data>
+  <data name="apps.noTrace" xml:space="preserve"><value>No usage record</value></data>
+  <data name="apps.lastRun" xml:space="preserve"><value>Last recorded start: {0}</value></data>
+  <data name="apps.maybe" xml:space="preserve"><value>Possibly unused. Last recorded start: {0}</value></data>
+  <data name="apps.uninstall" xml:space="preserve"><value>Uninstall...</value></data>
+  <data name="apps.running" xml:space="preserve"><value>Waiting for the uninstaller of {0}.</value></data>
+  <data name="apps.removed" xml:space="preserve"><value>{0} is no longer in the installed list.</value></data>
+  <data name="apps.still" xml:space="preserve"><value>{0} is still listed. The uninstaller may be running, or it was canceled or failed.</value></data>
+  <data name="apps.restart" xml:space="preserve"><value>{0} needs a restart to finish uninstalling.</value></data>
+  <data name="apps.failed" xml:space="preserve"><value>{0} could not be uninstalled: {1}</value></data>
   <data name="reason.oldFile" xml:space="preserve"><value>File not modified for a long time that you selected</value></data>
   <data name="tasks.processes" xml:space="preserve"><value>Running</value></data>
   <data name="tasks.startup" xml:space="preserve"><value>Startup</value></data>
@@ -708,9 +704,9 @@
   <data name="games.background.title" xml:space="preserve"><value>Game session in progress</value></data>
   <data name="games.background.ask" xml:space="preserve"><value>The game profile is still applied. Keep the app watching in the background, without a window, so it puts the settings back when the game exits? Otherwise they are put back the next time the app starts.</value></data>
   <data name="games.background.keep" xml:space="preserve"><value>Keep watching</value></data>
-  <data name="unused.apps.store" xml:space="preserve"><value>Store app</value></data>
-  <data name="unused.apps.reported" xml:space="preserve"><value>Reported {0}</value></data>
-  <data name="unused.apps.measured" xml:space="preserve"><value>Measured {0}</value></data>
+  <data name="apps.store" xml:space="preserve"><value>Store app</value></data>
+  <data name="apps.reported" xml:space="preserve"><value>Reported {0}</value></data>
+  <data name="apps.measured" xml:space="preserve"><value>Measured {0}</value></data>
   <data name="storage.large.limit" xml:space="preserve"><value>At least</value></data>
   <data name="storage.duplicates.limit" xml:space="preserve"><value>Files of at least</value></data>
   <data name="windows.row.needsAdmin" xml:space="preserve"><value>Needs administrator</value></data>
@@ -781,8 +777,8 @@
   <data name="scan.type.only" xml:space="preserve"><value>Show only this type ({0})</value></data>
   <data name="scan.position.copy" xml:space="preserve"><value>Copy file ID and disk address</value></data>
   <data name="scan.review.count" xml:space="preserve"><value>Review and delete {0} items...</value></data>
-  <data name="unused.apps.openFolder" xml:space="preserve"><value>Open install folder</value></data>
-  <data name="unused.apps.copyName" xml:space="preserve"><value>Copy name</value></data>
+  <data name="apps.openFolder" xml:space="preserve"><value>Open install folder</value></data>
+  <data name="apps.copyName" xml:space="preserve"><value>Copy name</value></data>
   <data name="bin.restore" xml:space="preserve"><value>Restore</value></data>
   <data name="bin.deleteOne" xml:space="preserve"><value>Delete permanently...</value></data>
   <data name="bin.deleteOne.warning" xml:space="preserve"><value>Permanently delete {0} ({1})? You will not be able to undo this.</value></data>
@@ -821,8 +817,8 @@
   <data name="dev.docker.checking" xml:space="preserve"><value>Asking Docker how much space it uses...</value></data>
   <data name="dev.projects.searching" xml:space="preserve"><value>Looking for project folders that can be rebuilt...</value></data>
   <data name="dev.clearing" xml:space="preserve"><value>Running: {0}</value></data>
-  <data name="unused.apps.loading" xml:space="preserve"><value>Reading installed apps...</value></data>
-  <data name="unused.apps.notWaiting" xml:space="preserve"><value>No longer waiting for the uninstaller of {0}. It may still be open.</value></data>
+  <data name="apps.loading" xml:space="preserve"><value>Reading installed apps...</value></data>
+  <data name="apps.notWaiting" xml:space="preserve"><value>No longer waiting for the uninstaller of {0}. It may still be open.</value></data>
   <data name="tasks.loading" xml:space="preserve"><value>Reading scheduled tasks...</value></data>
   <data name="tasks.sampling" xml:space="preserve"><value>Reading running processes...</value></data>
   <data name="system.settings.loading" xml:space="preserve"><value>Reading settings...</value></data>
@@ -858,4 +854,17 @@
   <data name="review.stats.left" xml:space="preserve"><value>Time left</value></data>
   <data name="review.allBlocked" xml:space="preserve"><value>None of these items can be changed. The reason is beside each one.</value></data>
   <data name="review.needsAdministrator" xml:space="preserve"><value>{0} items belong to Windows or an installer. Your account may read them but not remove them, so they need administrator access.</value></data>
+  <data name="apps.search" xml:space="preserve"><value>Search apps</value></data>
+  <data name="apps.none" xml:space="preserve"><value>No apps match.</value></data>
+  <data name="apps.shown" xml:space="preserve"><value>{0} apps, {1} known</value></data>
+  <data name="apps.warning.quiet" xml:space="preserve"><value>Uninstall {0} now? It is removed without more questions and this app cannot undo it. Windows may ask for permission.</value></data>
+  <data name="apps.warning.window" xml:space="preserve"><value>Uninstall {0}? It offers no quiet removal, so its own uninstaller opens and you finish there. This app cannot undo it.</value></data>
+  <data name="apps.canceled" xml:space="preserve"><value>{0} was not uninstalled: it was canceled.</value></data>
+  <data name="apps.blocked.elevated" xml:space="preserve"><value>{0} is installed for your account only, and such uninstallers never run as administrator. Close Disk Steward, open it normally and try again.</value></data>
+  <data name="apps.blocked.command" xml:space="preserve"><value>{0} did not record an uninstall command that can be run safely, or it does not allow removal.</value></data>
+  <data name="apps.leftover" xml:space="preserve"><value>Files already gone</value></data>
+  <data name="apps.scanFolder" xml:space="preserve"><value>Review its folder...</value></data>
+  <data name="apps.warning.leftover" xml:space="preserve"><value>The files of {0} are already gone: {1} no longer exists, and neither does its uninstaller. Only its entry in the Windows app list remains. Remove that entry? A copy is saved first. Windows may ask for permission.</value></data>
+  <data name="apps.forgotten" xml:space="preserve"><value>{0} was removed from the Windows app list. No space was freed: its files were already gone. To put the entry back, open {1}.</value></data>
+  <data name="apps.blocked.folder" xml:space="preserve"><value>{0} has no uninstaller that can be run, but its folder is still there. Use "Review its folder" to look through the files and delete them.</value></data>
 </root>

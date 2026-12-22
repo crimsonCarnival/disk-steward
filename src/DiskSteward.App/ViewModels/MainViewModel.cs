@@ -32,7 +32,8 @@ public sealed class MainViewModel : WorkingViewModel
         RecycleBin = new RecycleBinViewModel(guard, history, History.Reload);
         Developer = new DeveloperViewModel(guard, elevated);
         WindowsSpace = new WindowsSpaceViewModel(history, elevated, History.Reload);
-        Unused = new UnusedViewModel(elevated) { LastScan = () => _scan };
+        Unused = new UnusedViewModel();
+        Apps = new AppsViewModel(elevated) { LastScan = () => _scan };
         Tasks = new TasksViewModel(elevated, history, History.Reload);
         Store = history;
         Changes = new ChangesViewModel(snapshots ?? new SnapshotStore(SnapshotStore.DefaultDirectory));
@@ -42,6 +43,8 @@ public sealed class MainViewModel : WorkingViewModel
         LoadDrives();
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
         History.Reload();
+        Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
+            WindowsSpace, Tuning, History) { Front = this };
         Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
         FolderScan.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
     }
@@ -72,6 +75,7 @@ public sealed class MainViewModel : WorkingViewModel
     public FolderScanViewModel FolderScan { get; } = new();
     public AiViewModel Ai { get; } = new();
     public UnusedViewModel Unused { get; }
+    public AppsViewModel Apps { get; }
     public TasksViewModel Tasks { get; }
 
     public ObservableCollection<DriveRow> Drives { get; } = [];
@@ -529,6 +533,7 @@ public sealed class MainViewModel : WorkingViewModel
         FolderScan.Refresh();
         Ai.Refresh();
         Unused.Refresh();
+        Apps.Refresh();
         Tasks.Refresh();
         Tuning.Refresh();
         Monitor.Refresh();

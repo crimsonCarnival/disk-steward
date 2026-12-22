@@ -126,6 +126,24 @@ public sealed class ProcessRowSearchTests
     public void Long_paths_lose_folders_from_the_middle(string path, int max, string expected) =>
         Assert.Equal(expected, ScanStatus.Shorten(path, max));
 
+    [Fact]
+    public void An_app_says_why_it_cannot_be_removed_from_here()
+    {
+        var installer = Environment.ProcessPath!;
+        var app = new InstalledApp("a", "", "", null, null, "", $"\"{installer}\" /u", PerUser: true);
+        var normal = new AppsViewModel(elevated: false);
+
+        Assert.Null(normal.Blocked(new AppRow(app, null)));
+        Assert.Equal("apps.blocked.elevated", new AppsViewModel(elevated: true).Blocked(new AppRow(app, null)));
+        Assert.Equal("apps.blocked.command", normal.Blocked(new AppRow(app with { UninstallCommand = "" }, null)));
+        Assert.Null(normal.Blocked(new AppRow(app with { Store = true, Package = "a_1_x64__b" }, null)));
+        Assert.Equal("apps.blocked.command", normal.Blocked(new AppRow(app with { Store = true }, null)));
+    }
+
+
+    [Theory]
+    [InlineData(@"C:\a\notes.txt", false, "type:.txt")]
+    [InlineData(@"C:\a\app.exe", false, @"own:C:\a\app.exe")]
     [InlineData(@"""C:\a\app.exe"",3", false, @"own:C:\a\app.exe"",3")]
     [InlineData(@"\\server\share\app.exe", false, "type:.exe")]
     [InlineData(@"C:\a\folder.exe", true, "folder")]
@@ -134,4 +152,13 @@ public sealed class ProcessRowSearchTests
     [InlineData("", false, "")]
     public void Only_local_programs_are_opened_for_their_icon(string file, bool isFolder, string key) =>
         Assert.Equal(key, Icons.Key(file, isFolder, null));
+
+    [Fact]
+    public void An_app_whose_files_are_gone_takes_no_space_and_can_be_forgotten()
+    {
+        var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: false), null, state: new AppState(Leftover: true));
+
+        Assert.Equal((0L, Loc.T("apps.leftover")), (row.Bytes, row.Size));
+        Assert.Null(new AppsViewModel(elevated: false).Blocked(row));
+    }
 }
