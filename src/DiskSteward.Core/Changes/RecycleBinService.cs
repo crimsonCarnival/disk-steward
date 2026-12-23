@@ -83,18 +83,19 @@ public sealed class RecycleBinService(HistoryStore history, IRecycleBin bin, str
         var meter = new WorkMeter(progress, items.Sum(i => i.Bytes));
         foreach (var item in items)
         {
-            if (Purge(item)) purged++;
-            meter.Add(item.Bytes);
+            var before = meter.Done;
+            if (Purge(item, meter.Add)) purged++;
+            meter.MoveTo(before + item.Bytes);
         }
         return purged;
     }
 
-    private bool Purge(BinItem item)
+    private bool Purge(BinItem item, Action<long> deleted)
     {
         if (!StillThere(item.Action)) return false;
         var entry = item.Action.RecycledPath!;
-        try { SafeDelete.Tree(entry); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        try { SafeDelete.Tree(entry, deleted); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { return false; }
 
         var index = Path.Combine(Path.GetDirectoryName(entry)!, "$I" + Path.GetFileName(entry)[2..]);
         try { File.Delete(index); }

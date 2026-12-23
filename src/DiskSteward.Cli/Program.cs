@@ -442,7 +442,7 @@ public static class Program
         var bytes = change.Expected.Length;
         var mover = new FileMover(new StreamCopier(Terminal.Work(progress, "Copying", bytes)),
             verified: Terminal.Work(progress, "Checking the copy", bytes));
-        return new CleanupExecutor(guard, history, new ShellRecycler(), mover).Execute([change], new HashSet<Guid>(), ct);
+        return new CleanupExecutor(guard, history, new ShellRecycler(Terminal.Work(progress, "Measuring"), ct), mover).Execute([change], new HashSet<Guid>(), ct);
     }
 }
 

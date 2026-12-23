@@ -5,9 +5,9 @@ using Microsoft.Win32;
 
 namespace DiskSteward.Core;
 
-public sealed record RecycleResult(bool Recycled, string? RecycledPath, ActionDetail Why = ActionDetail.RecycleUnavailable)
+public sealed record RecycleResult(bool Recycled, string? RecycledPath, ActionDetail Why = ActionDetail.RecycleUnavailable, string? Note = null)
 {
-    public static RecycleResult Refused(ActionDetail why) => new(false, null, why);
+    public static RecycleResult Refused(ActionDetail why, string? note = null) => new(false, null, why, note);
     public static readonly RecycleResult Unavailable = new(false, null);
 }
 
@@ -19,10 +19,13 @@ public interface IRecycler
 /// <summary>
 /// Sends one file to the Recycle Bin, or does nothing. SHFileOperation and friends fall back to
 /// permanent deletion when the bin cannot take a file, so this uses IFileOperation and vetoes,
-/// in PreDeleteItem, any delete the shell does not intend to recycle. The shell never recycles paths of 260
-/// characters or more, which package caches are full of, so those are moved into the bin here.
+/// in PreDeleteItem, any delete the shell does not intend to recycle. Folders are moved into the bin here instead:
+/// the shell visits every file first, which took 14 seconds for 30,000 small files where the move took 0.04, says
+/// nothing meanwhile and cannot be stopped. It also refuses paths of 260 characters or more.
 /// </summary>
-public sealed class ShellRecycler : IRecycler
+/// <param name="measured">Bytes of the folder counted so far. That is nearly all the time a folder takes.</param>
+/// <param name="ct">Stops the counting. Nothing has changed at that point.</param>
+public sealed class ShellRecycler(IProgress<WorkProgress>? measured = null, CancellationToken ct = default) : IRecycler
 {
     private const uint Silent = 0x4;
     private const uint NoConfirmation = 0x10;
@@ -33,8 +36,13 @@ public sealed class ShellRecycler : IRecycler
 
     public RecycleResult Recycle(string path)
     {
-        if (Refusal(path) is { } refused) return refused;
-        if (IsTooLongForShell(path)) return MoveToBin(path);
+        if (Refusal(path, out var megabytes) is { } refused) return refused;
+        var size = NativeFile.SizeOf(path, new WorkMeter(measured, 0).Add, ct);
+        if (size > megabytes * 1024 * 1024) return RecycleResult.Refused(ActionDetail.TooBigForBin); // Windows could only delete it for good.
+        var isFolder = Directory.Exists(path);
+        if (isFolder && Blockers.FindRunning(path, ct) is { } running) return RecycleResult.Refused(ActionDetail.InUse, running);
+        ct.ThrowIfCancellationRequested();
+        if ((isFolder || path.Length >= MaxShellPath) && MoveToBin(path, size) is { } moved) return moved;
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) return Delete(path);
 
         // The shell requires a single-threaded apartment.
@@ -51,17 +59,19 @@ public sealed class ShellRecycler : IRecycler
         return failure is null ? result : throw new IOException(failure.Message, failure.HResult);
     }
 
-    /// <summary>Second line of defence: drive type, the "delete immediately" setting and bin size.</summary>
-    private static RecycleResult? Refusal(string path)
+    /// <summary>Drive type and the "delete immediately" setting.</summary>
+    /// <param name="megabytes">The most the bin holds. Null when Windows has not recorded it.</param>
+    private static RecycleResult? Refusal(string path, out long? megabytes)
     {
+        megabytes = null;
         var root = Path.GetPathRoot(path)!;
         if (new DriveInfo(root).DriveType != DriveType.Fixed) return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
 
         using var key = BinSettings(root);
         if (key is null && !HasVolumeName(root)) return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
         if (key?.GetValue("NukeOnDelete") is 1) return RecycleResult.Refused(ActionDetail.BinTurnedOff);
-        return key?.GetValue("MaxCapacity") is int megabytes && NativeFile.SizeOf(path) > (long)megabytes * 1024 * 1024
-            ? RecycleResult.Refused(ActionDetail.TooBigForBin) : null; // Windows could only delete it for good.
+        megabytes = key?.GetValue("MaxCapacity") as int?;
+        return null;
     }
 
     /// <summary>
@@ -114,21 +124,6 @@ public sealed class ShellRecycler : IRecycler
 
     private const int MaxShellPath = 260;
 
-    /// <summary>
-    /// Whether the item, or anything in it, has a path the shell cannot handle. Paths are measured where they are
-    /// and where they would be in the bin, whichever is longer.
-    /// </summary>
-    private static bool IsTooLongForShell(string path)
-    {
-        var inBin = Path.Combine(BinFolder(path), "$R123456" + Path.GetExtension(path));
-        var extra = Math.Max(0, inBin.Length - path.Length);
-        if (path.Length + extra >= MaxShellPath) return true;
-        return Directory.Exists(path) && new DirectoryInfo(path).EnumerateFileSystemInfos("*", new EnumerationOptions
-        {
-            RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
-        }).Any(entry => entry.FullName.Length + extra >= MaxShellPath);
-    }
-
     private static string BinFolder(string path)
     {
         using var user = WindowsIdentity.GetCurrent();
@@ -138,25 +133,26 @@ public sealed class ShellRecycler : IRecycler
     /// <summary>
     /// Does what the shell does: a rename into this user's bin as $R…, described by an $I… file beside it.
     /// A rename within a drive happens completely or not at all, so a failure leaves the item where it was.
+    /// Null when this bin cannot take it, and the shell should try.
     /// </summary>
-    private static RecycleResult MoveToBin(string path)
+    private static RecycleResult? MoveToBin(string path, long size)
     {
         var bin = BinFolder(path);
-        if (!Directory.Exists(bin)) return RecycleResult.Unavailable; // Only Windows creates it, with the right permissions.
+        if (!Directory.Exists(bin)) return null; // Only Windows creates it, with the right permissions.
         using var pinned = NativeFile.PinFolder(bin);
-        if (pinned is null) return RecycleResult.Unavailable;
+        if (pinned is null) return null;
         // A drive mounted in a folder has its own bin, and a move to this one would be a copy.
         using (var item = NativeFile.OpenForQuery(path))
             if (NativeFile.Snapshot(item).Identity.Volume != NativeFile.Snapshot(pinned).Identity.Volume)
-                return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
+                return null;
 
         var name = Path.GetRandomFileName()[..6].ToUpperInvariant() + Path.GetExtension(path);
         var index = Path.Combine(bin, "$I" + name);
         var recycled = Path.Combine(bin, "$R" + name);
-        WriteIndex(index, path);
+        WriteIndex(index, path, size);
         try
         {
-            if (Directory.Exists(path)) Directory.Move(path, recycled);
+            if (Directory.Exists(path)) NativeFile.RenameFolder(path, recycled);
             else File.Move(path, recycled);
         }
         catch
@@ -168,9 +164,8 @@ public sealed class ShellRecycler : IRecycler
     }
 
     /// <summary>The format since Windows 10: version, size, time deleted, path length and the original path.</summary>
-    private static void WriteIndex(string index, string original)
+    private static void WriteIndex(string index, string original, long size)
     {
-        var size = NativeFile.SizeOf(original);
         using var writer = new BinaryWriter(new FileStream(index, FileMode.CreateNew), Encoding.Unicode);
         writer.Write(2L);
         writer.Write(size);

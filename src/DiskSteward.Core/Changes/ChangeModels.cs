@@ -16,7 +16,7 @@ public enum ActionDetail
     InUse, BinPurged, PathOccupied, ChangedSince, NotOwnEntry, NeedsAdministrator, ToolFailed,
     Unverified,
     TooBigForBin, BinTurnedOff, NoBinOnDrive, FolderBusy, AccessDenied, WriteProtected, PathTooLong, DriveGone, DriveError,
-    BlockedByAntivirus, CloudUnavailable,
+    BlockedByAntivirus, CloudUnavailable, StoppedPartway,
 }
 
 /// <summary>The copy of a duplicate that must survive the change.</summary>

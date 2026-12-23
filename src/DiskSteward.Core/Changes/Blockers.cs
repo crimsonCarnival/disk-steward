@@ -15,25 +15,36 @@ public static class Blockers
     /// Null when nothing is found in the time given: a folder can hold a hundred thousand files, and Windows
     /// does not say who is only watching one.
     /// </summary>
-    public static string? Find(string path, TimeSpan? limit = null)
+    public static string? Find(string path, CancellationToken ct = default, TimeSpan? limit = null)
     {
         var clock = Stopwatch.StartNew();
         var time = limit ?? TimeSpan.FromSeconds(5);
         var loadable = new List<string>();
         foreach (var item in Directory.Exists(path) ? Inside(path).Prepend(path) : [path])
         {
-            if (clock.Elapsed > time) break;
+            if (clock.Elapsed > time || ct.IsCancellationRequested) break;
             if (CleanupExecutor.IsInUse(item)) return Describe(Programs([item]), item);
             if (Loadable.Contains(Path.GetExtension(item).ToLowerInvariant())) loadable.Add(item);
         }
-        // A program that runs from a file lets others open it, so those need asking for by name. Windows is asked
-        // about many at once, and then about each of them only if someone has one.
-        foreach (var group in loadable.Chunk(200))
+        return Running(loadable, () => clock.Elapsed > time || ct.IsCancellationRequested);
+    }
+
+    /// <summary>
+    /// The same for programs that run from a folder. Windows renames a folder under a running program without a word.
+    /// </summary>
+    public static string? FindRunning(string folder, CancellationToken ct) =>
+        Running(Inside(folder).Where(f => Loadable.Contains(Path.GetExtension(f).ToLowerInvariant())), () => ct.IsCancellationRequested);
+
+    /// <summary>
+    /// A program that runs from a file lets others open it, so those are looked for separately. Asking Windows for the
+    /// programs is slow, 27 seconds for a large folder, so that is done only for a file known to be loaded.
+    /// </summary>
+    private static string? Running(IEnumerable<string> loadable, Func<bool> stop)
+    {
+        foreach (var item in loadable)
         {
-            if (clock.Elapsed > time) break;
-            if (Programs(group).Count == 0) continue;
-            foreach (var item in group)
-                if (Programs([item]) is { Count: > 0 } programs) return Describe(programs, item);
+            if (stop()) break;
+            if (NativeFile.IsLoaded(item)) return Describe(Programs([item]), item);
         }
         return null;
     }

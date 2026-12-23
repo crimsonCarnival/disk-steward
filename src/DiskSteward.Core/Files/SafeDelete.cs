@@ -3,12 +3,20 @@ namespace DiskSteward.Core;
 public static class SafeDelete
 {
     /// <summary>Deletes a file or folder without ever following a junction or symlink inside it.</summary>
-    public static void Tree(string path)
+    /// <param name="deleted">Told the size of every file once it is gone.</param>
+    /// <param name="ct">Stops before the next file. What is already deleted stays deleted.</param>
+    public static void Tree(string path, Action<long>? deleted = null, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var attributes = File.GetAttributes(path);
         if (attributes.HasFlag(FileAttributes.ReadOnly)) File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
 
-        if (!attributes.HasFlag(FileAttributes.Directory)) File.Delete(path);
+        if (!attributes.HasFlag(FileAttributes.Directory))
+        {
+            var size = deleted is null ? 0 : new FileInfo(path).Length;
+            File.Delete(path);
+            deleted?.Invoke(size);
+        }
         else
         {
             if (!attributes.HasFlag(FileAttributes.ReparsePoint))
@@ -17,7 +25,7 @@ public static class SafeDelete
                 // the app may be elevated and the folder writable by the user's other programs.
                 using var pinned = NativeFile.PinFolder(path)
                     ?? throw new IOException($"The folder became a link before it was emptied: {path}");
-                foreach (var child in Directory.GetFileSystemEntries(path)) Tree(child);
+                foreach (var child in Directory.GetFileSystemEntries(path)) Tree(child, deleted, ct);
             }
             Directory.Delete(path); // On a link this removes the link only.
         }

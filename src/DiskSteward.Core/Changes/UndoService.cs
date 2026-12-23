@@ -124,7 +124,7 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
             var parent = Path.GetDirectoryName(action.Path)!;
             if (!NativeFile.ResolvesToItself(parent)) return Conflict(ActionDetail.LinkedPath);
             Directory.CreateDirectory(parent);
-            if (isFolder) Directory.Move(source, action.Path);
+            if (isFolder) NativeFile.RenameFolder(source, action.Path);
             else File.Move(source, action.Path, overwrite: false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)

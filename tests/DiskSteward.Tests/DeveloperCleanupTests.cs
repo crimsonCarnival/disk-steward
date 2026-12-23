@@ -234,6 +234,62 @@ public sealed class DeveloperCleanupTests : IDisposable
         Assert.True(File.Exists(deep));
     }
 
+    /// <summary>Reports on the calling thread, unlike <see cref="Progress{T}"/>.</summary>
+    private sealed class Now(Action act) : IProgress<WorkProgress>
+    {
+        public void Report(WorkProgress value) => act();
+    }
+
+    private List<string> FilesInModules(int count)
+    {
+        _tree.File(@"web\package.json");
+        return Enumerable.Range(0, count).Select(i => _tree.File($@"web\node_modules\pkg{i}\index.js", 100)).ToList();
+    }
+
+    [Fact]
+    public void Canceling_a_permanent_folder_delete_stops_within_the_folder_and_says_so()
+    {
+        var files = FilesInModules(20);
+        _tree.File(@"api\package.json");
+        var next = _tree.File(@"api\node_modules\a.js");
+        ProposedChange[] changes = [.. new[] { @"web\node_modules", @"api\node_modules" }
+            .Select(f => ProposedChange.TryCreate(_tree.At(f), ChangeKind.DeleteFolder, "selected")!)];
+        using var source = new CancellationTokenSource();
+
+        var run = new CleanupExecutor(_guard, _history, new ShellRecycler())
+            .Execute(changes, changes.Select(c => c.Id).ToHashSet(), source.Token, within: new Now(source.Cancel));
+
+        Assert.Equal([(ActionStatus.RecoveryNeeded, ActionDetail.StoppedPartway), (ActionStatus.Canceled, ActionDetail.None)],
+            run.Actions.Select(a => (a.Status, a.Detail)));
+        Assert.Equal(19, files.Count(File.Exists));
+        Assert.True(File.Exists(next));
+    }
+
+    [Fact]
+    public void Canceling_while_a_folder_is_measured_leaves_it_whole()
+    {
+        var files = FilesInModules(20);
+        using var source = new CancellationTokenSource();
+
+        var run = new CleanupExecutor(_guard, _history, new ShellRecycler(new Now(source.Cancel), source.Token))
+            .Execute([ProposedChange.TryCreate(_tree.At(@"web\node_modules"), ChangeKind.RecycleFolder, "selected")!], new HashSet<Guid>(), source.Token);
+
+        Assert.Equal((ActionStatus.Canceled, ActionDetail.None), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+    }
+
+    [Fact]
+    public async Task A_folder_with_a_file_open_for_only_a_moment_is_still_recycled()
+    {
+        var held = new FileStream(FilesInModules(2)[0], FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var release = Task.Run(async () => { await Task.Delay(200); held.Dispose(); });
+
+        var run = Recycle(_tree.At(@"web\node_modules"));
+        await release;
+
+        Assert.Equal((ActionStatus.Succeeded, ActionDetail.None), (run.Actions[0].Status, run.Actions[0].Detail));
+    }
+
     [Fact]
     public void Purging_a_recycled_folder_never_follows_its_links()
     {

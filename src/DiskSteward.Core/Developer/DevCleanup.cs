@@ -213,7 +213,7 @@ public sealed class DevCacheCleaner(IToolRunner runner, bool elevated, Func<stri
                 folders = folders.Select(f => Path.Combine(f, "_cacache")).Where(Directory.Exists).ToList();
             if (folders.Count == 0 && executable is null) continue;
             caches.Add(new DevCache(tool.Kind, executable, $"{tool.Command} {tool.Clean}", folders,
-                folders.Sum(NativeFile.SizeOf), tool.Kind == DevToolKind.Pnpm ? Unlinked(folders, ct) : null));
+                folders.Sum(f => NativeFile.SizeOf(f)), tool.Kind == DevToolKind.Pnpm ? Unlinked(folders, ct) : null));
         }
         return caches;
     }

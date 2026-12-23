@@ -740,7 +740,7 @@
   <data name="app.operation.result" xml:space="preserve"><value>{0}</value></data>
   <data name="review.recycled.row" xml:space="preserve"><value>Sent to Recycle Bin</value></data>
   <data name="review.recycled.result" xml:space="preserve"><value>Sent to Recycle Bin: {0} ({2}). Not moved: {1}.</value></data>
-  <data name="review.stopping" xml:space="preserve"><value>Waiting for the current item to finish. Remaining items will be skipped.</value></data>
+  <data name="review.stopping" xml:space="preserve"><value>Stopping. The remaining items will not be changed.</value></data>
   <data name="dev.close.elevated" xml:space="preserve"><value>Close elevated session</value></data>
   <data name="scan.review" xml:space="preserve"><value>Review and delete...</value></data>
   <data name="scan.review.tip" xml:space="preserve"><value>Preview the selected items, then send them to the Recycle Bin or delete them</value></data>
@@ -992,4 +992,5 @@
   <data name="error.network" xml:space="preserve"><value>There was no answer from the internet. Check your connection and try again.</value></data>
   <data name="error.noSpace" xml:space="preserve"><value>There is not enough free space on the drive.</value></data>
   <data name="error.missing" xml:space="preserve"><value>Something it needs was not found. {0}</value></data>
+  <data name="detail.StoppedPartway" xml:space="preserve"><value>You stopped it partway. What was already deleted is gone, and the rest is still there.</value></data>
 </root>

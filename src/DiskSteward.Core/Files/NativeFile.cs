@@ -20,6 +20,7 @@ public static class NativeFile
 {
     private const uint FileReadAttributes = 0x80;
     private const uint GenericRead = 0x80000000;
+    private const uint WriteData = 0x2;
     private const uint Delete = 0x00010000;
     private const uint OpenExisting = 3;
     private const uint BackupSemantics = 0x02000000;
@@ -35,6 +36,20 @@ public static class NativeFile
 
     /// <summary>While this handle is open nobody can change, rename or delete the file.</summary>
     public static SafeFileHandle OpenPinned(string path) => Open(path, GenericRead, FileShare.Read);
+
+    /// <summary>
+    /// Whether a program runs from the file or has it loaded. Windows refuses to open such a file for writing. Nothing is
+    /// written, so the file and its dates stay as they are. False when it cannot be told, as for a read-only file.
+    /// </summary>
+    internal static bool IsLoaded(string path)
+    {
+        try
+        {
+            using var handle = Open(path, WriteData, FileShare.ReadWrite | FileShare.Delete);
+            return false;
+        }
+        catch (Win32Exception e) { return e.NativeErrorCode == 32; }
+    }
 
     public static SafeFileHandle OpenForDelete(string path) => Open(path, GenericRead | Delete, FileShare.Read);
 
@@ -120,13 +135,39 @@ public static class NativeFile
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetCompressedFileSizeW(string path, out uint high);
 
-    public static long SizeOf(string path) =>
+    /// <param name="each">Told the size of every file in a folder as it is found.</param>
+    public static long SizeOf(string path, Action<long>? each = null, CancellationToken ct = default) =>
         File.Exists(path)
             ? new FileInfo(path).Length
             : new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions
             {
                 RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
-            }).Sum(f => f.Length);
+            }).Sum(f =>
+            {
+                ct.ThrowIfCancellationRequested();
+                each?.Invoke(f.Length);
+                return f.Length;
+            });
+
+    /// <summary>
+    /// Renames a folder within its drive. Windows refuses while anything in it is open, and an antivirus or the search
+    /// index opens files for a moment all the time, so a refusal is tried again for half a second.
+    /// </summary>
+    internal static void RenameFolder(string from, string to)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception e) when (attempt < 6 && Failures.Of(e) is ActionDetail.AccessDenied or ActionDetail.InUse)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
 
     /// <summary>The path the handle really landed on, after junctions, symlinks and short names.</summary>
     public static string FinalPath(SafeFileHandle handle)
