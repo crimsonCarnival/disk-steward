@@ -261,6 +261,8 @@
   <data name="dev.docker.container.Stop.warning" xml:space="preserve"><value>Detiene {0}. Lo que depende de él deja de funcionar hasta que lo vuelvas a iniciar.</value></data>
   <data name="dev.docker.container.Remove.warning" xml:space="preserve"><value>Elimina {0}, incluidos los datos escritos dentro de él fuera de un volumen. No se puede deshacer. Sus volúmenes se conservan.</value></data>
   <data name="dev.docker.container.runs" xml:space="preserve"><value>{0} está en marcha. Detenlo antes.</value></data>
+  <data name="dev.docker.volume.warning" xml:space="preserve"><value>Elimina el volumen {0} y todos sus datos, como una base de datos. No se puede deshacer y los datos no se pueden volver a descargar.</value></data>
+  <data name="dev.docker.none" xml:space="preserve"><value>Ninguno.</value></data>
   <data name="dev.docker.start" xml:space="preserve"><value>Iniciar Docker</value></data>
   <data name="dev.docker.starting" xml:space="preserve"><value>Esperando a que Docker se inicie...</value></data>
   <data name="dev.docker.slow" xml:space="preserve"><value>Docker aún no responde. Mira si Docker Desktop espera algo de ti y vuelve a comprobar.</value></data>
@@ -269,14 +271,13 @@
   <data name="dev.docker.state.Elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia Docker. Copia un comando y ejecútalo en un terminal normal.</value></data>
   <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker apunta a otro equipo. La aplicación solo limpia un motor de Docker de este PC.</value></data>
   <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Inícialo para ver cuánto ocupa.</value></data>
-  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker. Los volúmenes nunca se eliminan.</value></data>
+  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker.</value></data>
   <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Contenedores detenidos</value></data>
   <data name="dev.docker.BuildCache" xml:space="preserve"><value>Caché de compilación</value></data>
   <data name="dev.docker.UnusedImages" xml:space="preserve"><value>Imágenes sin usar</value></data>
   <data name="dev.docker.warn.StoppedContainers" xml:space="preserve"><value>Elimina todos los contenedores detenidos, incluidos los datos escritos dentro que no estén en un volumen.</value></data>
   <data name="dev.docker.warn.BuildCache" xml:space="preserve"><value>Elimina la caché de compilación sin usar. Las siguientes compilaciones serán más lentas.</value></data>
   <data name="dev.docker.warn.UnusedImages" xml:space="preserve"><value>Elimina todas las imágenes que ningún contenedor usa, incluidas las que creaste aquí y no se pueden volver a descargar.</value></data>
-  <data name="dev.docker.clean" xml:space="preserve"><value>Qué se puede vaciar</value></data>
   <data name="dev.docker.group" xml:space="preserve"><value>{0}: {1}, {2}</value></data>
   <data name="dev.docker.kind.Image" xml:space="preserve"><value>Imágenes</value></data>
   <data name="dev.docker.kind.Container" xml:space="preserve"><value>Contenedores</value></data>

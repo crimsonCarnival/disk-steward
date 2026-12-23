@@ -79,6 +79,57 @@
                     </StackPanel>
                 </DockPanel>
         </DataTemplate>
+        <DataTemplate x:Key="DockerItem">
+            <DockPanel Margin="0,4">
+                <Button DockPanel.Dock="Right" DataContext="{Binding Delete, Mode=OneWay}" Click="OnDeleteItem"
+                        Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
+                        Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
+                        ToolTip="{Binding DataContext.Blocked, RelativeSource={RelativeSource AncestorType=DockPanel}}"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DockPanel}}"
+                        app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.deleting}"
+                        app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        AutomationProperties.HelpText="{Binding Name, Mode=OneWay}">
+                    <Button.IsEnabled>
+                        <MultiBinding Converter="{StaticResource All}">
+                            <Binding Path="CanAct" Mode="OneWay"/>
+                            <Binding Path="DataContext.IsIdle" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                        </MultiBinding>
+                    </Button.IsEnabled>
+                </Button>
+                <Button DockPanel.Dock="Right" DataContext="{Binding Switch, Mode=OneWay}" Click="OnAction"
+                        Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
+                        Visibility="{Binding DataContext.IsContainer, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
+                        app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.changing}"
+                        app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Strong}"
+                           VerticalAlignment="Center" Margin="12,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}"/>
+                    <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="DockerSection">
+            <DockPanel>
+                <ContentControl DockPanel.Dock="Top" Content="{Binding Clear, Mode=OneWay}" ContentTemplate="{StaticResource ActionItem}"
+                                Visibility="{Binding HasClear, Converter={StaticResource Visible}}" Focusable="False" Margin="8,8,8,0"/>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Summary, Mode=OneWay}" Style="{StaticResource Strong}" Margin="8,8,8,4"/>
+                <Grid>
+                    <ListBox ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource DockerItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel"
+                             AutomationProperties.Name="{Binding Header, Mode=OneWay}">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}"/>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                    <TextBlock Text="{Binding Empty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                </Grid>
+            </DockPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel Margin="{StaticResource PageMargin}">
@@ -177,61 +228,20 @@
                                 app:Busy.On="dev.docker.checking" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.checking}"
                                 IsEnabled="{Binding IsIdle}"/>
                     </StackPanel>
-                    <ListBox x:Name="DockerList" ItemsSource="{Binding DockerRows}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
-                             AutomationProperties.Name="Docker">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
-                                <Setter Property="AutomationProperties.Name" Value="{Binding Name, Mode=OneWay}"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.HeaderTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource SectionTitle}" Margin="8,16,0,4"/>
-                                    </DataTemplate>
-                                </GroupStyle.HeaderTemplate>
-                            </GroupStyle>
-                        </ListBox.GroupStyle>
-                        <ListBox.Resources>
-                            <DataTemplate DataType="{x:Type vm:ActionRow}">
-                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ActionItem}"/>
-                            </DataTemplate>
-                            <DataTemplate DataType="{x:Type vm:DockerRow}">
-                                <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" DataContext="{Binding Delete, Mode=OneWay}" Click="OnDeleteItem"
-                                            Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
-                                            Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
-                                            ToolTip="{Binding DataContext.Blocked, RelativeSource={RelativeSource AncestorType=DockPanel}}"
-                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DockPanel}}"
-                                            app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.deleting}"
-                                            app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            AutomationProperties.HelpText="{Binding Name, Mode=OneWay}">
-                                        <Button.IsEnabled>
-                                            <MultiBinding Converter="{StaticResource All}">
-                                                <Binding Path="CanAct" Mode="OneWay"/>
-                                                <Binding Path="DataContext.IsIdle" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                            </MultiBinding>
-                                        </Button.IsEnabled>
-                                    </Button>
-                                    <Button DockPanel.Dock="Right" DataContext="{Binding Switch, Mode=OneWay}" Click="OnAction"
-                                            Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
-                                            Visibility="{Binding DataContext.IsContainer, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
-                                            app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.changing}"
-                                            app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Strong}"
-                                               VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name, Mode=OneWay}"/>
-                                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
-                                    </StackPanel>
-                                </DockPanel>
-                            </DataTemplate>
-                        </ListBox.Resources>
-                    </ListBox>
+                    <TabControl x:Name="DockerTabs">
+                        <TabItem Header="{Binding DockerSections[0].Header, Mode=OneWay}">
+                            <ContentControl Content="{Binding DockerSections[0]}" ContentTemplate="{StaticResource DockerSection}" Focusable="False"/>
+                        </TabItem>
+                        <TabItem Header="{Binding DockerSections[1].Header, Mode=OneWay}">
+                            <ContentControl Content="{Binding DockerSections[1]}" ContentTemplate="{StaticResource DockerSection}" Focusable="False"/>
+                        </TabItem>
+                        <TabItem Header="{Binding DockerSections[2].Header, Mode=OneWay}">
+                            <ContentControl Content="{Binding DockerSections[2]}" ContentTemplate="{StaticResource DockerSection}" Focusable="False"/>
+                        </TabItem>
+                        <TabItem Header="{Binding DockerSections[3].Header, Mode=OneWay}">
+                            <ContentControl Content="{Binding DockerSections[3]}" ContentTemplate="{StaticResource DockerSection}" Focusable="False"/>
+                        </TabItem>
+                    </TabControl>
                 </DockPanel>
             </TabItem>
 

@@ -16,8 +16,9 @@ public enum DockerItemKind { Image, Container, Volume, BuildCache }
 /// <param name="Containers">How many containers use an image or volume.</param>
 /// <param name="Image">What a container was made from.</param>
 /// <param name="Status">Docker's own words for a container's state.</param>
+/// <param name="UsedBy">Names of the containers that use a volume.</param>
 public sealed record DockerItem(DockerItemKind Kind, string Name, string Id, long? Bytes, bool InUse, DateTime? CreatedUtc = null,
-    DateTime? LastUsedUtc = null, long? SharedBytes = null, int? Containers = null, string Image = "", string Status = "");
+    DateTime? LastUsedUtc = null, long? SharedBytes = null, int? Containers = null, string Image = "", string Status = "", string UsedBy = "");
 
 public sealed record DockerReport(DockerState State, IReadOnlyList<DockerUsage> Usage, IReadOnlyList<DockerItem> Items)
 {
@@ -119,7 +120,7 @@ public static partial class DockerDetails
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at.UtcDateTime : null;
 }
 
-/// <summary>Prunes a local engine only. Volumes hold data and are never touched.</summary>
+/// <summary>Cleans a local engine only. Volumes hold data, so they are never cleared together, only one the user chose.</summary>
 /// <param name="desktop">The Docker Desktop program, if it can be started from here.</param>
 /// <param name="open">Replaces opening it, for tests.</param>
 public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? executable, string? hostVariable,
@@ -186,7 +187,21 @@ public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? exe
             .Select(parts => new DockerUsage(parts[0], parts[1], parts[2]))
             .ToList();
         var details = runner.Run(executable, ["system", "df", "-v", "--format", "{{json .}}"], ct);
-        return new(DockerState.Ready, usage, details.ExitCode == 0 ? DockerDetails.Parse(details.Output) : []);
+        return new(DockerState.Ready, usage, details.ExitCode == 0 ? WithVolumeUsers(DockerDetails.Parse(details.Output), ct) : []);
+    }
+
+    /// <summary>A mount can also be a folder of this PC. Only names of listed volumes are kept.</summary>
+    private IReadOnlyList<DockerItem> WithVolumeUsers(IReadOnlyList<DockerItem> items, CancellationToken ct)
+    {
+        if (items.All(i => i.Kind != DockerItemKind.Volume)) return items;
+        var mounts = runner.Run(executable!, ["ps", "--all", "--no-trunc", "--format", "{{.Names}}|{{.Mounts}}"], ct);
+        if (mounts.ExitCode != 0) return items;
+        var users = mounts.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => line.Split('|', 2)).Where(parts => parts.Length == 2)
+            .SelectMany(parts => parts[1].Split(','), (parts, mount) => (Mount: mount, Container: parts[0]))
+            .ToLookup(use => use.Mount, use => use.Container);
+        return items.Select(i => i.Kind == DockerItemKind.Volume && users.Contains(i.Id)
+            ? i with { UsedBy = string.Join(", ", users[i.Id]), InUse = true } : i).ToList();
     }
 
     public ToolResult? Prune(DockerAction action, bool approved, CancellationToken ct = default)
@@ -210,6 +225,14 @@ public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? exe
         var now = runner.Run(executable, ["image", "inspect", "--format", "{{.Id}}", reference], ct);
         return now.ExitCode == 0 && now.Output.Trim() == image.Id ? runner.Run(executable, ["image", "rm", reference], ct) : null;
     }
+
+    /// <summary>
+    /// Deletes one volume and the data in it for good, never by force: Docker refuses while a container uses it. Null when
+    /// it was not tried.
+    /// </summary>
+    public ToolResult? RemoveVolume(DockerItem volume, bool approved, CancellationToken ct = default) =>
+        !approved || volume.Kind != DockerItemKind.Volume || volume.InUse || elevated || executable is null || !IsLocal(ct)
+            ? null : runner.Run(executable, ["volume", "rm", volume.Id], ct);
 
     public static string Arguments(DockerItem container, ContainerAction action) =>
         $"container {(action == ContainerAction.Remove ? "rm" : action.ToString().ToLowerInvariant())} {Short(container.Id)}";

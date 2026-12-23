@@ -7,6 +7,31 @@ namespace DiskSteward.Tests;
 /// <summary>Rules in the app's view models that decide what may be deleted (audit P12).</summary>
 public sealed class ViewModelTests
 {
+    [Fact]
+    public void A_list_shown_again_changes_only_the_rows_that_differ()
+    {
+        var list = new System.Collections.ObjectModel.ObservableCollection<(string Name, int Size)>([("a", 9), ("b", 8), ("c", 7), ("d", 6)]);
+        var changes = new List<string>();
+        list.CollectionChanged += (_, e) => changes.Add(e.Action.ToString());
+        void Show(params (string Name, int Size)[] rows)
+        {
+            changes.Clear();
+            RowSync.To(list, rows, r => r.Name);
+            Assert.Equal(rows, list);
+        }
+
+        Show(("a", 9), ("b", 8), ("c", 7), ("d", 6));
+        Assert.Empty(changes);
+        Show(("a", 9), ("c", 7), ("d", 6)); // Deleted.
+        Assert.Equal(["Remove"], changes);
+        Show(("a", 9), ("c", 5), ("d", 6)); // Another size.
+        Assert.Equal(["Replace"], changes);
+        Show(("d", 6), ("a", 9), ("new", 5), ("c", 5));
+        Assert.Equal(["Move", "Add"], changes);
+        Show();
+        Assert.DoesNotContain("Reset", changes);
+    }
+
     private static DuplicateCopy Copy(ulong id, params string[] paths) =>
         new(new FileSnapshot(new FileIdentity(1, id, 0), 100, 0, (uint)paths.Length), paths);
 

@@ -10,23 +10,22 @@ public sealed record ActionRow(object Source, string Name, string Command, strin
 {
     public string Size => Bytes < 0 ? "" : Loc.Size(Bytes);
     public RemovalRisk Risk => RemovalRisks.Of(Source);
-    /// <summary>The heading above it on the Docker tab.</summary>
-    public string Group => Loc.T("dev.docker.clean");
     /// <summary>Empty for something that cannot be removed.</summary>
     public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
 }
 
-/// <summary>An image, container, volume or cache entry. Images and containers can be deleted one by one; the rest are cleared by category.</summary>
-/// <param name="Users">Names of the containers that use an image.</param>
-public sealed record DockerRow(DockerItem Item, string Group, string Users = "")
+/// <summary>An image, container, volume or cache entry. All but cache entries can be deleted one by one.</summary>
+/// <param name="Users">Names of the containers that use an image or volume.</param>
+public sealed record DockerRow(DockerItem Item, string Users = "")
 {
     public string Name => Item.Name;
-    public bool IsImage => Item.Kind == DockerItemKind.Image;
-    /// <summary>Docker keeps an image that any container uses, even a stopped one.</summary>
+    /// <summary>Docker keeps an image or volume that any container uses, even a stopped one.</summary>
     public ActionRow Delete => IsContainer ? Change(ContainerAction.Remove)
+        : Item.Kind == DockerItemKind.Volume ? new(Item, Name, "docker volume rm " + Item.Id, "", Loc.F("dev.docker.volume.warning", Name),
+            Item.Bytes ?? -1, Loc.T("dev.docker.delete"))
         : new(Item, Name, "docker image rm " + DockerCleaner.ReferenceTo(Item), "", Loc.T("dev.docker.delete.warning"),
             Item.Bytes ?? -1, Loc.T("dev.docker.delete"));
-    public bool CanDelete => IsImage || IsContainer;
+    public bool CanDelete => Item.Kind != DockerItemKind.BuildCache;
     public bool IsContainer => Item.Kind == DockerItemKind.Container;
     /// <summary>Starts a stopped container and stops any other.</summary>
     public ActionRow Switch => Change(Item.InUse ? ContainerAction.Stop : ContainerAction.Start);
@@ -52,6 +51,32 @@ public sealed record DockerRow(DockerItem Item, string Group, string Users = "")
 
     private static string Date(string key, DateTime? utc) =>
         utc is { } at ? Loc.F(key, at.ToLocalTime().ToString("d", Loc.Instance.Culture)) : "";
+}
+
+/// <summary>One kind of Docker item, on its own tab.</summary>
+public sealed class DockerSection(DockerItemKind kind) : Observable
+{
+    public DockerItemKind Kind => kind;
+    public string Header => Loc.T(kind == DockerItemKind.BuildCache ? "dev.docker.BuildCache" : $"dev.docker.kind.{kind}");
+    /// <summary>Clears all of the kind that is unused. Volumes have none: each holds data and is decided on its own.</summary>
+    public ActionRow? Clear { get; private set; }
+    public bool HasClear => Clear is not null;
+    public string Summary { get; private set; } = "";
+    public string Empty { get; private set; } = "";
+    public ObservableCollection<DockerRow> Rows { get; } = [];
+
+    /// <summary>Largest first.</summary>
+    public void Show(DockerReport? report, ActionRow? clear)
+    {
+        var items = (report?.Items ?? []).Where(i => i.Kind == kind).OrderByDescending(i => i.Bytes ?? -1).ToList();
+        RowSync.To(Rows, items.Select(i => new DockerRow(i, kind == DockerItemKind.Image
+            ? string.Join(", ", report!.UsersOf(i).Select(c => c.Name)) : i.UsedBy)).ToList(), r => (r.Item.Id, r.Name));
+        Clear = clear;
+        Summary = items.Count == 0 ? "" : Loc.F("dev.docker.group", Header, items.Count.ToString("N0", Loc.Instance.Culture),
+            Loc.Size(report!.Total(kind) ?? items.Sum(i => i.Bytes ?? 0)));
+        Empty = report?.State == DockerState.Ready && items.Count == 0 ? Loc.T("dev.docker.none") : "";
+        Notify(string.Empty);
+    }
 }
 
 public sealed record ContainerChange(DockerItem Container, ContainerAction Action);
@@ -102,8 +127,6 @@ public sealed class DeveloperViewModel : WorkingViewModel
         var docker = Locate("docker");
         _docker = new DockerCleaner(runner, elevated, docker, Environment.GetEnvironmentVariable("DOCKER_HOST"), DockerCleaner.FindDesktop(docker));
         _rust = new RustToolchains(runner, elevated, Locate("rustup"), Path.Combine(Profile, ".rustup", "toolchains"));
-        System.Windows.Data.CollectionViewSource.GetDefaultView(DockerRows).GroupDescriptions
-            .Add(new System.Windows.Data.PropertyGroupDescription(nameof(DockerRow.Group)));
         Build();
     }
 
@@ -112,8 +135,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public ObservableCollection<ProjectRow> Projects { get; } = [];
     public ObservableCollection<ProjectRow> Modules { get; } = [];
     public ObservableCollection<DiskRow> Disks { get; } = [];
-    /// <summary>What can be cleared, then everything Docker keeps, largest first within each kind.</summary>
-    public ObservableCollection<object> DockerRows { get; } = [];
+    public IReadOnlyList<DockerSection> DockerSections { get; } = Enum.GetValues<DockerItemKind>().Select(k => new DockerSection(k)).ToList();
 
     public override string PageKey => "nav.developer";
 
@@ -148,6 +170,9 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public void Refresh()
     {
         foreach (var project in Projects.Concat(Modules)) project.Refresh();
+        // The rows are the same in another language, so they would be left as they are.
+        Caches.Clear();
+        foreach (var section in DockerSections) section.Rows.Clear();
         Build();
         Notify(string.Empty);
     }
@@ -162,11 +187,11 @@ public sealed class DeveloperViewModel : WorkingViewModel
 
     private void Build()
     {
-        Caches.Clear();
+        var caches = new List<ActionRow>();
         foreach (var cache in _caches)
         {
             var run = !_elevated && cache.Executable is not null;
-            Caches.Add(new ActionRow(cache, cache.Kind == DevToolKind.NuGet ? "NuGet" : cache.Kind.ToString().ToLowerInvariant(),
+            caches.Add(new ActionRow(cache, cache.Kind == DevToolKind.NuGet ? "NuGet" : cache.Kind.ToString().ToLowerInvariant(),
                 cache.ManualCommand, string.Join(Environment.NewLine, cache.Folders),
                 cache.Removable switch
                 {
@@ -176,16 +201,18 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 }, cache.Bytes, Loc.T(run ? "dev.clear" : "dev.copy"), CanAct: cache.Removable != 0, Copies: !run));
         }
         foreach (var (folder, bytes) in _folders)
-            Caches.Add(new ActionRow(folder, Loc.T($"dev.folder.{folder.Kind}"), "", folder.Path,
+            caches.Add(new ActionRow(folder, Loc.T($"dev.folder.{folder.Kind}"), "", folder.Path,
                 Loc.T($"dev.folder.note.{folder.Kind}"), bytes, Loc.T("dev.review")));
         foreach (var toolchain in _toolchains)
         {
             var command = $"rustup toolchain uninstall {toolchain.Name}";
-            Caches.Add(new ActionRow(toolchain, Loc.F("dev.toolchain", toolchain.Name), toolchain.InUse ? "" : command, "",
+            caches.Add(new ActionRow(toolchain, Loc.F("dev.toolchain", toolchain.Name), toolchain.InUse ? "" : command, "",
                 toolchain.InUse ? Loc.T("dev.toolchain.inUse") : "", toolchain.Bytes,
                 Loc.T(toolchain.InUse ? "dev.inUse" : _elevated ? "dev.copy" : "dev.clear"),
                 CanAct: !toolchain.InUse, Copies: _elevated));
         }
+
+        RowSync.To(Caches, caches, r => (r.Source.GetType(), r.Name, r.Source is CacheFolder ? r.Folders : ""));
 
         Docker.Clear();
         foreach (var action in Enum.GetValues<DockerAction>())
@@ -193,15 +220,8 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 Loc.T($"dev.docker.warn.{action}"), _report?.Reclaimable(KindOf(action)) ?? -1, Loc.T(_elevated ? "dev.copy" : "dev.clear"),
                 CanAct: _report?.State is DockerState.Ready or DockerState.Elevated, Copies: _elevated));
 
-        DockerRows.Clear();
-        foreach (var row in Docker) DockerRows.Add(row);
-        foreach (var items in (_report?.Items ?? []).GroupBy(i => i.Kind).OrderBy(g => g.Key))
-        {
-            var group = Loc.F("dev.docker.group", Loc.T($"dev.docker.kind.{items.Key}"), items.Count().ToString("N0", Loc.Instance.Culture),
-                Loc.Size(_report!.Total(items.Key) ?? items.Sum(i => i.Bytes ?? 0)));
-            foreach (var item in items.OrderByDescending(i => i.Bytes ?? -1)) DockerRows.Add(new DockerRow(item, group,
-                item.Kind == DockerItemKind.Image ? string.Join(", ", _report.UsersOf(item).Select(c => c.Name)) : ""));
-        }
+        foreach (var section in DockerSections)
+            section.Show(_report, Docker.FirstOrDefault(r => KindOf((DockerAction)r.Source) == section.Kind));
 
         Notify(nameof(CachesEmpty));
         Notify(nameof(DockerStatus));
@@ -263,11 +283,12 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 DevCache cache => _cleaner.Clean(cache, approved: true),
                 Toolchain toolchain => _rust.Uninstall(toolchain, approved: true),
                 DockerAction action => _docker.Prune(action, approved: true),
+                DockerItem { Kind: DockerItemKind.Volume } volume => _docker.RemoveVolume(volume, approved: true),
                 DockerItem image => _docker.RemoveImage(image, approved: true),
                 ContainerChange change => _docker.Run(change.Container, change.Action, approved: true),
                 _ => null,
             });
-            outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Source is ContainerChange ? $"{row.ActionText}, {row.Name}" : row.Command])
+            outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Source is ContainerChange or DockerItem ? $"{row.ActionText}, {row.Name}" : row.Command])
                 : result is null && row.Source is DockerItem ? ("dev.docker.delete.changed", [])
                 : ("dev.failed", [result?.Output.Trim() is { Length: > 0 } error ? error : row.Command]);
         }, row.Command);

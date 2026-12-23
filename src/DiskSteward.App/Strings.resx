@@ -261,6 +261,8 @@
   <data name="dev.docker.container.Stop.warning" xml:space="preserve"><value>Stops {0}. What depends on it stops working until you start it again.</value></data>
   <data name="dev.docker.container.Remove.warning" xml:space="preserve"><value>Deletes {0}, including data written inside it outside a volume. This cannot be undone. Its volumes are kept.</value></data>
   <data name="dev.docker.container.runs" xml:space="preserve"><value>{0} is running. Stop it first.</value></data>
+  <data name="dev.docker.volume.warning" xml:space="preserve"><value>Deletes the volume {0} and all data in it, such as a database. This cannot be undone, and the data cannot be downloaded again.</value></data>
+  <data name="dev.docker.none" xml:space="preserve"><value>None.</value></data>
   <data name="dev.docker.start" xml:space="preserve"><value>Start Docker</value></data>
   <data name="dev.docker.starting" xml:space="preserve"><value>Waiting for Docker to start...</value></data>
   <data name="dev.docker.slow" xml:space="preserve"><value>Docker has not answered yet. See if Docker Desktop is waiting for you, then check again.</value></data>
@@ -269,14 +271,13 @@
   <data name="dev.docker.state.Elevated" xml:space="preserve"><value>The app is running as administrator, so it does not start Docker. Copy a command and run it in a normal terminal.</value></data>
   <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker points to another machine. The app only cleans a Docker engine on this PC.</value></data>
   <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker is not running. Start it to see what it uses.</value></data>
-  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Size and reclaimable space reported by Docker. Volumes are never removed.</value></data>
+  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Size and reclaimable space reported by Docker.</value></data>
   <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Stopped containers</value></data>
   <data name="dev.docker.BuildCache" xml:space="preserve"><value>Build cache</value></data>
   <data name="dev.docker.UnusedImages" xml:space="preserve"><value>Unused images</value></data>
   <data name="dev.docker.warn.StoppedContainers" xml:space="preserve"><value>Removes all stopped containers, including data written inside them outside a volume.</value></data>
   <data name="dev.docker.warn.BuildCache" xml:space="preserve"><value>Removes unused build cache. Next builds are slower.</value></data>
   <data name="dev.docker.warn.UnusedImages" xml:space="preserve"><value>Removes every image no container uses, including ones you built here that cannot be downloaded again.</value></data>
-  <data name="dev.docker.clean" xml:space="preserve"><value>What can be cleared</value></data>
   <data name="dev.docker.group" xml:space="preserve"><value>{0}: {1}, {2}</value></data>
   <data name="dev.docker.kind.Image" xml:space="preserve"><value>Images</value></data>
   <data name="dev.docker.kind.Container" xml:space="preserve"><value>Containers</value></data>

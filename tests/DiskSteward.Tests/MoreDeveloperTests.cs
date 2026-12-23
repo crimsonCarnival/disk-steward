@@ -298,6 +298,30 @@ public sealed class MoreDeveloperTests : IDisposable
     }
 
     [Fact]
+    public void One_volume_is_deleted_only_when_no_container_uses_it()
+    {
+        const string details = """{"Volumes":[{"Name":"db","Links":"1","Size":"9MB"},{"Name":"old","Links":"0","Size":"5MB"}]}""";
+        var runner = new Script(line => new ToolResult(0, line.StartsWith("context") ? "npipe:////./pipe/x"
+            : line.StartsWith("system df -v") ? details : line.StartsWith("ps") ? "web|/host/c/secret,db\nworker|db\nplain|\n" : ""));
+        var cleaner = Cleaner(runner);
+        IEnumerable<string> Removed() => runner.Calls.Where(c => c.StartsWith("volume"));
+
+        var (db, old) = (cleaner.Inspect().Items[0], cleaner.Inspect().Items[1]);
+        Assert.Equal(("web, worker", true), (db.UsedBy, db.InUse));
+        Assert.Equal(("", false), (old.UsedBy, old.InUse));
+
+        Assert.Null(cleaner.RemoveVolume(db, approved: true));
+        Assert.Null(cleaner.RemoveVolume(old, approved: false));
+        Assert.Null(cleaner.RemoveVolume(old with { Kind = DockerItemKind.Image }, approved: true));
+        Assert.Null(Cleaner(runner, elevated: true).RemoveVolume(old, approved: true));
+        Assert.Null(Cleaner(runner, hostVariable: "tcp://10.0.0.5:2375").RemoveVolume(old, approved: true));
+        Assert.Empty(Removed());
+
+        cleaner.RemoveVolume(old, approved: true);
+        Assert.Equal(["volume rm old"], Removed());
+    }
+
+    [Fact]
     public void One_container_is_started_stopped_or_deleted_but_never_while_it_runs()
     {
         var runner = Docker("npipe:////./pipe/x");

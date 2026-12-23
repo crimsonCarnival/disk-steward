@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Microsoft.Win32;
 using DiskSteward.App.ViewModels;
 using DiskSteward.Core;
@@ -13,8 +12,8 @@ public partial class DeveloperPage : UserControl
     {
         InitializeComponent();
         RowMenu.On<ActionRow>(CacheList, Menu);
-        RowMenu.On<ActionRow>(DockerList, Menu);
-        RowMenu.On<DockerRow>(DockerList, DockerMenu);
+        RowMenu.On<ActionRow>(DockerTabs, Menu);
+        RowMenu.On<DockerRow>(DockerTabs, DockerMenu);
         RowMenu.On<ProjectRow>(ProjectList, ProjectMenu);
         RowMenu.On<ProjectRow>(ModuleList, ProjectMenu);
         RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
@@ -146,23 +145,8 @@ public partial class DeveloperPage : UserControl
             // Starting a container loses nothing, so it is not asked about.
             if (row.Source is not ContainerChange { Action: ContainerAction.Start }
                 && !ConfirmDialog.Ask(Window.GetWindow(this), row.ActionText, warning)) return;
-            // The Docker list is filled again afterwards, which would send a long one back to its top.
-            var scroll = Scroller(DockerList);
-            var offset = scroll?.VerticalOffset ?? 0;
             await Model.ClearAsync(row);
-            DockerList.UpdateLayout();
-            scroll?.ScrollToVerticalOffset(offset);
         }
-    }
-
-    private static ScrollViewer? Scroller(DependencyObject parent)
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if ((child as ScrollViewer ?? Scroller(child)) is { } found) return found;
-        }
-        return null;
     }
 
     private async void OnChooseProjects(object sender, RoutedEventArgs e)
