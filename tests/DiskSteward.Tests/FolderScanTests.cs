@@ -126,7 +126,7 @@ public sealed class FolderScanTests : IDisposable
     }
 
     [Fact]
-    public async Task Up_leaves_the_smaller_items_then_the_finding_then_the_folder()
+    public void Up_leaves_the_smaller_items_then_the_finding_then_the_folder() => UiThread.Run(async () =>
     {
         for (var i = 0; i < FolderScanViewModel.MaxTiles + 5; i++) _tree.File($@"sub\{i}.txt", i + 1);
         var model = new FolderScanViewModel();
@@ -144,7 +144,7 @@ public sealed class FolderScanTests : IDisposable
         model.Up();
         Assert.Single(model.Crumbs);
         Assert.False(model.CanGoUp);
-    }
+    });
 
     [Fact]
     public void A_file_with_data_has_a_disk_address_when_windows_allows_it()
@@ -175,7 +175,7 @@ public sealed class FolderScanTests : IDisposable
     }
 
     [Fact]
-    public async Task Showing_one_type_lists_it_at_any_depth_even_when_it_is_not_among_the_largest()
+    public void Showing_one_type_lists_it_at_any_depth_even_when_it_is_not_among_the_largest() => UiThread.Run(async () =>
     {
         foreach (var (name, size) in new[] { ("a.iso", 90), ("b.zip", 80), ("c.mp4", 70), ("d.bin", 60), ("e.LOG", 5), (@"sub\f.log", 6) })
             _tree.File(name, size);
@@ -186,5 +186,5 @@ public sealed class FolderScanTests : IDisposable
 
         Assert.Equal(["f.log", "e.LOG"], model.Rows.Select(r => r.Name));
         Assert.True(model.Insights.Single(i => i.Insight.Type == ".log").IsActive);
-    }
+    });
 }
