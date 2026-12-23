@@ -965,6 +965,12 @@
   <data name="games.saved" xml:space="preserve"><value>Profile saved for {0}. Play applies it and starts the game.</value></data>
   <data name="games.capture.close" xml:space="preserve"><value>Finished. Press Enter to close this window</value></data>
   <data name="detail.TooBigForBin" xml:space="preserve"><value>It is bigger than the whole Recycle Bin, so it can only be deleted permanently.</value></data>
+  <data name="dev.folder.Yarn" xml:space="preserve"><value>Yarn 1 cache</value></data>
+  <data name="dev.folder.YarnBerry" xml:space="preserve"><value>Yarn cache (version 2 and later)</value></data>
+  <data name="dev.folder.Bun" xml:space="preserve"><value>Bun cache</value></data>
+  <data name="dev.folder.note.Yarn" xml:space="preserve"><value>The next yarn install downloads packages again.</value></data>
+  <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>The next yarn install downloads packages again. Projects that run straight from this cache (Plug'n'Play) need it before they start.</value></data>
+  <data name="dev.folder.note.Bun" xml:space="preserve"><value>The next bun install downloads packages again. Files that projects still use free no space.</value></data>
   <data name="detail.BinTurnedOff" xml:space="preserve"><value>The Recycle Bin is turned off for this drive, so it can only be deleted permanently.</value></data>
   <data name="detail.NoBinOnDrive" xml:space="preserve"><value>This drive has no Recycle Bin, so it can only be deleted permanently.</value></data>
   <data name="detail.FolderBusy" xml:space="preserve"><value>Something in this folder is probably open. Close editors, terminals and dev servers that use it, then try again.</value></data>

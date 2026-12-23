@@ -965,6 +965,12 @@
   <data name="games.saved" xml:space="preserve"><value>Perfil guardado para {0}. Jugar lo aplica e inicia el juego.</value></data>
   <data name="games.capture.close" xml:space="preserve"><value>Terminado. Pulsa Intro para cerrar esta ventana</value></data>
   <data name="detail.TooBigForBin" xml:space="preserve"><value>Es más grande que toda la Papelera de reciclaje, así que solo se puede eliminar permanentemente.</value></data>
+  <data name="dev.folder.Yarn" xml:space="preserve"><value>Caché de Yarn 1</value></data>
+  <data name="dev.folder.YarnBerry" xml:space="preserve"><value>Caché de Yarn (versión 2 y posteriores)</value></data>
+  <data name="dev.folder.Bun" xml:space="preserve"><value>Caché de Bun</value></data>
+  <data name="dev.folder.note.Yarn" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes.</value></data>
+  <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes. Los proyectos que se ejecutan directamente desde esta caché (Plug'n'Play) lo necesitan antes de arrancar.</value></data>
+  <data name="dev.folder.note.Bun" xml:space="preserve"><value>El próximo bun install volverá a descargar los paquetes. Los archivos que aún usan los proyectos no liberan espacio.</value></data>
   <data name="detail.BinTurnedOff" xml:space="preserve"><value>La Papelera de reciclaje está desactivada en esta unidad, así que solo se puede eliminar permanentemente.</value></data>
   <data name="detail.NoBinOnDrive" xml:space="preserve"><value>Esta unidad no tiene Papelera de reciclaje, así que solo se puede eliminar permanentemente.</value></data>
   <data name="detail.FolderBusy" xml:space="preserve"><value>Probablemente haya algo abierto en esta carpeta. Cierra los editores, terminales y servidores de desarrollo que la usen e inténtalo de nuevo.</value></data>

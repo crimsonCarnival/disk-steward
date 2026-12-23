@@ -62,6 +62,27 @@ public sealed class DeveloperCleanupTests : IDisposable
         Assert.True(found[2].Bytes >= 100);
     }
 
+    [Theory]
+    [InlineData("package-lock.json", "npm install")]
+    [InlineData("pnpm-lock.yaml", "pnpm install")]
+    [InlineData("yarn.lock", "yarn install")]
+    [InlineData("bun.lock", "bun install")]
+    [InlineData("bun.lockb", "bun install")]
+    public void The_rebuild_command_uses_the_tool_whose_lockfile_is_nearest(string lockfile, string command)
+    {
+        _tree.File(@"repo\.git\HEAD");
+        _tree.File(@"repo\" + lockfile);
+        _tree.File(@"repo\packages\ui\package.json"); // A workspace has no lockfile of its own.
+        _tree.File(@"repo\packages\ui\node_modules\a.js");
+        _tree.File(@"repo\tools\own\package.json");
+        _tree.File(@"repo\tools\own\yarn.lock");
+        _tree.File(@"repo\tools\own\node_modules\a.js");
+
+        var found = ProjectFinder.Find(_tree.Root, _guard).OrderBy(f => f.Path).ToList();
+
+        Assert.Equal([command, "yarn install"], found.Select(f => f.RebuildCommand));
+    }
+
     [Fact]
     public void A_folder_kept_by_a_running_program_names_the_program()
     {
@@ -84,6 +105,17 @@ public sealed class DeveloperCleanupTests : IDisposable
             running.Kill();
             running.WaitForExit();
         }
+    }
+
+    [Fact]
+    public void A_lockfile_outside_the_repository_says_nothing_about_a_project_in_it()
+    {
+        _tree.File("yarn.lock");
+        _tree.File(@"repo\.git\HEAD");
+        _tree.File(@"repo\package.json");
+        _tree.File(@"repo\node_modules\a.js");
+
+        Assert.Equal("npm install", Assert.Single(ProjectFinder.Find(_tree.Root, _guard)).RebuildCommand);
     }
 
     [Fact]

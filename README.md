@@ -87,7 +87,7 @@ Download a build from [Releases](https://github.com/crimsonCarnival/disk-steward
 - Recycle Bin cleanup, separately confirmed permanent deletion, local history with undo.
 - Verified moves of files to another drive, with undo.
 - Recycle Bin: permanently remove only what the app recycled, or empty the whole bin.
-- Developer cleanup: npm, pnpm, NuGet, pip and uv caches; npx, Gradle, Cargo, VS Code, Playwright and Electron download folders; `node_modules`, `bin`, `obj`, Rust `target`, web build output and Python virtual environments; unused Rust toolchains; Docker containers, build cache and images (never volumes). Docker and WSL disks are reported.
+- Developer cleanup: npm, pnpm, NuGet, pip and uv caches; npx, Yarn, Bun, Gradle, Cargo, VS Code, Playwright and Electron download folders; `node_modules`, `bin`, `obj`, Rust `target`, web build output and Python virtual environments; unused Rust toolchains; Docker containers, build cache and images (never volumes). Docker and WSL disks are reported.
 - Drive map: after a scan, the dashboard shows what fills the drive in one colour per area.
 - Changes: compare two scans of the same place to see what grew.
 - About this item: what a selected file or folder is, what removing it risks, how to get it back.
