@@ -230,6 +230,21 @@ public sealed class DeveloperCleanupTests : IDisposable
     }
 
     [Fact]
+    public void Pnpm_reports_how_much_of_the_store_no_project_uses()
+    {
+        var used = _tree.File(@"store\v10\files\00\used", 900);
+        _tree.File(@"store\v10\index\00\used.json", 50);
+        _tree.HardLink("in-a-project.js", used);
+        DevCache Pnpm() => new DevCacheCleaner(new AnswersWith(_tree.At(@"store\v10")), elevated: false,
+            tool => tool == "pnpm" ? @"C:\tools\pnpm.cmd" : null).Inspect().Single(c => c.Kind == DevToolKind.Pnpm);
+
+        Assert.Equal((950L, 0L), (Pnpm().Bytes, Pnpm().Removable));
+
+        _tree.File(@"store\v10\files\01\unused", 300);
+        Assert.Equal((1250L, 300L), (Pnpm().Bytes, Pnpm().Removable));
+    }
+
+    [Fact]
     public void Elevated_inspection_runs_nothing()
     {
         var runner = new FakeRunner();
