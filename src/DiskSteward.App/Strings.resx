@@ -248,11 +248,20 @@
   <data name="dev.folder.note.Playwright" xml:space="preserve"><value>Tests need "npx playwright install" again.</value></data>
   <data name="dev.folder.note.Electron" xml:space="preserve"><value>Electron downloads again when a project needs it.</value></data>
   <data name="dev.docker.check" xml:space="preserve"><value>Check Docker</value></data>
+  <data name="dev.docker.delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="dev.docker.delete.warning" xml:space="preserve"><value>Deletes this image. If you built it here, it cannot be downloaded again.</value></data>
+  <data name="dev.docker.delete.used" xml:space="preserve"><value>{0} is in use by: {1}. Remove what uses it first, then check Docker again.</value></data>
+  <data name="dev.docker.delete.blocked" xml:space="preserve"><value>Not deleted. {0}</value></data>
+  <data name="dev.docker.users" xml:space="preserve"><value>Used by: {0}</value></data>
+  <data name="dev.docker.delete.changed" xml:space="preserve"><value>Not deleted: the image is no longer the one listed. The list is up to date now.</value></data>
+  <data name="dev.docker.start" xml:space="preserve"><value>Start Docker</value></data>
+  <data name="dev.docker.starting" xml:space="preserve"><value>Waiting for Docker to start...</value></data>
+  <data name="dev.docker.slow" xml:space="preserve"><value>Docker has not answered yet. See if Docker Desktop is waiting for you, then check again.</value></data>
   <data name="dev.docker.unchecked" xml:space="preserve"><value>Check Docker to see what it uses.</value></data>
   <data name="dev.docker.state.NotInstalled" xml:space="preserve"><value>Docker was not found.</value></data>
   <data name="dev.docker.state.Elevated" xml:space="preserve"><value>The app is running as administrator, so it does not start Docker. Copy a command and run it in a normal terminal.</value></data>
   <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker points to another machine. The app only cleans a Docker engine on this PC.</value></data>
-  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker is not running. Start Docker Desktop and check again.</value></data>
+  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker is not running. Start it to see what it uses.</value></data>
   <data name="dev.docker.state.Ready" xml:space="preserve"><value>Size and reclaimable space reported by Docker. Volumes are never removed.</value></data>
   <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Stopped containers</value></data>
   <data name="dev.docker.BuildCache" xml:space="preserve"><value>Build cache</value></data>
@@ -817,6 +826,7 @@
   <data name="busy.scanning" xml:space="preserve"><value>Scanning...</value></data>
   <data name="busy.loading" xml:space="preserve"><value>Loading...</value></data>
   <data name="busy.measuring" xml:space="preserve"><value>Measuring...</value></data>
+  <data name="busy.starting" xml:space="preserve"><value>Starting...</value></data>
   <data name="busy.checking" xml:space="preserve"><value>Checking...</value></data>
   <data name="busy.searching" xml:space="preserve"><value>Searching...</value></data>
   <data name="busy.comparing" xml:space="preserve"><value>Comparing...</value></data>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -22,6 +23,11 @@ public sealed record DockerReport(DockerState State, IReadOnlyList<DockerUsage> 
     /// <summary>Docker counts shared layers once here, so this can be less than the sum of the items.</summary>
     public long? Total(DockerItemKind kind) => DockerDetails.Bytes(Of(kind)?.Size);
     public long? Reclaimable(DockerItemKind kind) => DockerDetails.Bytes(Of(kind)?.Reclaimable);
+
+    /// <summary>The containers made from an image. Docker names the image as the container was told, or by ID once its tag moved.</summary>
+    public IReadOnlyList<DockerItem> UsersOf(DockerItem image) => Items.Where(c => c.Kind == DockerItemKind.Container && c.Image.Length > 0
+        && (c.Image == image.Name || c.Image + ":latest" == image.Name || c.Image == image.Id
+            || c.Image.Length >= 12 && image.Id.StartsWith("sha256:" + c.Image, StringComparison.Ordinal))).ToList();
 
     private DockerUsage? Of(DockerItemKind kind) => Usage.FirstOrDefault(u => u.Type == kind switch
     {
@@ -113,8 +119,51 @@ public static partial class DockerDetails
 }
 
 /// <summary>Prunes a local engine only. Volumes hold data and are never touched.</summary>
-public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? executable, string? hostVariable)
+/// <param name="desktop">The Docker Desktop program, if it can be started from here.</param>
+/// <param name="open">Replaces opening it, for tests.</param>
+public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? executable, string? hostVariable,
+    string? desktop = null, Action<string>? open = null)
 {
+    /// <summary>Docker Desktop keeps its command line tool in resources\bin. Null for a Docker without it.</summary>
+    public static string? FindDesktop(string? executable) =>
+        Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(executable))) is { } folder
+            && Path.Combine(folder, "Docker Desktop.exe") is var program && File.Exists(program) ? program : null;
+
+    public bool CanStart => desktop is not null && !elevated;
+
+    /// <summary>
+    /// Opens Docker Desktop if the engine is off and waits until it answers, 3 minutes unless given. Opened like any
+    /// program, not run as a tool: those are ended with everything they started when their time is up.
+    /// </summary>
+    public DockerReport Start(CancellationToken ct = default, TimeSpan? limit = null, TimeSpan? every = null)
+    {
+        var report = Inspect(ct);
+        if (report.State != DockerState.NotRunning || !CanStart) return report;
+        (open ?? Open)(desktop!);
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        stop.CancelAfter(limit ?? TimeSpan.FromMinutes(3));
+        try
+        {
+            while (report.State == DockerState.NotRunning)
+            {
+                stop.Token.WaitHandle.WaitOne(every ?? TimeSpan.FromSeconds(2));
+                stop.Token.ThrowIfCancellationRequested();
+                report = Inspect(stop.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { } // Out of time, still not running.
+        return report;
+    }
+
+    private static void Open(string program)
+    {
+        using var process = Process.Start(new ProcessStartInfo(program)
+        {
+            UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        });
+    }
+
     public static string Arguments(DockerAction action) => action switch
     {
         DockerAction.StoppedContainers => "container prune --force",
@@ -144,6 +193,21 @@ public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? exe
         // Locality is checked again: the selected engine can change at any time.
         if (!approved || elevated || executable is null || !IsLocal(ct)) return null;
         return runner.Run(executable, Arguments(action).Split(' '), ct);
+    }
+
+    /// <summary>What to call an image. Without a tag Docker would take the name for ":latest", so then it is the ID.</summary>
+    public static string ReferenceTo(DockerItem image) => image.Name.LastIndexOf(':') > image.Name.LastIndexOf('/') ? image.Name : image.Id;
+
+    /// <summary>
+    /// Deletes one image, never by force: Docker refuses while a container uses it, even a stopped one. Null when it was
+    /// not tried, as when the tag has moved to another image since it was listed.
+    /// </summary>
+    public ToolResult? RemoveImage(DockerItem image, bool approved, CancellationToken ct = default)
+    {
+        if (!approved || image.Kind != DockerItemKind.Image || image.InUse || elevated || executable is null || !IsLocal(ct)) return null;
+        var reference = ReferenceTo(image);
+        var now = runner.Run(executable, ["image", "inspect", "--format", "{{.Id}}", reference], ct);
+        return now.ExitCode == 0 && now.Output.Trim() == image.Id ? runner.Run(executable, ["image", "rm", reference], ct) : null;
     }
 
     /// <summary>A pipe on this PC. DOCKER_HOST overrides the selected context, so both must be local.</summary>

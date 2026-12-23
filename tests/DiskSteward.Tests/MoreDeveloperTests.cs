@@ -240,6 +240,88 @@ public sealed class MoreDeveloperTests : IDisposable
     }
 
     [Fact]
+    public void Starting_docker_opens_it_once_and_waits_until_it_answers()
+    {
+        var asked = 0;
+        var runner = new Script(line => line.StartsWith("context") ? new ToolResult(0, "npipe:////./pipe/x")
+            : line.StartsWith("system df -v") ? new ToolResult(0, "")
+            : ++asked > 3 ? new ToolResult(0, "Images|2GB|1GB") : new ToolResult(1, "cannot connect"));
+        var opened = new List<string>();
+        DockerCleaner With(IToolRunner tool, bool elevated = false, string? desktop = @"C:\Docker\Docker Desktop.exe") =>
+            new(tool, elevated, @"C:\tools\docker.exe", null, desktop, opened.Add);
+
+        Assert.Equal(DockerState.Ready, With(runner).Start(every: TimeSpan.Zero).State);
+        Assert.Equal([@"C:\Docker\Docker Desktop.exe"], opened);
+
+        // Nothing to start: it runs already, is on another machine, or may not or cannot be started from here.
+        opened.Clear();
+        Assert.Equal(DockerState.Ready, With(Docker("npipe:////./pipe/x")).Start().State);
+        Assert.Equal(DockerState.Remote, With(Docker("tcp://10.0.0.5:2375", running: false)).Start().State);
+        Assert.Equal(DockerState.Elevated, With(Docker("npipe:////./pipe/x", running: false), elevated: true).Start().State);
+        Assert.Equal(DockerState.NotRunning, With(Docker("npipe:////./pipe/x", running: false), desktop: null).Start().State);
+        Assert.Empty(opened);
+
+        // It gives up in the end, and Cancel stops the wait.
+        var off = With(Docker("npipe:////./pipe/x", running: false));
+        Assert.Equal(DockerState.NotRunning, off.Start(limit: TimeSpan.FromMilliseconds(50), every: TimeSpan.FromMilliseconds(10)).State);
+        using var cancel = new CancellationTokenSource(50);
+        Assert.ThrowsAny<OperationCanceledException>(() => off.Start(cancel.Token));
+    }
+
+    [Fact]
+    public void One_unused_image_is_deleted_by_its_tag_and_only_if_that_still_means_the_same()
+    {
+        const string id = "sha256:17da7f31634920632241451df54da862943f4ce781c3b4bf5c7a2c113ea8b0b4";
+        var now = id;
+        var runner = new Script(line => new ToolResult(0, line.StartsWith("context") ? "npipe:////./pipe/x" : line.StartsWith("image inspect") ? now + "\n" : ""));
+        var cleaner = Cleaner(runner);
+        var image = new DockerItem(DockerItemKind.Image, "localhost:5000/app:dev", id, 5, InUse: false, Containers: 0);
+        IEnumerable<string> Removed() => runner.Calls.Where(c => c.StartsWith("image rm"));
+
+        // Not approved, in use, not an image, or not allowed here.
+        Assert.Null(cleaner.RemoveImage(image, approved: false));
+        Assert.Null(cleaner.RemoveImage(image with { InUse = true }, approved: true));
+        Assert.Null(cleaner.RemoveImage(image with { Kind = DockerItemKind.Volume }, approved: true));
+        Assert.Null(Cleaner(runner, elevated: true).RemoveImage(image, approved: true));
+        Assert.Null(Cleaner(runner, hostVariable: "tcp://10.0.0.5:2375").RemoveImage(image, approved: true));
+        // Built again since it was listed: the tag is another image now.
+        now = "sha256:" + new string('a', 64);
+        Assert.Null(cleaner.RemoveImage(image, approved: true));
+        Assert.Empty(Removed());
+
+        now = id;
+        Assert.Equal(0, cleaner.RemoveImage(image, approved: true)!.ExitCode);
+        // Without a tag, "app" would mean app:latest, so the ID is used.
+        cleaner.RemoveImage(image with { Name = "localhost:5000/app" }, approved: true);
+        cleaner.RemoveImage(image with { Name = "17da7f316349" }, approved: true);
+        Assert.Equal(["image rm localhost:5000/app:dev", "image rm " + id, "image rm " + id], Removed());
+    }
+
+    [Fact]
+    public void The_containers_that_use_an_image_are_named()
+    {
+        DockerItem Image(string name, char id) => new(DockerItemKind.Image, name, "sha256:" + new string(id, 64), 5, InUse: true, Containers: 1);
+        DockerItem Container(string name, string image) => new(DockerItemKind.Container, name, name, 0, InUse: true, Image: image);
+        var (web, old, latest) = (Image("web:dev", 'a'), Image("bbbbbbbbbbbb", 'b'), Image("nginx:latest", 'c'));
+        var report = new DockerReport(DockerState.Ready, [],
+            [web, old, latest, Container("one", "web:dev"), Container("two", "bbbbbbbbbbbb"), Container("three", "nginx"), Container("four", "web:dev-2")]);
+
+        Assert.Equal(["one", "two", "three"], new[] { web, old, latest }.Select(i => Assert.Single(report.UsersOf(i)).Name));
+    }
+
+    [Fact]
+    public void Docker_desktop_is_found_above_its_command_line_tool()
+    {
+        var tool = _tree.File(@"Docker\resources\bin\docker.exe");
+        Assert.Null(DockerCleaner.FindDesktop(tool)); // Another Docker, without Docker Desktop.
+        Assert.Null(DockerCleaner.FindDesktop(null));
+        Assert.Null(DockerCleaner.FindDesktop(@"C:\docker.exe"));
+
+        var desktop = _tree.File(@"Docker\Docker Desktop.exe");
+        Assert.Equal(desktop, DockerCleaner.FindDesktop(tool));
+    }
+
+    [Fact]
     public void Rust_toolchains_in_use_cannot_be_removed()
     {
         _tree.File(@"toolchains\stable-x86_64\bin\rustc.exe", 40);

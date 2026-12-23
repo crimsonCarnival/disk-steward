@@ -248,11 +248,20 @@
   <data name="dev.folder.note.Playwright" xml:space="preserve"><value>Las pruebas necesitarán "npx playwright install" de nuevo.</value></data>
   <data name="dev.folder.note.Electron" xml:space="preserve"><value>Electron se vuelve a descargar cuando un proyecto lo necesite.</value></data>
   <data name="dev.docker.check" xml:space="preserve"><value>Comprobar Docker</value></data>
+  <data name="dev.docker.delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="dev.docker.delete.warning" xml:space="preserve"><value>Elimina esta imagen. Si la creaste aquí, no se puede volver a descargar.</value></data>
+  <data name="dev.docker.delete.used" xml:space="preserve"><value>{0} está en uso por: {1}. Quita antes lo que la usa y vuelve a comprobar Docker.</value></data>
+  <data name="dev.docker.delete.blocked" xml:space="preserve"><value>No se eliminó. {0}</value></data>
+  <data name="dev.docker.users" xml:space="preserve"><value>En uso por: {0}</value></data>
+  <data name="dev.docker.delete.changed" xml:space="preserve"><value>No se eliminó: la imagen ya no es la de la lista. La lista ya está actualizada.</value></data>
+  <data name="dev.docker.start" xml:space="preserve"><value>Iniciar Docker</value></data>
+  <data name="dev.docker.starting" xml:space="preserve"><value>Esperando a que Docker se inicie...</value></data>
+  <data name="dev.docker.slow" xml:space="preserve"><value>Docker aún no responde. Mira si Docker Desktop espera algo de ti y vuelve a comprobar.</value></data>
   <data name="dev.docker.unchecked" xml:space="preserve"><value>Comprueba Docker para ver cuánto ocupa.</value></data>
   <data name="dev.docker.state.NotInstalled" xml:space="preserve"><value>No se encontró Docker.</value></data>
   <data name="dev.docker.state.Elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia Docker. Copia un comando y ejecútalo en un terminal normal.</value></data>
   <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker apunta a otro equipo. La aplicación solo limpia un motor de Docker de este PC.</value></data>
-  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Abre Docker Desktop y vuelve a comprobar.</value></data>
+  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Inícialo para ver cuánto ocupa.</value></data>
   <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker. Los volúmenes nunca se eliminan.</value></data>
   <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Contenedores detenidos</value></data>
   <data name="dev.docker.BuildCache" xml:space="preserve"><value>Caché de compilación</value></data>
@@ -817,6 +826,7 @@
   <data name="busy.scanning" xml:space="preserve"><value>Analizando...</value></data>
   <data name="busy.loading" xml:space="preserve"><value>Cargando...</value></data>
   <data name="busy.measuring" xml:space="preserve"><value>Midiendo...</value></data>
+  <data name="busy.starting" xml:space="preserve"><value>Iniciando...</value></data>
   <data name="busy.checking" xml:space="preserve"><value>Comprobando...</value></data>
   <data name="busy.searching" xml:space="preserve"><value>Buscando...</value></data>
   <data name="busy.comparing" xml:space="preserve"><value>Comparando...</value></data>

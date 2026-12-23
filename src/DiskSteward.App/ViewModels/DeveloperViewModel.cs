@@ -16,14 +16,22 @@ public sealed record ActionRow(object Source, string Name, string Command, strin
     public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
 }
 
-/// <summary>An image, container, volume or cache entry. It is only shown: Docker clears them by category.</summary>
-public sealed record DockerRow(DockerItem Item, string Group)
+/// <summary>An image, container, volume or cache entry. Only images are deleted one by one; the rest are cleared by category.</summary>
+/// <param name="Users">Names of the containers that use an image.</param>
+public sealed record DockerRow(DockerItem Item, string Group, string Users = "")
 {
     public string Name => Item.Name;
+    public bool IsImage => Item.Kind == DockerItemKind.Image;
+    /// <summary>Docker keeps an image that any container uses, even a stopped one.</summary>
+    public ActionRow Delete => new(Item, Name, "docker image rm " + DockerCleaner.ReferenceTo(Item), "", Loc.T("dev.docker.delete.warning"),
+        Item.Bytes ?? -1, Loc.T("dev.docker.delete"));
+    /// <summary>Why it cannot be deleted now. Null when it can.</summary>
+    public string? Blocked => Item.InUse ? Loc.F("dev.docker.delete.used", Name, Users.Length > 0 ? Users : Loc.F("dev.docker.usedBy", Item.Containers ?? 0)) : null;
     public string Size => Item.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("apps.noSize");
     public string Detail => string.Join("  ", new[]
     {
         Item.Kind == DockerItemKind.Container ? Loc.T(Item.InUse ? "dev.docker.running" : "dev.docker.stopped")
+            : Users.Length > 0 ? Loc.F("dev.docker.users", Users)
             : Item.Containers is > 0 ? Loc.F("dev.docker.usedBy", Item.Containers)
             : Item.InUse ? Loc.T("dev.inUse")
             : Item.Kind == DockerItemKind.BuildCache || Item.Containers == 0 ? Loc.T("dev.docker.unused") : "",
@@ -64,6 +72,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
     private readonly RustToolchains _rust;
     private (string Key, object[] Args)? _message;
     private bool _searched;
+    private bool _modulesTried;
 
     // Measured data is kept raw so a language change can rebuild the rows without measuring again.
     private IReadOnlyList<DevCache> _caches = [];
@@ -78,7 +87,8 @@ public sealed class DeveloperViewModel : WorkingViewModel
         static string? Locate(string name) => ToolLocator.Find(name, Environment.GetEnvironmentVariable("PATH") ?? "");
         var runner = new ProcessToolRunner();
         _cleaner = new DevCacheCleaner(runner, elevated, Locate);
-        _docker = new DockerCleaner(runner, elevated, Locate("docker"), Environment.GetEnvironmentVariable("DOCKER_HOST"));
+        var docker = Locate("docker");
+        _docker = new DockerCleaner(runner, elevated, docker, Environment.GetEnvironmentVariable("DOCKER_HOST"), DockerCleaner.FindDesktop(docker));
         _rust = new RustToolchains(runner, elevated, Locate("rustup"), Path.Combine(Profile, ".rustup", "toolchains"));
         System.Windows.Data.CollectionViewSource.GetDefaultView(DockerRows).GroupDescriptions
             .Add(new System.Windows.Data.PropertyGroupDescription(nameof(DockerRow.Group)));
@@ -109,6 +119,11 @@ public sealed class DeveloperViewModel : WorkingViewModel
     private string? _projectRoot;
     public string CachesEmpty => Caches.Count == 0 && !IsBusy ? Loc.T("dev.caches.empty") : "";
     public string DockerStatus => _report is null ? Loc.T("dev.docker.unchecked") : Loc.T($"dev.docker.state.{_report.State}");
+    // What the page needs to load when a tab is opened. A search the user canceled does not start again by itself.
+    public bool CachesMeasured { get; private set; }
+    public bool ModulesTried => _modulesTried;
+    public bool DockerReady => _report?.State == DockerState.Ready;
+    public bool CanStartDocker => _report?.State == DockerState.NotRunning && _docker.CanStart;
     public string ProjectsEmpty => Projects.Count > 0 || IsBusy ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
     private bool _modulesSearched;
     public string ModulesEmpty => Modules.Count > 0 || IsBusy ? "" : Loc.T(_modulesSearched ? "dev.modules.none" : "dev.modules.empty");
@@ -172,11 +187,13 @@ public sealed class DeveloperViewModel : WorkingViewModel
         {
             var group = Loc.F("dev.docker.group", Loc.T($"dev.docker.kind.{items.Key}"), items.Count().ToString("N0", Loc.Instance.Culture),
                 Loc.Size(_report!.Total(items.Key) ?? items.Sum(i => i.Bytes ?? 0)));
-            foreach (var item in items.OrderByDescending(i => i.Bytes ?? -1)) DockerRows.Add(new DockerRow(item, group));
+            foreach (var item in items.OrderByDescending(i => i.Bytes ?? -1)) DockerRows.Add(new DockerRow(item, group,
+                item.Kind == DockerItemKind.Image ? string.Join(", ", _report.UsersOf(item).Select(c => c.Name)) : ""));
         }
 
         Notify(nameof(CachesEmpty));
         Notify(nameof(DockerStatus));
+        Notify(nameof(CanStartDocker));
     }
 
     private static DockerItemKind KindOf(DockerAction action) => action switch
@@ -195,6 +212,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 .Select(c => (c, NativeFile.SizeOf(c.Path)))
                 .ToList(),
             _rust.List()));
+        CachesMeasured = true;
         _message = null;
         Build();
     });
@@ -205,6 +223,22 @@ public sealed class DeveloperViewModel : WorkingViewModel
         _message = null;
         Build();
     });
+
+    /// <summary>Canceling only stops the wait. Docker Desktop keeps starting.</summary>
+    public async Task StartDockerAsync()
+    {
+        if (IsBusy) return;
+        using var job = Begin("dev.docker.starting", cancelable: true);
+        try
+        {
+            var token = job.Token;
+            _report = await Task.Run(() => _docker.Start(token));
+            _message = _report.State == DockerState.NotRunning ? ("dev.docker.slow", []) : null;
+            Build();
+        }
+        catch (OperationCanceledException) { _message = null; }
+        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception) { _message = ("dev.failed", [ErrorText.Of(e)]); }
+    }
 
     /// <summary>Call only after the user confirmed.</summary>
     public async Task ClearAsync(ActionRow row)
@@ -217,14 +251,23 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 DevCache cache => _cleaner.Clean(cache, approved: true),
                 Toolchain toolchain => _rust.Uninstall(toolchain, approved: true),
                 DockerAction action => _docker.Prune(action, approved: true),
+                DockerItem image => _docker.RemoveImage(image, approved: true),
                 _ => null,
             });
             outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Command])
+                : result is null && row.Source is DockerItem ? ("dev.docker.delete.changed", [])
                 : ("dev.failed", [result?.Output.Trim() is { Length: > 0 } error ? error : row.Command]);
         }, row.Command);
-        if (row.Source is DockerAction) await CheckDockerAsync();
+        if (row.Source is DockerAction or DockerItem) await CheckDockerAsync();
         else await MeasureAsync();
         _message = outcome ?? _message;
+        Notify(nameof(Message));
+    }
+
+    /// <summary>Says what uses an image instead of trying what Docker would refuse.</summary>
+    public void SayBlocked(string why)
+    {
+        _message = ("dev.docker.delete.blocked", [why]);
         Notify(nameof(Message));
     }
 
@@ -252,6 +295,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
     {
         if (IsBusy) return;
         using var job = Begin("dev.modules.searching", cancelable: true);
+        _modulesTried = true;
         try
         {
             var token = job.Token;
