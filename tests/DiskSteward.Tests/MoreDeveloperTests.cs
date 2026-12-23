@@ -182,12 +182,23 @@ public sealed class MoreDeveloperTests : IDisposable
             (DockerItemKind.Image, "nginx:alpine", 1_160_000_000, false), (DockerItemKind.Image, "99", null, false),
             (DockerItemKind.Container, "web", 28_700, true), (DockerItemKind.Container, "old", 0, false),
             (DockerItemKind.Volume, "data", 324_600_000, true), (DockerItemKind.Volume, "46d678685045", 0, false),
-            (DockerItemKind.BuildCache, "[2/5] COPY . .", 13_000_000, false),
+            (DockerItemKind.BuildCache, "[2/5] COPY", 13_000_000, false),
         ], report.Items.Select(i => (i.Kind, i.Name, i.Bytes, i.InUse)));
         Assert.Equal(new DateTime(2026, 12, 14, 15, 41, 10, DateTimeKind.Utc), report.Items[0].CreatedUtc);
         Assert.Equal(new DateTime(2026, 5, 13, 16, 47, 44, DateTimeKind.Utc), report.Items[^1].LastUsedUtc);
         Assert.DoesNotContain(report.Items, i => i.ToString().Contains("hunter2")); // Commands can hold secrets.
     }
+
+    [Theory]
+    [InlineData("[stage-1 2/3] RUN TOKEN=hunter2 npm ci", "[stage-1 2/3] RUN")]
+    [InlineData("[stage-0 3/7] ADD https://me:hunter2@host/a /a", "[stage-0 3/7] ADD")]
+    [InlineData("mount / from exec /bin/sh -c curl -H hunter2", "RUN")]
+    [InlineData("pulled from docker.io/library/nginx:alpine@sha256:71", "docker.io/library/nginx:alpine@sha256:71")]
+    [InlineData("something new hunter2", "t3ms")]
+    [InlineData("", "t3ms")]
+    public void Build_cache_names_never_carry_the_text_of_a_command(string description, string name) =>
+        Assert.Equal(name, Assert.Single(DockerDetails.Parse(
+            $$"""{"BuildCache":[{"Description":"{{description}}","ID":"t3ms","InUse":"false","Size":"1MB"}]}""")).Name);
 
     [Theory]
     [InlineData("")]

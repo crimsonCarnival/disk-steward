@@ -35,7 +35,7 @@ public sealed record DockerReport(DockerState State, IReadOnlyList<DockerUsage> 
 /// <summary>
 /// Reads "docker system df -v" as JSON. A container's command, labels and mounts are left out: they can hold secrets.
 /// </summary>
-public static class DockerDetails
+public static partial class DockerDetails
 {
     public static IReadOnlyList<DockerItem> Parse(string json)
     {
@@ -57,7 +57,7 @@ public static class DockerDetails
                 .. Rows("Volumes").Select(r => new DockerItem(DockerItemKind.Volume, Short(Text(r, "Name")), Text(r, "Name"),
                     Bytes(Text(r, "Size")), Count(r, "Links") > 0, Containers: Count(r, "Links"))),
                 .. Rows("BuildCache").Select(r => new DockerItem(DockerItemKind.BuildCache,
-                    Text(r, "Description") is { Length: > 0 } step ? step : Text(r, "ID"), Text(r, "ID"),
+                    Step(Text(r, "Description")) ?? Text(r, "ID"), Text(r, "ID"),
                     Bytes(Text(r, "Size")), Text(r, "InUse") == "true", Time(r, "CreatedAt"), Time(r, "LastUsedAt"))),
             ];
 
@@ -70,6 +70,17 @@ public static class DockerDetails
             return [];
         }
     }
+
+    /// <summary>
+    /// What made a cache entry: the base image, or the step number and instruction. The rest of a step is the command
+    /// itself, which can hold secrets, so only these known forms are used.
+    /// </summary>
+    private static string? Step(string description) =>
+        description.StartsWith("mount / from exec ", StringComparison.Ordinal) ? "RUN"
+        : KnownStep().Match(description) is { Success: true } match ? match.Groups["shown"].Value : null;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A(pulled from (?<shown>\S+)\z|(?<shown>\[[\w./ -]+\] [A-Z]+)(\s|\z))")]
+    private static partial System.Text.RegularExpressions.Regex KnownStep();
 
     /// <summary>Docker prints decimal units, as in "1.16GB" or "1.5GB (75%)". Null for "N/A".</summary>
     public static long? Bytes(string? text)

@@ -56,6 +56,17 @@ public sealed class CliTests
         Assert.Equal(expected, DiskSteward.Core.AppVersion.Clean(informational));
 
     [Fact]
+    public void Text_from_elsewhere_cannot_send_control_codes_to_the_terminal()
+    {
+        using var output = new StringWriter();
+
+        Renderer.Write(new[] { new DockerItem(DockerItemKind.Image, "a\e]0;x\u0007b\u009b2J", "id", 1, false) }, output, Terminal.Plain);
+
+        Assert.DoesNotContain(output.ToString().ReplaceLineEndings(""), char.IsControl);
+        Assert.Contains("a ]0;x b 2J", output.ToString());
+    }
+
+    [Fact]
     public void Help_does_not_execute_changes()
     {
         Assert.Equal(Invoke(0, "--help"), Invoke(0, "-h"));

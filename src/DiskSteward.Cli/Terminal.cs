@@ -444,7 +444,8 @@ internal static class Renderer
             case Enum e: return new(Words(e.ToString()));
             case Guid id: return new(id.ToString()[..8], Fixed: true); // Commands accept the start of an ID.
             case IEnumerable<SettingChoice> choices: return new(string.Join(", ", choices.Select(c => Guid.TryParse(c.Value, out _) ? c.Name : c.Value)));
-            case string s: return new(s.ReplaceLineEndings(" "));
+            // Names come from other programs. An escape sequence in one could rewrite what the terminal shows.
+            case string s: return new(string.Concat(s.ReplaceLineEndings(" ").Select(c => char.IsControl(c) ? ' ' : c)));
             case IEnumerable items: return new(t.Dim($"{items.Cast<object>().Count():N0} items"), true, true);
             default: return new(t.Dim("..."), Fixed: true);
         }
