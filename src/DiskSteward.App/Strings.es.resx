@@ -260,6 +260,20 @@
   <data name="dev.docker.warn.StoppedContainers" xml:space="preserve"><value>Elimina todos los contenedores detenidos, incluidos los datos escritos dentro que no estén en un volumen.</value></data>
   <data name="dev.docker.warn.BuildCache" xml:space="preserve"><value>Elimina la caché de compilación sin usar. Las siguientes compilaciones serán más lentas.</value></data>
   <data name="dev.docker.warn.UnusedImages" xml:space="preserve"><value>Elimina todas las imágenes que ningún contenedor usa, incluidas las que creaste aquí y no se pueden volver a descargar.</value></data>
+  <data name="dev.docker.clean" xml:space="preserve"><value>Qué se puede vaciar</value></data>
+  <data name="dev.docker.group" xml:space="preserve"><value>{0}: {1}, {2}</value></data>
+  <data name="dev.docker.kind.Image" xml:space="preserve"><value>Imágenes</value></data>
+  <data name="dev.docker.kind.Container" xml:space="preserve"><value>Contenedores</value></data>
+  <data name="dev.docker.kind.Volume" xml:space="preserve"><value>Volúmenes</value></data>
+  <data name="dev.docker.kind.BuildCache" xml:space="preserve"><value>Entradas de caché de compilación</value></data>
+  <data name="dev.docker.running" xml:space="preserve"><value>En marcha</value></data>
+  <data name="dev.docker.stopped" xml:space="preserve"><value>Detenido</value></data>
+  <data name="dev.docker.usedBy" xml:space="preserve"><value>Contenedores que lo usan: {0}</value></data>
+  <data name="dev.docker.unused" xml:space="preserve"><value>Sin usar</value></data>
+  <data name="dev.docker.shared" xml:space="preserve"><value>Comparte {0} con otras imágenes</value></data>
+  <data name="dev.docker.created" xml:space="preserve"><value>Creado el {0}</value></data>
+  <data name="dev.docker.lastUsed" xml:space="preserve"><value>Último uso: {0}</value></data>
+  <data name="dev.docker.copyId" xml:space="preserve"><value>Copiar ID</value></data>
   <data name="dev.docker.compact" xml:space="preserve"><value>La limpieza suele liberar espacio dentro del disco de Docker sin reducir el archivo. Para reducirlo, cierra Docker Desktop y compacta el disco con diskpart como administrador.</value></data>
   <data name="nav.folders" xml:space="preserve"><value>Analizar carpeta</value></data>
   <data name="nav.ai" xml:space="preserve"><value>Archivos de IA</value></data>

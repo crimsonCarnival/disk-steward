@@ -10,8 +10,30 @@ public sealed record ActionRow(object Source, string Name, string Command, strin
 {
     public string Size => Bytes < 0 ? "" : Loc.Size(Bytes);
     public RemovalRisk Risk => RemovalRisks.Of(Source);
+    /// <summary>The heading above it on the Docker tab.</summary>
+    public string Group => Loc.T("dev.docker.clean");
     /// <summary>Empty for something that cannot be removed.</summary>
     public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
+}
+
+/// <summary>An image, container, volume or cache entry. It is only shown: Docker clears them by category.</summary>
+public sealed record DockerRow(DockerItem Item, string Group)
+{
+    public string Name => Item.Name;
+    public string Size => Item.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("apps.noSize");
+    public string Detail => string.Join("  ", new[]
+    {
+        Item.Kind == DockerItemKind.Container ? Loc.T(Item.InUse ? "dev.docker.running" : "dev.docker.stopped")
+            : Item.Containers is > 0 ? Loc.F("dev.docker.usedBy", Item.Containers)
+            : Item.InUse ? Loc.T("dev.inUse")
+            : Item.Kind == DockerItemKind.BuildCache || Item.Containers == 0 ? Loc.T("dev.docker.unused") : "",
+        Item.Image, Item.Status,
+        Item.SharedBytes is > 0 and var shared ? Loc.F("dev.docker.shared", Loc.Size(shared)) : "",
+        Date("dev.docker.created", Item.CreatedUtc), Date("dev.docker.lastUsed", Item.LastUsedUtc),
+    }.Where(s => s.Length > 0));
+
+    private static string Date(string key, DateTime? utc) =>
+        utc is { } at ? Loc.F(key, at.ToLocalTime().ToString("d", Loc.Instance.Culture)) : "";
 }
 
 public sealed class ProjectRow(ProjectFolder folder, string? root) : Observable
@@ -58,6 +80,8 @@ public sealed class DeveloperViewModel : WorkingViewModel
         _cleaner = new DevCacheCleaner(runner, elevated, Locate);
         _docker = new DockerCleaner(runner, elevated, Locate("docker"), Environment.GetEnvironmentVariable("DOCKER_HOST"));
         _rust = new RustToolchains(runner, elevated, Locate("rustup"), Path.Combine(Profile, ".rustup", "toolchains"));
+        System.Windows.Data.CollectionViewSource.GetDefaultView(DockerRows).GroupDescriptions
+            .Add(new System.Windows.Data.PropertyGroupDescription(nameof(DockerRow.Group)));
         Build();
     }
 
@@ -66,7 +90,8 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public ObservableCollection<ProjectRow> Projects { get; } = [];
     public ObservableCollection<ProjectRow> Modules { get; } = [];
     public ObservableCollection<DiskRow> Disks { get; } = [];
-    public IReadOnlyList<DockerUsage> DockerUsage => _report?.Usage ?? [];
+    /// <summary>What can be cleared, then everything Docker keeps, largest first within each kind.</summary>
+    public ObservableCollection<object> DockerRows { get; } = [];
 
     public override string PageKey => "nav.developer";
 
@@ -138,13 +163,28 @@ public sealed class DeveloperViewModel : WorkingViewModel
         Docker.Clear();
         foreach (var action in Enum.GetValues<DockerAction>())
             Docker.Add(new ActionRow(action, Loc.T($"dev.docker.{action}"), "docker " + DockerCleaner.Arguments(action), "",
-                Loc.T($"dev.docker.warn.{action}"), -1, Loc.T(_elevated ? "dev.copy" : "dev.clear"),
+                Loc.T($"dev.docker.warn.{action}"), _report?.Reclaimable(KindOf(action)) ?? -1, Loc.T(_elevated ? "dev.copy" : "dev.clear"),
                 CanAct: _report?.State is DockerState.Ready or DockerState.Elevated, Copies: _elevated));
+
+        DockerRows.Clear();
+        foreach (var row in Docker) DockerRows.Add(row);
+        foreach (var items in (_report?.Items ?? []).GroupBy(i => i.Kind).OrderBy(g => g.Key))
+        {
+            var group = Loc.F("dev.docker.group", Loc.T($"dev.docker.kind.{items.Key}"), items.Count().ToString("N0", Loc.Instance.Culture),
+                Loc.Size(_report!.Total(items.Key) ?? items.Sum(i => i.Bytes ?? 0)));
+            foreach (var item in items.OrderByDescending(i => i.Bytes ?? -1)) DockerRows.Add(new DockerRow(item, group));
+        }
 
         Notify(nameof(CachesEmpty));
         Notify(nameof(DockerStatus));
-        Notify(nameof(DockerUsage));
     }
+
+    private static DockerItemKind KindOf(DockerAction action) => action switch
+    {
+        DockerAction.StoppedContainers => DockerItemKind.Container,
+        DockerAction.BuildCache => DockerItemKind.BuildCache,
+        _ => DockerItemKind.Image,
+    };
 
     public Task MeasureAsync() => RunAsync("dev.measuring", async () =>
     {

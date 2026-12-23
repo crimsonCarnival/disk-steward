@@ -58,6 +58,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `projects DIR` | Generated project folders, sizes and rebuild commands. |
 | `node-modules [DIR]` | node_modules of projects with a lockfile, on all fixed drives or under DIR, largest first. |
 | `caches` | Known cache locations for this user. |
+| `docker` | Images, containers, volumes and build cache of a local Docker engine, with sizes. Read only. |
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
 | `snapshots` | List saved desktop scans. |
 | `compare BEFORE AFTER` | Compare two snapshot IDs for the same root. |
@@ -98,7 +99,7 @@ N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. 
 
 - Scan reports include logical bytes, file count, local cloud bytes, categories, skipped count, skipped paths and Items. Share is a fraction of total bytes. Check Partial for unreadable locations. Online-only files and links can be skipped without setting Partial. Duplicate copies can have multiple hard-link paths. ReclaimableBytes assumes one independent copy survives.
 - Old files exclude paths under node_modules, .git and .venv. Recommendations use seven days since modification for temporary files and dumps, thirty for .exe and .msi downloads. Preselected describes desktop defaults. Neither command removes anything.
-- Tables of apps, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
+- Tables of apps, Docker items, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
 - CLI scans do not save snapshots. Compare reads the desktop's stored folder totals. Check both Partial values before interpreting changes.
 - Caches lists known folder paths. Apps reads registry entries, with the size each installer reported, and Store packages, with the measured size of their folder. Processes returns raw counters from one instant. Use the desktop for cache measurement, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
 - AI lists metadata without the preview text. Reports may contain private paths, startup commands, uninstall strings and history. Review output before sharing.

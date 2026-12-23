@@ -53,6 +53,7 @@ public partial class LocalizationTests
         used.UnionWith(Names<CacheKind>("dev.folder.note."));
         used.UnionWith(Names<DockerState>("dev.docker.state."));
         used.UnionWith(Names<DockerAction>("dev.docker."));
+        used.UnionWith(Names<DockerItemKind>("dev.docker.kind."));
         used.UnionWith(Names<DockerAction>("dev.docker.warn."));
         used.UnionWith(Names<AiKind>("ai.kind."));
         used.UnionWith(Names<StartupState>("tasks.startup.state."));

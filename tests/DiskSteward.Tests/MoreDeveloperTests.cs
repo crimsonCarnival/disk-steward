@@ -131,8 +131,9 @@ public sealed class MoreDeveloperTests : IDisposable
         }
     }
 
-    private static Script Docker(string host, bool running = true) => new(line =>
+    private static Script Docker(string host, bool running = true, string details = "") => new(line =>
         line.StartsWith("context") ? new ToolResult(0, host + "\n")
+        : line.StartsWith("system df -v") ? new ToolResult(0, details)
         : line.StartsWith("system df") ? running ? new ToolResult(0, "Images|2GB|1.5GB (75%)\n") : new ToolResult(1, "cannot connect")
         : new ToolResult(0, "Total reclaimed space: 1GB"));
 
@@ -159,6 +160,48 @@ public sealed class MoreDeveloperTests : IDisposable
         Assert.Equal(["image prune --all --force", "container prune --force", "builder prune --force"],
             runner.Calls.Where(c => c.Contains("prune")));
         Assert.DoesNotContain(runner.Calls, c => c.Contains("volume"));
+    }
+
+    [Fact]
+    public void Docker_items_are_listed_with_their_size_and_use_but_without_commands()
+    {
+        const string details = """
+            {"Images":[{"Containers":"0","CreatedAt":"2026-12-14 10:41:10 -0500 -05","ID":"sha256:17da","Repository":"nginx","Tag":"alpine","SharedSize":"2B","Size":"1.16GB"},
+                       {"Containers":"N/A","CreatedAt":"","ID":"sha256:99","Repository":"<none>","Tag":"<none>","SharedSize":"N/A","Size":"N/A"}],
+             "Containers":[{"Command":"\"run --password hunter2\"","CreatedAt":"2026-12-16 22:49:18 -0500 -05","ID":"bd06","Image":"nginx:alpine","Names":"web","Size":"28.7kB","State":"running","Status":"Up 4 hours"},
+                           {"CreatedAt":"2026-12-16 22:49:18 -0500 -05","ID":"bd07","Image":"nginx:alpine","Names":"old","Size":"0B","State":"exited","Status":"Exited (0) 2 days ago"}],
+             "Volumes":[{"Links":"1","Name":"data","Size":"324.6MB"},
+                        {"Links":"0","Name":"46d678685045231c1cdc6ed5df93ba88a77af85136a6ed6f6c87623ae9e52e77","Size":"0B"}],
+             "BuildCache":[{"CreatedAt":"2026-05-12 16:47:44.41106797 +0000 UTC","Description":"[2/5] COPY . .","ID":"t3ms","InUse":"false","LastUsedAt":"2026-05-13 16:47:44.758266887 +0000 UTC","Size":"13MB"}]}
+            """;
+
+        var report = Cleaner(Docker("npipe:////./pipe/x", details: details)).Inspect();
+
+        Assert.Equal(
+        [
+            (DockerItemKind.Image, "nginx:alpine", 1_160_000_000, false), (DockerItemKind.Image, "99", null, false),
+            (DockerItemKind.Container, "web", 28_700, true), (DockerItemKind.Container, "old", 0, false),
+            (DockerItemKind.Volume, "data", 324_600_000, true), (DockerItemKind.Volume, "46d678685045", 0, false),
+            (DockerItemKind.BuildCache, "[2/5] COPY . .", 13_000_000, false),
+        ], report.Items.Select(i => (i.Kind, i.Name, i.Bytes, i.InUse)));
+        Assert.Equal(new DateTime(2026, 12, 14, 15, 41, 10, DateTimeKind.Utc), report.Items[0].CreatedUtc);
+        Assert.Equal(new DateTime(2026, 5, 13, 16, 47, 44, DateTimeKind.Utc), report.Items[^1].LastUsedUtc);
+        Assert.DoesNotContain(report.Items, i => i.ToString().Contains("hunter2")); // Commands can hold secrets.
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("unknown flag")]
+    [InlineData("[]")]
+    [InlineData("{\"Images\":null,\"Volumes\":[null]}")]
+    public void Docker_totals_remain_when_the_details_cannot_be_read(string details)
+    {
+        var report = Cleaner(Docker("npipe:////./pipe/x", details: details)).Inspect();
+
+        Assert.Equal(DockerState.Ready, report.State);
+        Assert.Empty(report.Items);
+        Assert.Equal((2_000_000_000L, 1_500_000_000L), (report.Total(DockerItemKind.Image), report.Reclaimable(DockerItemKind.Image)));
+        Assert.Null(report.Total(DockerItemKind.Volume));
     }
 
     [Theory]

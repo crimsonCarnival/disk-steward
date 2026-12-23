@@ -168,6 +168,8 @@ internal static class Renderer
     {
         [typeof(InstalledApp)] = [nameof(InstalledApp.Name), nameof(InstalledApp.Publisher), nameof(InstalledApp.Version),
             nameof(InstalledApp.Bytes), nameof(InstalledApp.Installed)],
+        [typeof(DockerItem)] = [nameof(DockerItem.Kind), nameof(DockerItem.Name), nameof(DockerItem.Bytes), nameof(DockerItem.InUse),
+            nameof(DockerItem.CreatedUtc), nameof(DockerItem.LastUsedUtc)],
         [typeof(ProcessSample)] = [nameof(ProcessSample.Id), nameof(ProcessSample.Name), nameof(ProcessSample.Cpu),
             nameof(ProcessSample.Memory), nameof(ProcessSample.Io), nameof(ProcessSample.Path)],
         [typeof(ScheduledTaskInfo)] = [nameof(ScheduledTaskInfo.Enabled), nameof(ScheduledTaskInfo.AtSignIn),

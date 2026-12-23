@@ -23,6 +23,7 @@ public static class Program
         new("projects DIR", "Generated project folders, sizes and rebuild commands", "projects \"~\\source\""),
         new("node-modules [DIR]", "node_modules of projects with a lockfile, on all fixed drives or under DIR", "node-modules \"~\\dev\""),
         new("caches", "Known cache locations for this user", "caches"),
+        new("docker", "Images, containers, volumes and build cache of a local Docker engine", "docker"),
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
         new("compare BEFORE AFTER", "Compare two snapshot IDs for the same root", "compare $beforeId $afterId"),
@@ -329,6 +330,8 @@ public static class Program
             case "node-modules": return ProjectFinder.NodeModules(args.Count == 0 ? ProjectFinder.FixedDrives() : [Folder(args[0])],
                 GetFolderPath(SpecialFolder.UserProfile), PathGuard.ForCurrentUser(), ct);
             case "caches": return KnownCaches.ForCurrentUser();
+            case "docker": return new DockerCleaner(new ProcessToolRunner(), Elevated(), ToolLocator.Find("docker", GetEnvironmentVariable("PATH") ?? ""),
+                GetEnvironmentVariable("DOCKER_HOST")).Inspect(ct);
             case "ai": return AiFiles.Find(GetFolderPath(SpecialFolder.UserProfile), args.Count == 0 ? [] : [Folder(args[0])], ct);
             case "snapshots": return snapshots.Load().Select(s => new { s.Id, s.Root, s.TakenUtc, s.Partial });
             case "compare":

@@ -13,6 +13,7 @@ public partial class DeveloperPage : UserControl
         InitializeComponent();
         RowMenu.On<ActionRow>(CacheList, Menu);
         RowMenu.On<ActionRow>(DockerList, Menu);
+        RowMenu.On<DockerRow>(DockerList, row => [new(Loc.T("apps.copyName"), () => RowMenu.Copy(row.Name)), new(Loc.T("dev.docker.copyId"), () => RowMenu.Copy(row.Item.Id))]);
         RowMenu.On<ProjectRow>(ProjectList, ProjectMenu);
         RowMenu.On<ProjectRow>(ModuleList, ProjectMenu);
         RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
