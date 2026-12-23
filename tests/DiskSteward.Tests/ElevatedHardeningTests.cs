@@ -106,6 +106,25 @@ public sealed class ElevatedHardeningTests : IDisposable
 
     /// <summary>Swaps the approved file for another one at the last moment, then "recycles" what is at the path.</summary>
     [Fact]
+    public void An_occupied_folder_cannot_be_made_a_link_and_is_left_empty()
+    {
+        var folder = Directory.CreateDirectory(_tree.At("bin")).FullName;
+        var target = Directory.CreateDirectory(_tree.At("elsewhere")).FullName;
+
+        using (var occupied = NativeFile.Occupy(folder))
+        {
+            Assert.NotNull(occupied);
+            Assert.False(InPlaceJunction.TrySet(folder, target));
+        }
+        Assert.Empty(Directory.GetFileSystemEntries(folder));
+
+        Assert.True(InPlaceJunction.TrySet(folder, target)); // Only the held file stood in the way.
+        using (var behindLink = NativeFile.Occupy(folder)) Assert.Null(behindLink);
+        Directory.Delete(folder); // The link only: cleaning up the tree cannot remove it.
+        Assert.Empty(Directory.GetFileSystemEntries(target));
+    }
+
+    [Fact]
     public void A_folder_made_a_link_while_it_is_emptied_deletes_nothing_behind_the_link()
     {
         _tree.File(@"chosen\a.txt");

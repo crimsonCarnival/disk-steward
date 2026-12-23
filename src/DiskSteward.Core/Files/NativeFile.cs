@@ -110,13 +110,16 @@ public static class NativeFile
 
     /// <summary>
     /// Keeps a folder from being made a link in place, which Windows allows only while it is empty, by holding a
-    /// temporary file in it. The file is gone once the handle is closed. Null when it landed somewhere else, because
-    /// the folder already was a link.
+    /// temporary file in it. The file is gone once the handle is closed. Null when the folder already was a link:
+    /// the file then landed somewhere else, or Windows refused to create it.
     /// </summary>
-    internal static SafeFileHandle? Occupy(string folder)
+    public static SafeFileHandle? Occupy(string folder)
     {
         var path = Path.Combine(LongPath(Path.GetFullPath(folder)), $".disksteward-{Guid.NewGuid():N}.tmp");
-        var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, FileOptions.DeleteOnClose);
+        SafeFileHandle handle;
+        try { handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, FileOptions.DeleteOnClose); }
+        // "File exists", which a random name cannot: some versions of Windows say so for a new file behind a link.
+        catch (IOException e) when (e.HResult == unchecked((int)0x80070050)) { return null; }
         if (string.Equals(FinalPath(handle), path, StringComparison.OrdinalIgnoreCase)) return handle;
         handle.Dispose();
         return null;
