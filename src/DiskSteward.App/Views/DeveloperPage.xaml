@@ -200,12 +200,12 @@
                             </DataTemplate>
                             <DataTemplate DataType="{x:Type vm:DockerRow}">
                                 <DockPanel Margin="0,4">
-                                    <Button DockPanel.Dock="Right" DataContext="{Binding Delete, Mode=OneWay}" Click="OnDeleteImage"
+                                    <Button DockPanel.Dock="Right" DataContext="{Binding Delete, Mode=OneWay}" Click="OnDeleteItem"
                                             Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
-                                            Visibility="{Binding DataContext.IsImage, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
+                                            Visibility="{Binding DataContext.CanDelete, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
                                             ToolTip="{Binding DataContext.Blocked, RelativeSource={RelativeSource AncestorType=DockPanel}}"
                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DockPanel}}"
-                                            app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.clearing}"
+                                            app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.deleting}"
                                             app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             AutomationProperties.HelpText="{Binding Name, Mode=OneWay}">
                                         <Button.IsEnabled>
@@ -215,6 +215,13 @@
                                             </MultiBinding>
                                         </Button.IsEnabled>
                                     </Button>
+                                    <Button DockPanel.Dock="Right" DataContext="{Binding Switch, Mode=OneWay}" Click="OnAction"
+                                            Content="{Binding ActionText, Mode=OneWay}" VerticalAlignment="Center" MinWidth="110" Margin="12,0,0,0"
+                                            Visibility="{Binding DataContext.IsContainer, RelativeSource={RelativeSource AncestorType=DockPanel}, Converter={StaticResource Visible}}"
+                                            app:Busy.On="{Binding Command}" app:Busy.Text="{app:T busy.changing}"
+                                            app:Busy.Work="{Binding DataContext.WorkTarget, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}" Style="{StaticResource Strong}"
                                                VerticalAlignment="Center" Margin="12,0,0,0"/>
                                     <StackPanel>

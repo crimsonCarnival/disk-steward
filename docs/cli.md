@@ -60,6 +60,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `caches` | Known cache locations for this user. |
 | `docker [--start]` | Images, containers, volumes and build cache of a local Docker engine, with sizes. Removes nothing. |
 | `remove-image IMAGE [--apply]` | Preview deleting one Docker image by name or ID. Images a container uses are kept. It cannot be undone. |
+| `container ACTION NAME [--apply]` | Preview `start`, `stop` or `remove` of one Docker container by name or ID. Only stopped containers are removed, without their volumes. Removing cannot be undone. |
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
 | `snapshots` | List saved desktop scans. |
 | `compare BEFORE AFTER` | Compare two snapshot IDs for the same root. |
@@ -93,7 +94,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `--months N` | Calendar months before the current UTC time. Default 6, maximum 12000. |
 | `--keep-both` | When a move destination exists, choose an available numbered name. Without it a conflict stops the command. |
 | `--start` | For `docker`, open Docker Desktop if it is off and wait up to 3 minutes for it. Not when running as administrator. |
-| `--apply` | Execute one move, recycle, undo or image deletion. Omitting this switch previews the operation. |
+| `--apply` | Execute one move, recycle, undo, image deletion or container action. Omitting this switch previews the operation. |
 
 N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. DIR is an existing directory, FILE is a single local file and CSV is a PresentMon file. EXE is the game image name such as `game.exe`. BEFORE and AFTER are snapshot IDs from `snapshots`, in comparison order. RUN is a run ID from `history`, and ACTION is an action ID from `history RUN`. Tables show the first 8 characters of an ID, JSON the whole ID. Commands accept either, or any unambiguous start of at least 4 characters. For `undo`, RUN can also be `last`, the newest run. When that run has nothing to undo, the command stops and does not look further back.
 

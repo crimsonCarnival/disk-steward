@@ -25,6 +25,7 @@ public static class Program
         new("caches", "Known cache locations for this user", "caches"),
         new("docker [--start]", "Images, containers, volumes and build cache of a local Docker engine", "docker --start"),
         new("remove-image IMAGE [--apply]", "Preview deleting one Docker image by name or ID. Images a container uses are kept", "remove-image nginx:alpine"),
+        new("container ACTION NAME [--apply]", "Preview start, stop or remove of one Docker container. Only stopped ones are removed", "container stop web"),
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
         new("compare BEFORE AFTER", "Compare two snapshot IDs for the same root", "compare $beforeId $afterId"),
@@ -333,10 +334,11 @@ public static class Program
             case "node-modules": return ProjectFinder.NodeModules(args.Count == 0 ? ProjectFinder.FixedDrives() : [Folder(args[0])],
                 GetFolderPath(SpecialFolder.UserProfile), PathGuard.ForCurrentUser(), ct);
             case "caches": return KnownCaches.ForCurrentUser();
-            case "docker": case "remove-image":
+            case "docker": case "remove-image": case "container":
                 var tool = ToolLocator.Find("docker", GetEnvironmentVariable("PATH") ?? "");
                 var docker = new DockerCleaner(new ProcessToolRunner(), Elevated(), tool, GetEnvironmentVariable("DOCKER_HOST"), DockerCleaner.FindDesktop(tool));
-                return name == "remove-image" ? RemoveImage(docker, args[0], flags.ContainsKey("--apply"), ct)
+                return name == "container" ? ChangeContainer(docker, args[0], args[1], flags.ContainsKey("--apply"), ct)
+                    : name == "remove-image" ? RemoveImage(docker, args[0], flags.ContainsKey("--apply"), ct)
                     : flags.ContainsKey("--start") ? docker.Start(ct) : docker.Inspect(ct);
             case "ai": return AiFiles.Find(GetFolderPath(SpecialFolder.UserProfile), args.Count == 0 ? [] : [Folder(args[0])], ct);
             case "snapshots": return snapshots.Load().Select(s => new { s.Id, s.Root, s.TakenUtc, s.Partial });
@@ -375,6 +377,28 @@ public static class Program
             case "move": case "recycle": case "undo": return Change(name, args, flags, history, progress, ct);
             default: throw new UsageError("Unknown command.");
         }
+    }
+
+    internal static object ChangeContainer(DockerCleaner docker, string verb, string wanted, bool apply, CancellationToken ct)
+    {
+        ContainerAction action = verb switch
+        {
+            "start" => ContainerAction.Start,
+            "stop" => ContainerAction.Stop,
+            "remove" => ContainerAction.Remove,
+            _ => throw new UsageError($"Expected start, stop or remove, got '{verb}'."),
+        };
+        var report = docker.Inspect(ct);
+        if (report.State != DockerState.Ready) throw new IOException($"Docker cannot be used from here: {report.State}.");
+        var container = report.Items.FirstOrDefault(i => i.Kind == DockerItemKind.Container && (i.Name == wanted || i.Id == wanted))
+            ?? throw new IOException($"Container '{wanted}' not found. Use a name or ID from docker.");
+        if (action == ContainerAction.Remove && container.InUse) throw new IOException($"'{container.Name}' is running. Stop it first.");
+        if (apply)
+        {
+            var result = docker.Run(container, action, approved: true, ct) ?? throw new IOException("Not done: Docker cannot be used from here now.");
+            if (result.ExitCode != 0) throw new IOException(result.Output.Trim());
+        }
+        return new { container.Name, container.Id, container.Image, container.Status, Action = verb, Applied = apply };
     }
 
     internal static object RemoveImage(DockerCleaner docker, string wanted, bool apply, CancellationToken ct)

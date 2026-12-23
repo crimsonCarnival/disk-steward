@@ -250,10 +250,17 @@
   <data name="dev.docker.check" xml:space="preserve"><value>Comprobar Docker</value></data>
   <data name="dev.docker.delete" xml:space="preserve"><value>Eliminar</value></data>
   <data name="dev.docker.delete.warning" xml:space="preserve"><value>Elimina esta imagen. Si la creaste aquí, no se puede volver a descargar.</value></data>
-  <data name="dev.docker.delete.used" xml:space="preserve"><value>{0} está en uso por: {1}. Quita antes lo que la usa y vuelve a comprobar Docker.</value></data>
+  <data name="dev.docker.delete.used" xml:space="preserve"><value>{0} está en uso por: {1}. Elimina antes esos contenedores.</value></data>
   <data name="dev.docker.delete.blocked" xml:space="preserve"><value>No se eliminó. {0}</value></data>
   <data name="dev.docker.users" xml:space="preserve"><value>En uso por: {0}</value></data>
   <data name="dev.docker.delete.changed" xml:space="preserve"><value>No se eliminó: la imagen ya no es la de la lista. La lista ya está actualizada.</value></data>
+  <data name="dev.docker.container.Start" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="dev.docker.container.Stop" xml:space="preserve"><value>Detener</value></data>
+  <data name="dev.docker.container.Remove" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="dev.docker.container.Start.warning" xml:space="preserve"><value>Inicia {0}.</value></data>
+  <data name="dev.docker.container.Stop.warning" xml:space="preserve"><value>Detiene {0}. Lo que depende de él deja de funcionar hasta que lo vuelvas a iniciar.</value></data>
+  <data name="dev.docker.container.Remove.warning" xml:space="preserve"><value>Elimina {0}, incluidos los datos escritos dentro de él fuera de un volumen. No se puede deshacer. Sus volúmenes se conservan.</value></data>
+  <data name="dev.docker.container.runs" xml:space="preserve"><value>{0} está en marcha. Detenlo antes.</value></data>
   <data name="dev.docker.start" xml:space="preserve"><value>Iniciar Docker</value></data>
   <data name="dev.docker.starting" xml:space="preserve"><value>Esperando a que Docker se inicie...</value></data>
   <data name="dev.docker.slow" xml:space="preserve"><value>Docker aún no responde. Mira si Docker Desktop espera algo de ti y vuelve a comprobar.</value></data>

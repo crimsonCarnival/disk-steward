@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Microsoft.Win32;
 using DiskSteward.App.ViewModels;
 using DiskSteward.Core;
@@ -30,9 +31,10 @@ public partial class DeveloperPage : UserControl
 
     private IEnumerable<MenuEntry?> DockerMenu(DockerRow row)
     {
-        if (row.IsImage)
+        if (row.IsContainer) yield return new(row.Switch.ActionText, async () => await ActAsync(row.Switch), Model.IsIdle);
+        if (row.CanDelete)
         {
-            yield return new(Loc.T("dev.docker.delete"), async () => await DeleteImageAsync(row), Model.IsIdle);
+            yield return new(Loc.T("dev.docker.delete"), async () => await DeleteItemAsync(row), Model.IsIdle);
             yield return null;
         }
         yield return new(Loc.T("apps.copyName"), () => RowMenu.Copy(row.Name));
@@ -108,12 +110,12 @@ public partial class DeveloperPage : UserControl
 
     private async void OnCheckDocker(object sender, RoutedEventArgs e) => await Model.CheckDockerAsync();
 
-    private async void OnDeleteImage(object sender, RoutedEventArgs e)
+    private async void OnDeleteItem(object sender, RoutedEventArgs e)
     {
-        if (((FrameworkElement)sender).Tag is DockerRow row) await DeleteImageAsync(row);
+        if (((FrameworkElement)sender).Tag is DockerRow row) await DeleteItemAsync(row);
     }
 
-    private async Task DeleteImageAsync(DockerRow row)
+    private async Task DeleteItemAsync(DockerRow row)
     {
         if (row.Blocked is { } why) Model.SayBlocked(why);
         else await ActAsync(row.Delete);
@@ -141,8 +143,26 @@ public partial class DeveloperPage : UserControl
             var warning = row.Source is DevCache ? Loc.F("dev.clear.warning", row.Command)
                 : row.Source is Toolchain ? Loc.F("dev.toolchain.warning", row.Command)
                 : $"{row.Note}\n\n{row.Command}";
-            if (ConfirmDialog.Ask(Window.GetWindow(this), row.ActionText, warning)) await Model.ClearAsync(row);
+            // Starting a container loses nothing, so it is not asked about.
+            if (row.Source is not ContainerChange { Action: ContainerAction.Start }
+                && !ConfirmDialog.Ask(Window.GetWindow(this), row.ActionText, warning)) return;
+            // The Docker list is filled again afterwards, which would send a long one back to its top.
+            var scroll = Scroller(DockerList);
+            var offset = scroll?.VerticalOffset ?? 0;
+            await Model.ClearAsync(row);
+            DockerList.UpdateLayout();
+            scroll?.ScrollToVerticalOffset(offset);
         }
+    }
+
+    private static ScrollViewer? Scroller(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if ((child as ScrollViewer ?? Scroller(child)) is { } found) return found;
+        }
+        return null;
     }
 
     private async void OnChooseProjects(object sender, RoutedEventArgs e)

@@ -16,17 +16,27 @@ public sealed record ActionRow(object Source, string Name, string Command, strin
     public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
 }
 
-/// <summary>An image, container, volume or cache entry. Only images are deleted one by one; the rest are cleared by category.</summary>
+/// <summary>An image, container, volume or cache entry. Images and containers can be deleted one by one; the rest are cleared by category.</summary>
 /// <param name="Users">Names of the containers that use an image.</param>
 public sealed record DockerRow(DockerItem Item, string Group, string Users = "")
 {
     public string Name => Item.Name;
     public bool IsImage => Item.Kind == DockerItemKind.Image;
     /// <summary>Docker keeps an image that any container uses, even a stopped one.</summary>
-    public ActionRow Delete => new(Item, Name, "docker image rm " + DockerCleaner.ReferenceTo(Item), "", Loc.T("dev.docker.delete.warning"),
-        Item.Bytes ?? -1, Loc.T("dev.docker.delete"));
+    public ActionRow Delete => IsContainer ? Change(ContainerAction.Remove)
+        : new(Item, Name, "docker image rm " + DockerCleaner.ReferenceTo(Item), "", Loc.T("dev.docker.delete.warning"),
+            Item.Bytes ?? -1, Loc.T("dev.docker.delete"));
+    public bool CanDelete => IsImage || IsContainer;
+    public bool IsContainer => Item.Kind == DockerItemKind.Container;
+    /// <summary>Starts a stopped container and stops any other.</summary>
+    public ActionRow Switch => Change(Item.InUse ? ContainerAction.Stop : ContainerAction.Start);
+
+    private ActionRow Change(ContainerAction action) => new(new ContainerChange(Item, action), Name,
+        "docker " + DockerCleaner.Arguments(Item, action), "", Loc.F($"dev.docker.container.{action}.warning", Name), -1,
+        Loc.T($"dev.docker.container.{action}"));
+
     /// <summary>Why it cannot be deleted now. Null when it can.</summary>
-    public string? Blocked => Item.InUse ? Loc.F("dev.docker.delete.used", Name, Users.Length > 0 ? Users : Loc.F("dev.docker.usedBy", Item.Containers ?? 0)) : null;
+    public string? Blocked => !Item.InUse ? null : IsContainer ? Loc.F("dev.docker.container.runs", Name) : Loc.F("dev.docker.delete.used", Name, Users.Length > 0 ? Users : Loc.F("dev.docker.usedBy", Item.Containers ?? 0));
     public string Size => Item.Bytes is { } bytes ? Loc.Size(bytes) : Loc.T("apps.noSize");
     public string Detail => string.Join("  ", new[]
     {
@@ -43,6 +53,8 @@ public sealed record DockerRow(DockerItem Item, string Group, string Users = "")
     private static string Date(string key, DateTime? utc) =>
         utc is { } at ? Loc.F(key, at.ToLocalTime().ToString("d", Loc.Instance.Culture)) : "";
 }
+
+public sealed record ContainerChange(DockerItem Container, ContainerAction Action);
 
 public sealed class ProjectRow(ProjectFolder folder, string? root) : Observable
 {
@@ -252,19 +264,20 @@ public sealed class DeveloperViewModel : WorkingViewModel
                 Toolchain toolchain => _rust.Uninstall(toolchain, approved: true),
                 DockerAction action => _docker.Prune(action, approved: true),
                 DockerItem image => _docker.RemoveImage(image, approved: true),
+                ContainerChange change => _docker.Run(change.Container, change.Action, approved: true),
                 _ => null,
             });
-            outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Command])
+            outcome = result is { ExitCode: 0 } ? ("dev.cleared", [row.Source is ContainerChange ? $"{row.ActionText}, {row.Name}" : row.Command])
                 : result is null && row.Source is DockerItem ? ("dev.docker.delete.changed", [])
                 : ("dev.failed", [result?.Output.Trim() is { Length: > 0 } error ? error : row.Command]);
         }, row.Command);
-        if (row.Source is DockerAction or DockerItem) await CheckDockerAsync();
+        if (row.Source is DockerAction or DockerItem or ContainerChange) await CheckDockerAsync();
         else await MeasureAsync();
         _message = outcome ?? _message;
         Notify(nameof(Message));
     }
 
-    /// <summary>Says what uses an image instead of trying what Docker would refuse.</summary>
+    /// <summary>Says what keeps an image or container instead of trying what Docker would refuse.</summary>
     public void SayBlocked(string why)
     {
         _message = ("dev.docker.delete.blocked", [why]);

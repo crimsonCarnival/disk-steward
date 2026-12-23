@@ -298,6 +298,29 @@ public sealed class MoreDeveloperTests : IDisposable
     }
 
     [Fact]
+    public void One_container_is_started_stopped_or_deleted_but_never_while_it_runs()
+    {
+        var runner = Docker("npipe:////./pipe/x");
+        var cleaner = Cleaner(runner);
+        var running = new DockerItem(DockerItemKind.Container, "web", "0123456789ab" + new string('c', 52), 5, InUse: true);
+        var stopped = running with { InUse = false };
+        IEnumerable<string> Done() => runner.Calls.Where(c => c.StartsWith("container"));
+
+        Assert.Null(cleaner.Run(running, ContainerAction.Remove, approved: true));
+        Assert.Null(cleaner.Run(stopped, ContainerAction.Remove, approved: false));
+        Assert.Null(cleaner.Run(stopped with { Kind = DockerItemKind.Volume }, ContainerAction.Remove, approved: true));
+        Assert.Null(Cleaner(runner, elevated: true).Run(stopped, ContainerAction.Remove, approved: true));
+        Assert.Null(Cleaner(runner, hostVariable: "tcp://10.0.0.5:2375").Run(stopped, ContainerAction.Remove, approved: true));
+        Assert.Empty(Done());
+
+        cleaner.Run(running, ContainerAction.Stop, approved: true);
+        cleaner.Run(stopped, ContainerAction.Start, approved: true);
+        cleaner.Run(stopped, ContainerAction.Remove, approved: true);
+        // By ID, which never means another container. Neither forced nor with its volumes.
+        Assert.Equal(["container stop 0123456789ab", "container start 0123456789ab", "container rm 0123456789ab"], Done());
+    }
+
+    [Fact]
     public void The_containers_that_use_an_image_are_named()
     {
         DockerItem Image(string name, char id) => new(DockerItemKind.Image, name, "sha256:" + new string(id, 64), 5, InUse: true, Containers: 1);

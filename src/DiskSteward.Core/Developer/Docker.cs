@@ -5,6 +5,7 @@ using System.Text.Json;
 namespace DiskSteward.Core;
 
 public enum DockerAction { StoppedContainers, BuildCache, UnusedImages }
+public enum ContainerAction { Start, Stop, Remove }
 public enum DockerState { NotInstalled, Elevated, Remote, NotRunning, Ready }
 public sealed record DockerUsage(string Type, string Size, string Reclaimable);
 public enum DockerItemKind { Image, Container, Volume, BuildCache }
@@ -209,6 +210,20 @@ public sealed class DockerCleaner(IToolRunner runner, bool elevated, string? exe
         var now = runner.Run(executable, ["image", "inspect", "--format", "{{.Id}}", reference], ct);
         return now.ExitCode == 0 && now.Output.Trim() == image.Id ? runner.Run(executable, ["image", "rm", reference], ct) : null;
     }
+
+    public static string Arguments(DockerItem container, ContainerAction action) =>
+        $"container {(action == ContainerAction.Remove ? "rm" : action.ToString().ToLowerInvariant())} {Short(container.Id)}";
+
+    /// <summary>As Docker prints it. Docker refuses it if two containers start the same.</summary>
+    private static string Short(string id) => id.Length > 12 ? id[..12] : id;
+
+    /// <summary>
+    /// Starts, stops or deletes one container. Deleting is never forced, so it must be stopped, and leaves its volumes.
+    /// Null when it was not tried.
+    /// </summary>
+    public ToolResult? Run(DockerItem container, ContainerAction action, bool approved, CancellationToken ct = default) =>
+        !approved || container.Kind != DockerItemKind.Container || action == ContainerAction.Remove && container.InUse
+            || elevated || executable is null || !IsLocal(ct) ? null : runner.Run(executable, Arguments(container, action).Split(' '), ct);
 
     /// <summary>A pipe on this PC. DOCKER_HOST overrides the selected context, so both must be local.</summary>
     private bool IsLocal(CancellationToken ct)
