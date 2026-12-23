@@ -25,9 +25,9 @@ public sealed class AppRow(InstalledApp app, DateTime? lastRun, long? measured =
     public string Detail => string.Join("  ", new[] { app.Store ? Loc.T("apps.store") : "", app.Publisher, app.Version }
         .Where(s => s.Length > 0));
     // What the app reports and what the last scan measured can differ a lot, so both are shown when known (SYS-03).
-    public string Size => Leftover ? Loc.T("apps.leftover") : app.Bytes is { } bytes ? Loc.F(app.Store ? "apps.measured" : "apps.reported", Loc.Size(bytes))
+    public string Size => Leftover ? Loc.T("apps.leftover") : app.Bytes is { } bytes ? Loc.F(app.Measured ? "apps.measured" : "apps.reported", Loc.Size(bytes))
         : measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : Loc.T("apps.noSize");
-    public string Measured => !Leftover && !app.Store && app.Bytes is not null && measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : "";
+    public string Measured => !Leftover && !app.Measured && app.Bytes is not null && measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : "";
     /// <summary>A leftover takes no space, whatever its installer once reported.</summary>
     public long? Bytes => Leftover ? 0 : app.Bytes ?? measured;
     public string Installed => app.Installed is { } date ? Loc.F("apps.installed", date.ToString("d", Loc.Instance.Culture)) : "";
@@ -82,7 +82,7 @@ public sealed class AppsViewModel(bool elevated) : WorkingViewModel
         {
             var traces = UsageTraces.Read(Registry.CurrentUser);
             var guard = PathGuard.ForCurrentUser();
-            return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine)
+            return MeasuredSize.Fill(InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine))
                 .Concat(StoreApps.Read(new ProcessToolRunner(TimeSpan.FromMinutes(1)), Environment.SystemDirectory))
                 .Select(app => (app, UsageTraces.ForApp(app, traces), StateOf(app, guard, light)))
                 .ToList();
@@ -226,9 +226,9 @@ public sealed class AppsViewModel(bool elevated) : WorkingViewModel
         {
             1 => found.OrderBy(a => a.App.Name, StringComparer.CurrentCultureIgnoreCase),
             2 => found.OrderBy(a => a.LastRun is null).ThenBy(a => a.LastRun),
-            _ => found.OrderByDescending(a => a.State.Leftover ? 0 : a.App.Bytes ?? MeasuredSize.Of(scan, a.App.InstallFolder) ?? -1),
+            _ => found.OrderByDescending(a => a.State.Leftover ? 0 : a.App.Bytes ?? MeasuredSize.Of(scan, MeasuredSize.FolderOf(a.App)) ?? -1),
         };
-        foreach (var (app, lastRun, state) in sorted) Apps.Add(new AppRow(app, lastRun, MeasuredSize.Of(scan, app.InstallFolder), state));
+        foreach (var (app, lastRun, state) in sorted) Apps.Add(new AppRow(app, lastRun, MeasuredSize.Of(scan, MeasuredSize.FolderOf(app)), state));
         Notify(nameof(Shown));
         Notify(nameof(EmptyHint));
     }

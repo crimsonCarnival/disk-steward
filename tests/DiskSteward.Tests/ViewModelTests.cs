@@ -217,9 +217,9 @@ public sealed class ProcessRowSearchTests
     }
 
     [Fact]
-    public void The_size_of_a_store_app_is_shown_as_measured_once()
+    public void A_measured_size_is_shown_once_and_as_measured()
     {
-        var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: true, Store: true), null, measured: 5000);
+        var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: true, Measured: true), null, measured: 5000);
 
         Assert.Equal((Loc.F("apps.measured", Loc.Size(5000)), ""), (row.Size, row.Measured));
     }

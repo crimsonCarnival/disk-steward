@@ -4,13 +4,13 @@ using Microsoft.Win32;
 
 namespace DiskSteward.Core;
 
-/// <param name="Bytes">What a desktop app reported to Windows. For a Store app, the measured size of its folder.</param>
+/// <param name="Bytes">What the app reported to Windows, or the size of its folder when <paramref name="Measured"/>.</param>
 /// <param name="Package">Full package name of a Store app.</param>
 /// <param name="Icon">As recorded: an icon or program file, with an icon number after a comma.</param>
 /// <param name="Key">The entry in Windows' uninstall list, as reg.exe names it.</param>
 public sealed record InstalledApp(string Name, string Publisher, string Version, long? Bytes, DateTime? Installed,
     string InstallFolder, string UninstallCommand, bool PerUser, bool Store = false, string QuietCommand = "", string Package = "",
-    string Icon = "", string Key = "");
+    string Icon = "", string Key = "", bool Measured = false);
 
 /// <summary>Desktop apps as Windows' own uninstall list records them. Store apps are not included.</summary>
 public static class InstalledApps
@@ -295,15 +295,7 @@ public static partial class StoreApps
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException) { }
 
-        try
-        {
-            // An unreadable folder counts as 0, which is not a size.
-            return NativeFile.SizeOf(app.InstallFolder) is > 0 and var bytes ? app with { Bytes = bytes } : app;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return app;
-        }
+        return MeasuredSize.Measure(app, app.InstallFolder);
     }
 
     private const string Resource = "ms-resource:";
@@ -372,13 +364,72 @@ public static partial class StoreApps
         distinguished.Split(',')[0] is var first && first.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) ? first[3..] : distinguished;
 }
 
-/// <summary>What a scan measured for a folder, which can differ from what an app reports about itself.</summary>
+/// <summary>What the disk says about an app's size, which can differ from what the app reports about itself.</summary>
 public static class MeasuredSize
 {
-    /// <summary>Null when the scan did not cover the folder.</summary>
-    public static long? Of(ScanResult? scan, string folder)
+    // Nothing in these belongs to one app, and neither do the folders above them.
+    private static readonly string[] Shared = new[]
     {
-        if (scan is null || folder.Length == 0) return null;
+        Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
+        Environment.SpecialFolder.CommonProgramFiles, Environment.SpecialFolder.CommonProgramFilesX86,
+        Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolder.UserProfile,
+        Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData,
+    }.Select(Environment.GetFolderPath).Where(f => f.Length > 0).ToArray();
+
+    private static readonly string Windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+    /// <summary>Measures the apps that reported no size. This reads their whole folders, so it takes a moment.</summary>
+    public static IReadOnlyList<InstalledApp> Fill(IEnumerable<InstalledApp> apps) => apps.AsParallel().AsOrdered()
+        .Select(app => app.Bytes is null && FolderOf(app) is { } folder ? Measure(app, folder) : app).ToList();
+
+    internal static InstalledApp Measure(InstalledApp app, string folder)
+    {
+        try
+        {
+            // An unreadable folder counts as 0, which is not a size.
+            return NativeFile.SizeOf(folder) is > 0 and var bytes ? app with { Bytes = bytes, Measured = true } : app;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return app;
+        }
+    }
+
+    /// <summary>
+    /// The folder that holds the app and nothing else. Null when none is known: a wrong size is worse than none. Only for
+    /// measuring. What may be deleted or counts as a leftover is decided by the recorded folder alone.
+    /// </summary>
+    public static string? FolderOf(InstalledApp app)
+    {
+        var folder = Full(app.InstallFolder);
+        var uninstaller = Uninstaller.Parse(app.UninstallCommand, _ => true, Environment.SystemDirectory) is { } launch
+            ? Full(Path.GetDirectoryName(launch.File)) : null;
+        if (folder is null)
+        {
+            // A "bin" folder can be shared, as .cargo\bin is.
+            if (uninstaller is null || Path.GetFileName(uninstaller).Equals("bin", StringComparison.OrdinalIgnoreCase)) return null;
+            folder = uninstaller;
+        }
+        // Guessed from the icon, which may be in a subfolder. The uninstaller is at the top.
+        else if (uninstaller is not null && Inside(folder, uninstaller)
+            && folder.Equals(Full(Path.GetDirectoryName(app.Icon.Split(',')[0].Trim('"', ' '))), StringComparison.OrdinalIgnoreCase))
+            folder = uninstaller;
+
+        return folder.Length <= 3 || Inside(folder, Windows)
+            || Shared.Any(s => s.Equals(folder, StringComparison.OrdinalIgnoreCase) || Inside(s, folder))
+            // NVIDIA records where its setup files are kept, not where the driver or app is.
+            || folder.Contains(@"\NVIDIA Corporation\Installer2", StringComparison.OrdinalIgnoreCase) ? null : folder;
+    }
+
+    private static string? Full(string? path) =>
+        Path.IsPathFullyQualified(path ?? "") ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(path!)) : null;
+
+    private static bool Inside(string path, string folder) => path.StartsWith(folder + '\\', StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>What a scan measured. Null when it did not cover the folder.</summary>
+    public static long? Of(ScanResult? scan, string? folder)
+    {
+        if (scan is null || string.IsNullOrEmpty(folder)) return null;
         folder = Path.TrimEndingDirectorySeparator(folder);
         var node = scan.Root;
         var root = Path.TrimEndingDirectorySeparator(node.Path);

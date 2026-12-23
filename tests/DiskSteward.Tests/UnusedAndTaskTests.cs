@@ -398,6 +398,42 @@ public sealed class StoreAppTests
         Assert.Null(Uninstaller.Parse(calc.UninstallCommand, _ => true, @"C:\Windows\System32"));
     }
 
+    [Theory]
+    [InlineData(@"C:\Tools\Editor", "", @"C:\Tools\Editor\u.exe", @"C:\Tools\Editor")]
+    [InlineData(@"C:\Tools\Pg\..\Gnu", "", "", @"C:\Tools\Gnu")]
+    // Only the icon told the folder, and the uninstaller sits above it.
+    [InlineData(@"C:\Tools\Studio\bin", @"C:\Tools\Studio\bin\studio.exe,0", @"C:\Tools\Studio\uninstall.exe", @"C:\Tools\Studio")]
+    // A game the launcher uninstalls is not the launcher.
+    [InlineData(@"C:\Tools\Steam\steamapps\common\Game", @"C:\Tools\Steam\steam\games\a.ico", @"C:\Tools\Steam\steam.exe", @"C:\Tools\Steam\steamapps\common\Game")]
+    [InlineData("", "", @"C:\Tools\Cap\Uninstall.exe", @"C:\Tools\Cap")]
+    [InlineData("", "", @"C:\Tools\shared\bin\tool.exe", null)]
+    [InlineData("", "", "", null)]
+    [InlineData(@"C:\", "", "", null)]
+    [InlineData(@"C:\Tools\NVIDIA Corporation\Installer2\Display.Driver.{99C2}", "", "", null)]
+    public void The_folder_that_tells_an_apps_size_is_its_own_or_none(string folder, string icon, string uninstall, string? expected) =>
+        Assert.Equal(expected, MeasuredSize.FolderOf(new InstalledApp("a", "", "", null, null, folder, uninstall, PerUser: false, Icon: icon)));
+
+    [Fact]
+    public void Folders_many_programs_share_tell_no_size()
+    {
+        foreach (var shared in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.Windows,
+                     Environment.SpecialFolder.System, Environment.SpecialFolder.CommonProgramFiles, Environment.SpecialFolder.UserProfile,
+                     Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.CommonApplicationData })
+            Assert.Null(MeasuredSize.FolderOf(new InstalledApp("a", "", "", null, null, Environment.GetFolderPath(shared), "", PerUser: false)));
+    }
+
+    [Fact]
+    public void Only_apps_that_reported_no_size_are_measured()
+    {
+        using var tree = new TempTree();
+        tree.File(@"app\data.bin", 5000);
+        var app = new InstalledApp("a", "", "", null, null, tree.At("app"), "", PerUser: true);
+
+        var sized = MeasuredSize.Fill([app, app with { Bytes = 7 }, app with { InstallFolder = tree.At("missing") }]);
+
+        Assert.Equal([(5000L, true), (7L, false), (null, false)], sized.Select(a => (a.Bytes, a.Measured)));
+    }
+
     [Fact]
     public void The_measured_size_comes_from_the_scanned_folder_and_only_an_exact_match_counts()
     {
@@ -455,7 +491,7 @@ public sealed class StoreAppTests
             source == "@{Vendor.App_1_x64__abc?ms-resource://Vendor.App/Resources/AppStoreName}" ? "Nice App" : null);
 
         Assert.Equal(("Nice App", "NVIDIA Corp."), (described.Name, described.Publisher));
-        Assert.Equal(NativeFile.SizeOf(tree.Root), described.Bytes);
+        Assert.Equal((NativeFile.SizeOf(tree.Root), true), (described.Bytes!.Value, described.Measured));
         Assert.True(described.Bytes >= 5000);
         Assert.Equal("Vendor.App", StoreApps.Describe(app, _ => null).Name); // Never the raw resource reference.
         var gone = app with { InstallFolder = tree.At("missing") };

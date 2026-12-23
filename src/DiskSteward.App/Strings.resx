@@ -327,7 +327,7 @@
   <data name="apps.sort.size" xml:space="preserve"><value>Largest first</value></data>
   <data name="apps.sort.name" xml:space="preserve"><value>By name</value></data>
   <data name="apps.sort.usage" xml:space="preserve"><value>Longest without a recorded start</value></data>
-  <data name="apps.note" xml:space="preserve"><value>Sizes are what each installer reported, or the measured app folder for Store apps, without their data. Windows keeps no reliable last-used date: usage comes from undocumented Explorer records, and no record does not mean unused.</value></data>
+  <data name="apps.note" xml:space="preserve"><value>Sizes are what each installer reported, or the measured app folder when it reported none, without data kept elsewhere. Windows keeps no reliable last-used date: usage comes from undocumented Explorer records, and no record does not mean unused.</value></data>
   <data name="apps.noSize" xml:space="preserve"><value>Size unknown</value></data>
   <data name="apps.installed" xml:space="preserve"><value>Installed {0}</value></data>
   <data name="apps.noTrace" xml:space="preserve"><value>No usage record</value></data>

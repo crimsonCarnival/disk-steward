@@ -341,7 +341,7 @@ public static class Program
                 if (!string.Equals(before.Root, after.Root, StringComparison.OrdinalIgnoreCase))
                     throw new UsageError("Choose snapshots of the same root.");
                 return SnapshotStore.Compare(before, after);
-            case "apps": return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine)
+            case "apps": return MeasuredSize.Fill(InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine))
                 .Concat(StoreApps.Read(new ProcessToolRunner(TimeSpan.FromMinutes(1)), Environment.SystemDirectory)).ToList();
             case "processes": return Processes.Sample();
             case "startup": return new StartupManager(Registry.CurrentUser, Registry.LocalMachine,
