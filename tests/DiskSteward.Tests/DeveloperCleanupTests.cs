@@ -105,6 +105,52 @@ public sealed class DeveloperCleanupTests : IDisposable
         Assert.Equal(12, new FileInfo(Path.Combine(folder, @"pkg\index.js")).Length);
     }
 
+    private string LongPathIn(string folder) =>
+        _tree.File(Path.Combine([folder, .. Enumerable.Repeat(new string('d', 60), 4), "index.js"]), 12);
+
+    /// <summary>The shell refuses to recycle a folder that holds a path of 260 characters or more.</summary>
+    [Fact]
+    public void A_folder_with_very_long_paths_is_recycled_and_restored()
+    {
+        _tree.File(@"web\package.json");
+        var deep = LongPathIn(@"web\node_modules");
+        Assert.True(deep.Length >= 260);
+        var kept = _tree.File(@"elsewhere\keep.txt");
+        _tree.Junction(@"web\node_modules\linked", _tree.At("elsewhere"));
+        var folder = _tree.At(@"web\node_modules");
+
+        var run = Recycle(folder);
+
+        Assert.Equal((ActionStatus.Succeeded, ActionDetail.None), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.False(Directory.Exists(folder));
+        Assert.True(File.Exists(kept));
+        var recycled = run.Actions[0].RecycledPath!;
+        var index = Path.Combine(Path.GetDirectoryName(recycled)!, "$I" + Path.GetFileName(recycled)[2..]);
+        // Windows reads the original location from here, after a 28-byte header.
+        Assert.Equal(folder + '\0', System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(index)[28..]));
+
+        new UndoService(_guard, _history, _sid).UndoRun(run);
+
+        Assert.Equal(ActionStatus.Undone, run.Actions[0].Status);
+        Assert.Equal(12, new FileInfo(deep).Length);
+        Assert.False(File.Exists(index));
+    }
+
+    [Fact]
+    public void A_folder_with_very_long_paths_stays_whole_while_a_file_in_it_is_open()
+    {
+        _tree.File(@"web\package.json");
+        var deep = LongPathIn(@"web\node_modules");
+        var open = _tree.File(@"web\node_modules\open.js");
+        using var held = new FileStream(open, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var run = Recycle(_tree.At(@"web\node_modules"));
+
+        Assert.Equal((ActionStatus.Failed, ActionDetail.AccessFailed), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.True(File.Exists(open));
+        Assert.True(File.Exists(deep));
+    }
+
     [Fact]
     public void Purging_a_recycled_folder_never_follows_its_links()
     {
