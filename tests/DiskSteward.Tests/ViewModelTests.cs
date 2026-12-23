@@ -69,6 +69,38 @@ public sealed class ViewModelTests
 
         Assert.Equal(expected, Assert.Single(ReviewViewModel.ForButton([change], button)).Kind);
     }
+
+    [Fact]
+    public async Task Files_under_review_can_be_ordered_by_size_and_run_in_that_order()
+    {
+        using var tree = new TempTree();
+        var files = new[] { ("b", 20), ("a", 10), ("c", 30) }.Select(f => (Path: tree.File(f.Item1, f.Item2), Bytes: (long)f.Item2)).ToList();
+        var model = new ReviewViewModel(new PathGuard([], []), new HistoryStore(tree.At("history")));
+        await model.LoadAsync(files.Select(f => new Candidate(f.Path, f.Bytes, "reason.temp")).ToList());
+        model.Rows[0].IsSelected = false;
+
+        model.SortIndex = SizeOrder.LargestFirst;
+        Assert.Equal([30, 20, 10], model.Rows.Select(r => r.Bytes));
+        Assert.Equal([30, 10], model.Selected.Select(r => r.Bytes)); // Ticks stay with their file.
+
+        model.SortIndex = SizeOrder.SmallestFirst;
+        Assert.Equal([10, 20, 30], model.Rows.Select(r => r.Bytes));
+
+        model.SortIndex = SizeOrder.Listed;
+        Assert.Equal([20, 10, 30], model.Rows.Select(r => r.Bytes));
+    }
+
+    [Fact]
+    public void Files_to_move_can_be_ordered_by_size_before_a_destination_is_chosen()
+    {
+        using var tree = new TempTree();
+        var model = new MoveViewModel(new PathGuard([], []), new HistoryStore(tree.At("history"))) { SortIndex = SizeOrder.LargestFirst };
+
+        model.Add([tree.File("small", 10), tree.File("large", 30)]);
+        model.Add([tree.File("middle", 20)]);
+
+        Assert.Equal([30, 20, 10], model.Rows.Select(r => r.Bytes));
+    }
 }
 
 public sealed class ProcessRowSearchTests

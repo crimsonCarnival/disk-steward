@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
 
@@ -17,7 +18,8 @@ public interface IRecycler
 /// <summary>
 /// Sends one file to the Recycle Bin, or does nothing. SHFileOperation and friends fall back to
 /// permanent deletion when the bin cannot take a file, so this uses IFileOperation and vetoes,
-/// in PreDeleteItem, any delete the shell does not intend to recycle.
+/// in PreDeleteItem, any delete the shell does not intend to recycle. The shell never recycles paths of 260
+/// characters or more, which package caches are full of, so those are moved into the bin here.
 /// </summary>
 public sealed class ShellRecycler : IRecycler
 {
@@ -31,6 +33,7 @@ public sealed class ShellRecycler : IRecycler
     public RecycleResult Recycle(string path)
     {
         if (!BinAccepts(path)) return RecycleResult.Unavailable;
+        if (IsTooLongForShell(path)) return MoveToBin(path);
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) return Delete(path);
 
         // The shell requires a single-threaded apartment.
@@ -106,6 +109,73 @@ public sealed class ShellRecycler : IRecycler
         Marshal.FinalReleaseComObject(item);
         Marshal.FinalReleaseComObject(operation);
         return recycled ? new RecycleResult(true, sink.RecycledPath) : RecycleResult.Unavailable;
+    }
+
+    private const int MaxShellPath = 260;
+
+    /// <summary>
+    /// Whether the item, or anything in it, has a path the shell cannot handle. Paths are measured where they are
+    /// and where they would be in the bin, whichever is longer.
+    /// </summary>
+    private static bool IsTooLongForShell(string path)
+    {
+        var inBin = Path.Combine(BinFolder(path), "$R123456" + Path.GetExtension(path));
+        var extra = Math.Max(0, inBin.Length - path.Length);
+        if (path.Length + extra >= MaxShellPath) return true;
+        return Directory.Exists(path) && new DirectoryInfo(path).EnumerateFileSystemInfos("*", new EnumerationOptions
+        {
+            RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
+        }).Any(entry => entry.FullName.Length + extra >= MaxShellPath);
+    }
+
+    private static string BinFolder(string path)
+    {
+        using var user = WindowsIdentity.GetCurrent();
+        return Path.Combine(Path.GetPathRoot(path)!, "$Recycle.Bin", user.User!.Value);
+    }
+
+    /// <summary>
+    /// Does what the shell does: a rename into this user's bin as $R…, described by an $I… file beside it.
+    /// A rename within a drive happens completely or not at all, so a failure leaves the item where it was.
+    /// </summary>
+    private static RecycleResult MoveToBin(string path)
+    {
+        var bin = BinFolder(path);
+        if (!Directory.Exists(bin)) return RecycleResult.Unavailable; // Only Windows creates it, with the right permissions.
+        using var pinned = NativeFile.PinFolder(bin);
+        if (pinned is null) return RecycleResult.Unavailable;
+        // A drive mounted in a folder has its own bin, and a move to this one would be a copy.
+        using (var item = NativeFile.OpenForQuery(path))
+            if (NativeFile.Snapshot(item).Identity.Volume != NativeFile.Snapshot(pinned).Identity.Volume)
+                return RecycleResult.Unavailable;
+
+        var name = Path.GetRandomFileName()[..6].ToUpperInvariant() + Path.GetExtension(path);
+        var index = Path.Combine(bin, "$I" + name);
+        var recycled = Path.Combine(bin, "$R" + name);
+        WriteIndex(index, path);
+        try
+        {
+            if (Directory.Exists(path)) Directory.Move(path, recycled);
+            else File.Move(path, recycled);
+        }
+        catch
+        {
+            File.Delete(index);
+            throw;
+        }
+        return new RecycleResult(true, recycled);
+    }
+
+    /// <summary>The format since Windows 10: version, size, time deleted, path length and the original path.</summary>
+    private static void WriteIndex(string index, string original)
+    {
+        var size = NativeFile.SizeOf(original);
+        using var writer = new BinaryWriter(new FileStream(index, FileMode.CreateNew), Encoding.Unicode);
+        writer.Write(2L);
+        writer.Write(size);
+        writer.Write(DateTime.UtcNow.ToFileTimeUtc());
+        writer.Write(original.Length + 1);
+        writer.Write((original + '\0').ToCharArray());
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]

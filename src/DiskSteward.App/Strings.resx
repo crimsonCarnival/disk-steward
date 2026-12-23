@@ -131,6 +131,9 @@
   <data name="review.explain" xml:space="preserve"><value>Only ticked items change. Items sent to the Recycle Bin can be restored. Permanently deleted items cannot.</value></data>
   <data name="review.selectAll" xml:space="preserve"><value>Select all</value></data>
   <data name="review.selectNone" xml:space="preserve"><value>Select none</value></data>
+  <data name="review.sort" xml:space="preserve"><value>Sort files by</value></data>
+  <data name="review.sort.listed" xml:space="preserve"><value>As listed</value></data>
+  <data name="review.sort.smallest" xml:space="preserve"><value>Smallest first</value></data>
   <data name="optimization.preparing" xml:space="preserve"><value>Preparing preview...</value></data>
   <data name="kind.Move" xml:space="preserve"><value>Move</value></data>
   <data name="detail.SameVolume" xml:space="preserve"><value>(the destination is on the same drive)</value></data>
@@ -222,7 +225,8 @@
   <data name="sense.monthly" xml:space="preserve"><value>Every month</value></data>
   <data name="history.bothCopies" xml:space="preserve"><value>Both copies exist: {0}</value></data>
   <data name="recovery.moveBack" xml:space="preserve"><value>Can be moved back</value></data>
-  <data name="dev.pnpm.note" xml:space="preserve"><value>This is the whole store. Prune removes only packages no project uses.</value></data>
+  <data name="dev.pnpm.note" xml:space="preserve"><value>This is the whole store. Clearing removes only the {0} that no project uses.</value></data>
+  <data name="dev.pnpm.allUsed" xml:space="preserve"><value>Nothing to clear: your projects use every package here. Remove node_modules folders you no longer need under Project folders, then measure again.</value></data>
   <data name="kind.DeleteFolder" xml:space="preserve"><value>Delete folder permanently</value></data>
   <data name="detail.PartlyRemoved" xml:space="preserve"><value>(only partly removed, something was in use)</value></data>
   <data name="reason.cache" xml:space="preserve"><value>Downloaded data that can be fetched again</value></data>

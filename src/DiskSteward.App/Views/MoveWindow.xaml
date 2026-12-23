@@ -34,6 +34,12 @@
                          AutomationProperties.Name="{app:T move.destination}"/>
             </DockPanel>
             <ContentControl Style="{StaticResource Notice}" Content="{Binding Problem, Mode=OneWay}"/>
+            <ComboBox SelectedIndex="{Binding SortIndex}" MinWidth="200" IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                      HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="{app:T review.sort}">
+                <ComboBoxItem Content="{app:T review.sort.listed}"/>
+                <ComboBoxItem Content="{app:T apps.sort.size}"/>
+                <ComboBoxItem Content="{app:T review.sort.smallest}"/>
+            </ComboBox>
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom">

@@ -50,6 +50,7 @@ Selecting a file shows its NTFS file ID. When the app runs as administrator it a
 ## Review, move and recover files
 
 1. Choose **Review selected** from a results page. Inspect the paths, sizes, reasons, risks and recovery options. Use individual checkboxes, **Select all** or **Select none**.
+   Sort the list by largest or smallest first; work runs in the order shown.
 2. **Send to Recycle Bin** keeps eligible items recoverable while the bin retains them. Check space warnings first. Recycling frees no disk space until purged. Windows may evict older items. Only fixed drives support recycling here.
 3. **Permanently delete selected items** requires separate confirmation. There is no undo. Canceling work stops remaining operations. Check each outcome for files already processed, protected, changed, locked or inaccessible.
 4. For a move, add files, choose a destination folder on another drive and check available space. When a name is taken, choose **Keep both** for a numbered name or leave the conflict out. **Move selected** copies and verifies the data before removing the original. An interruption can leave a `.winopt-partial` file. Check both paths before removing any leftovers.
@@ -64,7 +65,7 @@ Filter by name, path, operation or outcome. Inspect a run and choose **Undo chan
 
 ## Developer
 
-- **Measure caches** checks npm, pnpm, NuGet, pip and uv. Clear with the tool when available or copy its command for a normal terminal. Elevated sessions offer commands to copy. Cleared packages must be downloaded again.
+- **Measure caches** checks npm, pnpm, NuGet, pip and uv. Clear with the tool when available or copy its command for a normal terminal. Clearing pnpm removes only packages no project uses; when every package is in use, there is nothing to clear. Elevated sessions offer commands to copy. Cleared packages must be downloaded again.
 - Review npx, Gradle, Cargo registry, VS Code extension installers, Playwright and Electron folders. Close tools before removing caches. Check Rust toolchains for active use before confirming removal. Toolchain removal has no undo.
 - **Choose projects folder** finds generated folders such as node_modules, bin, obj, Rust target, web output and Python environments. Check last activity, size and rebuild command before review. Build and dist need a matching ignore entry. A neighboring dependency file can omit packages installed manually.
 - **Check Docker** inspects stopped containers, build cache and unused images. Confirm only the category you intend to prune. Container-local data can be lost. Volumes are excluded. Docker and WSL virtual disk sizes are informational. Pruning may leave the host disk file the same size.

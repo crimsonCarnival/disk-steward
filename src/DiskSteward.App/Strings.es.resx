@@ -131,6 +131,9 @@
   <data name="review.explain" xml:space="preserve"><value>Solo cambian los elementos marcados. Los enviados a la Papelera de reciclaje se pueden restaurar. Los eliminados definitivamente no.</value></data>
   <data name="review.selectAll" xml:space="preserve"><value>Seleccionar todo</value></data>
   <data name="review.selectNone" xml:space="preserve"><value>No seleccionar nada</value></data>
+  <data name="review.sort" xml:space="preserve"><value>Ordenar archivos por</value></data>
+  <data name="review.sort.listed" xml:space="preserve"><value>Orden original</value></data>
+  <data name="review.sort.smallest" xml:space="preserve"><value>Los menores primero</value></data>
   <data name="optimization.preparing" xml:space="preserve"><value>Preparando la vista previa...</value></data>
   <data name="kind.Move" xml:space="preserve"><value>Mover</value></data>
   <data name="detail.SameVolume" xml:space="preserve"><value>(el destino está en la misma unidad)</value></data>
@@ -222,7 +225,8 @@
   <data name="sense.monthly" xml:space="preserve"><value>Cada mes</value></data>
   <data name="history.bothCopies" xml:space="preserve"><value>Existen ambas copias: {0}</value></data>
   <data name="recovery.moveBack" xml:space="preserve"><value>Se puede devolver</value></data>
-  <data name="dev.pnpm.note" xml:space="preserve"><value>Este es el almacén completo. La limpieza solo quita los paquetes que ningún proyecto usa.</value></data>
+  <data name="dev.pnpm.note" xml:space="preserve"><value>Este es el almacén completo. La limpieza solo quita los {0} que ningún proyecto usa.</value></data>
+  <data name="dev.pnpm.allUsed" xml:space="preserve"><value>Nada que limpiar: tus proyectos usan todos los paquetes. Quita las carpetas node_modules que ya no necesites en Carpetas de proyectos y vuelve a medir.</value></data>
   <data name="kind.DeleteFolder" xml:space="preserve"><value>Eliminar carpeta definitivamente</value></data>
   <data name="detail.PartlyRemoved" xml:space="preserve"><value>(eliminada solo en parte, algo estaba en uso)</value></data>
   <data name="reason.cache" xml:space="preserve"><value>Datos descargados que se pueden volver a obtener</value></data>

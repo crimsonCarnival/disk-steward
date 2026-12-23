@@ -59,7 +59,8 @@ public static class ProjectFinder
 
 public enum DevToolKind { Npm, Pnpm, NuGet, Pip, Uv }
 
-public sealed record DevCache(DevToolKind Kind, string? Executable, string ManualCommand, IReadOnlyList<string> Folders, long Bytes);
+/// <param name="Removable">How much the tool would remove, when that is known to differ from the whole.</param>
+public sealed record DevCache(DevToolKind Kind, string? Executable, string ManualCommand, IReadOnlyList<string> Folders, long Bytes, long? Removable = null);
 
 public sealed record ToolResult(int ExitCode, string Output);
 
@@ -160,10 +161,26 @@ public sealed class DevCacheCleaner(IToolRunner runner, bool elevated, Func<stri
                 folders = folders.Select(f => Path.Combine(f, "_cacache")).Where(Directory.Exists).ToList();
             if (folders.Count == 0 && executable is null) continue;
             caches.Add(new DevCache(tool.Kind, executable, $"{tool.Command} {tool.Clean}", folders,
-                folders.Sum(NativeFile.SizeOf)));
+                folders.Sum(NativeFile.SizeOf), tool.Kind == DevToolKind.Pnpm ? Unlinked(folders, ct) : null));
         }
         return caches;
     }
+
+    /// <summary>
+    /// "pnpm store prune" removes the package files with no hard link in a project, so this counts those. A file
+    /// that cannot be read counts too: better to offer a prune that finds nothing than to hide one that would.
+    /// </summary>
+    private static long Unlinked(IReadOnlyList<string> stores, CancellationToken ct) =>
+        stores.SelectMany(store => Directory.GetDirectories(store).Prepend(store)) // The default is the parent of v10, v11...
+            .Select(store => new DirectoryInfo(Path.Combine(store, "files")))
+            .Where(files => files.Exists)
+            .SelectMany(files => files.EnumerateFiles("*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
+            }))
+            .AsParallel().WithCancellation(ct)
+            .Where(file => NativeFile.TryGetSnapshot(file.FullName) is null or { LinkCount: 1 })
+            .Sum(file => file.Length);
 
     public ToolResult? Clean(DevCache cache, bool approved, CancellationToken ct = default)
     {

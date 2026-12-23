@@ -107,8 +107,12 @@ public sealed class DeveloperViewModel : WorkingViewModel
             var run = !_elevated && cache.Executable is not null;
             Caches.Add(new ActionRow(cache, cache.Kind == DevToolKind.NuGet ? "NuGet" : cache.Kind.ToString().ToLowerInvariant(),
                 cache.ManualCommand, string.Join(Environment.NewLine, cache.Folders),
-                cache.Kind == DevToolKind.Pnpm ? Loc.T("dev.pnpm.note") : "", cache.Bytes,
-                Loc.T(run ? "dev.clear" : "dev.copy"), Copies: !run));
+                cache.Removable switch
+                {
+                    null => "",
+                    0 => Loc.T("dev.pnpm.allUsed"),
+                    var bytes => Loc.F("dev.pnpm.note", Loc.Size(bytes.Value)),
+                }, cache.Bytes, Loc.T(run ? "dev.clear" : "dev.copy"), CanAct: cache.Removable != 0, Copies: !run));
         }
         foreach (var (folder, bytes) in _folders)
             Caches.Add(new ActionRow(folder, Loc.T($"dev.folder.{folder.Kind}"), "", folder.Path,
