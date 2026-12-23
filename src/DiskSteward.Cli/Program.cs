@@ -23,10 +23,14 @@ public static class Program
         new("projects DIR", "Generated project folders, sizes and rebuild commands", "projects \"~\\source\""),
         new("node-modules [DIR]", "node_modules of projects with a lockfile, on all fixed drives or under DIR", "node-modules \"~\\dev\""),
         new("caches", "Known cache locations for this user", "caches"),
+        new("docker [--start]", "Images, containers, volumes and build cache of a local Docker engine", "docker --start"),
+        new("remove-image IMAGE [--apply]", "Preview deleting one Docker image by name or ID. Images a container uses are kept", "remove-image nginx:alpine"),
+        new("remove-volume NAME [--apply]", "Preview deleting one Docker volume and all data in it. Volumes a container uses are kept", "remove-volume old_db_data"),
+        new("container ACTION NAME [--apply]", "Preview start, stop or remove of one Docker container. Only stopped ones are removed", "container stop web"),
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
         new("compare BEFORE AFTER", "Compare two snapshot IDs for the same root", "compare $beforeId $afterId"),
-        new("apps", "Registered desktop applications", "apps"),
+        new("apps", "Installed desktop and Store apps", "apps"),
         new("processes", "One process sample without command lines", "processes"),
         new("startup", "Startup entries and states", "startup"),
         new("scheduled", "Scheduled tasks", "scheduled"),
@@ -83,7 +87,7 @@ public static class Program
                 output.WriteLine("Enter y or n.");
             }
         }
-        catch (Exception e) { error.WriteLine(e.Message); return 1; }
+        catch (Exception e) { error.WriteLine(Terminal.Clean(e.Message)); return 1; }
     }
 
     private static void OpenDesktop()
@@ -136,6 +140,8 @@ public static class Program
                 output.WriteLine("  IDs can be shortened to their first characters, at least 4.");
                 if (name is null or "folders")
                     output.WriteLine("  For folders, --depth shows 1 to 32 levels (default 2).");
+                if (name is null or "docker")
+                    output.WriteLine("  For docker, --start opens Docker Desktop if it is off and waits up to 3 minutes for it.");
                 output.WriteLine("  --keep-both picks a free name. --apply commits the change. Close the desktop app first.");
                 output.WriteLine("  Use ~\\ at the start of a path for your home folder in Command Prompt or PowerShell.");
                 output.WriteLine();
@@ -199,8 +205,8 @@ public static class Program
             };
         }
         catch (OperationCanceledException) { error.WriteLine("Canceled. Check history for changes."); return 130; }
-        catch (UsageError e) { error.WriteLine(e.Message + " See --help."); return 2; }
-        catch (Exception e) { error.WriteLine(e.Message); return 1; }
+        catch (UsageError e) { error.WriteLine(Terminal.Clean(e.Message) + " See --help."); return 2; }
+        catch (Exception e) { error.WriteLine(Terminal.Clean(e.Message)); return 1; }
     }
 
     internal static string ResolvePath(string path)
@@ -329,6 +335,13 @@ public static class Program
             case "node-modules": return ProjectFinder.NodeModules(args.Count == 0 ? ProjectFinder.FixedDrives() : [Folder(args[0])],
                 GetFolderPath(SpecialFolder.UserProfile), PathGuard.ForCurrentUser(), ct);
             case "caches": return KnownCaches.ForCurrentUser();
+            case "docker": case "remove-image": case "remove-volume": case "container":
+                var tool = ToolLocator.Find("docker", GetEnvironmentVariable("PATH") ?? "");
+                var docker = new DockerCleaner(new ProcessToolRunner(), Elevated(), tool, GetEnvironmentVariable("DOCKER_HOST"), DockerCleaner.FindDesktop(tool));
+                return name == "container" ? ChangeContainer(docker, args[0], args[1], flags.ContainsKey("--apply"), ct)
+                    : name == "remove-volume" ? RemoveVolume(docker, args[0], flags.ContainsKey("--apply"), ct)
+                    : name == "remove-image" ? RemoveImage(docker, args[0], flags.ContainsKey("--apply"), ct)
+                    : flags.ContainsKey("--start") ? docker.Start(ct) : docker.Inspect(ct);
             case "ai": return AiFiles.Find(GetFolderPath(SpecialFolder.UserProfile), args.Count == 0 ? [] : [Folder(args[0])], ct);
             case "snapshots": return snapshots.Load().Select(s => new { s.Id, s.Root, s.TakenUtc, s.Partial });
             case "compare":
@@ -338,7 +351,8 @@ public static class Program
                 if (!string.Equals(before.Root, after.Root, StringComparison.OrdinalIgnoreCase))
                     throw new UsageError("Choose snapshots of the same root.");
                 return SnapshotStore.Compare(before, after);
-            case "apps": return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine);
+            case "apps": return MeasuredSize.Fill(InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine))
+                .Concat(StoreApps.Read(new ProcessToolRunner(TimeSpan.FromMinutes(1)), Environment.SystemDirectory)).ToList();
             case "processes": return Processes.Sample();
             case "startup": return new StartupManager(Registry.CurrentUser, Registry.LocalMachine,
                 GetFolderPath(SpecialFolder.Startup), GetFolderPath(SpecialFolder.CommonStartup), Elevated()).List();
@@ -365,6 +379,70 @@ public static class Program
             case "move": case "recycle": case "undo": return Change(name, args, flags, history, progress, ct);
             default: throw new UsageError("Unknown command.");
         }
+    }
+
+    internal static object ChangeContainer(DockerCleaner docker, string verb, string wanted, bool apply, CancellationToken ct)
+    {
+        ContainerAction action = verb switch
+        {
+            "start" => ContainerAction.Start,
+            "stop" => ContainerAction.Stop,
+            "remove" => ContainerAction.Remove,
+            _ => throw new UsageError($"Expected start, stop or remove, got '{verb}'."),
+        };
+        var report = docker.Inspect(ct);
+        if (report.State != DockerState.Ready) throw new IOException($"Docker cannot be used from here: {report.State}.");
+        var container = report.Items.FirstOrDefault(i => i.Kind == DockerItemKind.Container && (i.Name == wanted || i.Id == wanted))
+            ?? throw new IOException($"Container '{wanted}' not found. Use a name or ID from docker.");
+        if (action == ContainerAction.Remove && container.InUse) throw new IOException($"'{container.Name}' is running. Stop it first.");
+        if (apply)
+        {
+            var result = docker.Run(container, action, approved: true, ct) ?? throw new IOException("Not done: Docker cannot be used from here now.");
+            if (result.ExitCode != 0) throw new IOException(result.Output.Trim());
+        }
+        return new { container.Name, container.Id, container.Image, container.Status, Action = verb, Applied = apply };
+    }
+
+    internal static object RemoveVolume(DockerCleaner docker, string wanted, bool apply, CancellationToken ct)
+    {
+        var report = docker.Inspect(ct);
+        if (report.State != DockerState.Ready) throw new IOException($"Docker cannot be used from here: {report.State}.");
+        // Only the full name: this deletes data for good, so nothing is guessed.
+        var volume = report.Items.FirstOrDefault(i => i.Kind == DockerItemKind.Volume && i.Id == wanted)
+            ?? throw new IOException($"Volume '{wanted}' not found. Use its full name, the Id in docker --json.");
+        if (volume.InUse)
+            throw new IOException($"'{volume.Id}' is in use by {(volume.UsedBy.Length > 0 ? volume.UsedBy : $"{volume.Containers} container(s)")}. Remove what uses it first.");
+        if (apply)
+        {
+            var result = docker.RemoveVolume(volume, approved: true, ct) ?? throw new IOException("Not done: Docker cannot be used from here now.");
+            if (result.ExitCode != 0) throw new IOException(result.Output.Trim());
+        }
+        return new { Name = volume.Id, volume.Bytes, Deleted = apply };
+    }
+
+    internal static object RemoveImage(DockerCleaner docker, string wanted, bool apply, CancellationToken ct)
+    {
+        var report = docker.Inspect(ct);
+        if (report.State != DockerState.Ready) throw new IOException($"Docker cannot be used from here: {report.State}.");
+        var id = wanted.StartsWith("sha256:", StringComparison.Ordinal) ? wanted[7..] : wanted;
+        var images = report.Items.Where(i => i.Kind == DockerItemKind.Image).ToList();
+        var matches = images.Where(i => i.Name == wanted).ToList();
+        if (matches.Count == 0 && id.Length >= 4)
+            matches = images.Where(i => i.Id.StartsWith("sha256:" + id, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0) throw new IOException($"Image '{wanted}' not found. Use a name with its tag, or an ID, from docker.");
+        if (matches.Count > 1) throw new UsageError($"More than one image matches '{wanted}'. Use the name with its tag.");
+        var image = matches[0];
+        if (image.InUse)
+        {
+            var users = string.Join(", ", report.UsersOf(image).Select(c => c.Name));
+            throw new IOException($"'{image.Name}' is in use by {(users.Length > 0 ? users : $"{image.Containers} container(s)")}. Remove what uses it first.");
+        }
+        if (apply)
+        {
+            var result = docker.RemoveImage(image, approved: true, ct) ?? throw new IOException("Not deleted: the image is no longer the one listed.");
+            if (result.ExitCode != 0) throw new IOException(result.Output.Trim());
+        }
+        return new { image.Name, image.Id, image.Bytes, Deleted = apply };
     }
 
     private static ScanReport Report(string name, string root, Dictionary<string, int> flags,

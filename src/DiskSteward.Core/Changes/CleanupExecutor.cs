@@ -165,6 +165,13 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
 
         if (change.Kind == ChangeKind.DeleteFolder)
         {
+            // Windows keeps the files a program runs from, so this would stop halfway with the rest already gone.
+            if (Blockers.FindRunning(change.Path, ct) is { } running)
+            {
+                action.Note = running;
+                return (ActionStatus.Failed, ActionDetail.InUse);
+            }
+            ct.ThrowIfCancellationRequested();
             var meter = new WorkMeter(within, 0);
             var any = false;
             try { SafeDelete.Tree(change.Path, size => { any = true; meter.Add(size); }, ct); }

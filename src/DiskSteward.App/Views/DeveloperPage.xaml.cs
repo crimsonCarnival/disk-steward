@@ -12,7 +12,8 @@ public partial class DeveloperPage : UserControl
     {
         InitializeComponent();
         RowMenu.On<ActionRow>(CacheList, Menu);
-        RowMenu.On<ActionRow>(DockerList, Menu);
+        RowMenu.On<ActionRow>(DockerTabs, Menu);
+        RowMenu.On<DockerRow>(DockerTabs, DockerMenu);
         RowMenu.On<ProjectRow>(ProjectList, ProjectMenu);
         RowMenu.On<ProjectRow>(ModuleList, ProjectMenu);
         RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
@@ -27,6 +28,18 @@ public partial class DeveloperPage : UserControl
             new(Loc.T("dev.projects.copyCommand"), () => RowMenu.Copy(project.Folder.RebuildCommand)),
         ];
 
+    private IEnumerable<MenuEntry?> DockerMenu(DockerRow row)
+    {
+        if (row.IsContainer) yield return new(row.Switch.ActionText, async () => await ActAsync(row.Switch), Model.IsIdle);
+        if (row.CanDelete)
+        {
+            yield return new(Loc.T("dev.docker.delete"), async () => await DeleteItemAsync(row), Model.IsIdle);
+            yield return null;
+        }
+        yield return new(Loc.T("apps.copyName"), () => RowMenu.Copy(row.Name));
+        yield return new(Loc.T("dev.docker.copyId"), () => RowMenu.Copy(row.Item.Id));
+    }
+
     private IEnumerable<MenuEntry?> Menu(ActionRow row)
     {
         yield return new(row.ActionText, async () => await ActAsync(row), row.CanAct && Model.IsIdle);
@@ -40,9 +53,37 @@ public partial class DeveloperPage : UserControl
     private DeveloperViewModel Model => (DeveloperViewModel)DataContext;
 
     // Not Loaded: WPF raises that at startup for the pages of every tab, shown or not.
-    private void OnShown(object sender, DependencyPropertyChangedEventArgs e)
+    private async void OnShown(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (IsVisible) Model.LoadDisks();
+        if (!IsVisible) return;
+        Model.LoadDisks();
+        await LoadTabAsync();
+    }
+
+    private async void OnTabChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource == Tabs) await LoadTabAsync(); // The lists inside raise this too.
+    }
+
+    /// <summary>What fills the open tab. Null once it was done, when its button does it again, and where a folder has to be chosen.</summary>
+    private Func<Task>? ToLoad => !IsVisible ? null : Tabs.SelectedIndex switch
+    {
+        0 when !Model.CachesMeasured => Model.MeasureAsync,
+        1 when !Model.ModulesTried => Model.FindModulesAsync,
+        3 when !Model.DockerReady => Model.CheckDockerAsync,
+        _ => null,
+    };
+
+    private bool _waitsToLoad;
+
+    private async Task LoadTabAsync()
+    {
+        if (_waitsToLoad) return; // It looks at whichever tab is open when the wait ends.
+        _waitsToLoad = true;
+        // The page does one thing at a time, and searching for node_modules can take a while.
+        while (ToLoad is not null && Model.IsBusy) await Task.Delay(250);
+        _waitsToLoad = false;
+        if (ToLoad is { } load) await load();
     }
 
     internal Task RefreshPageAsync() => Tabs.SelectedIndex switch
@@ -64,7 +105,20 @@ public partial class DeveloperPage : UserControl
 
     private async void OnMeasure(object sender, RoutedEventArgs e) => await Model.MeasureAsync();
 
+    private async void OnStartDocker(object sender, RoutedEventArgs e) => await Model.StartDockerAsync();
+
     private async void OnCheckDocker(object sender, RoutedEventArgs e) => await Model.CheckDockerAsync();
+
+    private async void OnDeleteItem(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).Tag is DockerRow row) await DeleteItemAsync(row);
+    }
+
+    private async Task DeleteItemAsync(DockerRow row)
+    {
+        if (row.Blocked is { } why) Model.SayBlocked(why);
+        else await ActAsync(row.Delete);
+    }
 
     private async void OnAction(object sender, RoutedEventArgs e)
     {
@@ -88,7 +142,10 @@ public partial class DeveloperPage : UserControl
             var warning = row.Source is DevCache ? Loc.F("dev.clear.warning", row.Command)
                 : row.Source is Toolchain ? Loc.F("dev.toolchain.warning", row.Command)
                 : $"{row.Note}\n\n{row.Command}";
-            if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("dev.clear"), warning)) await Model.ClearAsync(row);
+            // Starting a container loses nothing, so it is not asked about.
+            if (row.Source is not ContainerChange { Action: ContainerAction.Start }
+                && !ConfirmDialog.Ask(Window.GetWindow(this), row.ActionText, warning)) return;
+            await Model.ClearAsync(row);
         }
     }
 

@@ -32,10 +32,12 @@ public sealed class DeveloperCleanupTests : IDisposable
         _tree.Dispose();
     }
 
-    private RunRecord Recycle(string folder)
+    private RunRecord Recycle(string folder) => Apply(folder, ChangeKind.RecycleFolder);
+
+    private RunRecord Apply(string folder, ChangeKind kind)
     {
-        var run = new CleanupExecutor(_guard, _history, new ShellRecycler())
-            .Execute([ProposedChange.TryCreate(folder, ChangeKind.RecycleFolder, "selected")!], new HashSet<Guid>());
+        var change = ProposedChange.TryCreate(folder, kind, "selected")!;
+        var run = new CleanupExecutor(_guard, _history, new ShellRecycler()).Execute([change], new HashSet<Guid> { change.Id });
         if (run.Actions[0].RecycledPath is { } path) _recycled.Add(path);
         return run;
     }
@@ -109,9 +111,12 @@ public sealed class DeveloperCleanupTests : IDisposable
             found.Select(f => (Path.GetRelativePath(_tree.Root, f.Path), f.RebuildCommand)));
     }
 
-    [Fact]
-    public void A_folder_kept_by_a_running_program_names_the_program()
+    [Theory]
+    [InlineData(ChangeKind.RecycleFolder)]
+    [InlineData(ChangeKind.DeleteFolder)]
+    public void A_folder_kept_by_a_running_program_stays_whole_and_names_the_program(ChangeKind kind)
     {
+        var other = _tree.File(@"web\node_modules\a\first.js");
         _tree.File(@"web\package.json");
         var program = _tree.File(@"web\node_modules\tool\bin\sleeper.exe");
         File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), program, overwrite: true);
@@ -121,10 +126,16 @@ public sealed class DeveloperCleanupTests : IDisposable
         })!;
         try
         {
-            var action = Recycle(_tree.At(@"web\node_modules")).Actions[0];
+            var action = Apply(_tree.At(@"web\node_modules"), kind).Actions[0];
 
             Assert.Equal((ActionStatus.Failed, ActionDetail.InUse), (action.Status, action.Detail));
-            Assert.Equal($"sleeper.exe: {program}", action.Note);
+            Assert.EndsWith($"sleeper.exe (PID {running.Id}): {program}", action.Note);
+            Assert.True(File.Exists(other));
+            // The test host started it, which tells apart many programs with the same name.
+            Assert.Equal(Environment.ProcessId, Processes.ParentOf(running.Id));
+
+            // Plain files are slow to check, so running programs must be found before those use up the time.
+            Assert.EndsWith($"(PID {running.Id}): {program}", Blockers.Find(_tree.At(@"web\node_modules"), limit: TimeSpan.Zero));
         }
         finally
         {

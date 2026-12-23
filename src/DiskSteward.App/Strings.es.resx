@@ -248,18 +248,49 @@
   <data name="dev.folder.note.Playwright" xml:space="preserve"><value>Las pruebas necesitarán "npx playwright install" de nuevo.</value></data>
   <data name="dev.folder.note.Electron" xml:space="preserve"><value>Electron se vuelve a descargar cuando un proyecto lo necesite.</value></data>
   <data name="dev.docker.check" xml:space="preserve"><value>Comprobar Docker</value></data>
+  <data name="dev.docker.delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="dev.docker.delete.warning" xml:space="preserve"><value>Elimina esta imagen. Si la creaste aquí, no se puede volver a descargar.</value></data>
+  <data name="dev.docker.delete.used" xml:space="preserve"><value>{0} está en uso por: {1}. Elimina antes esos contenedores.</value></data>
+  <data name="dev.docker.delete.blocked" xml:space="preserve"><value>No se eliminó. {0}</value></data>
+  <data name="dev.docker.users" xml:space="preserve"><value>En uso por: {0}</value></data>
+  <data name="dev.docker.delete.changed" xml:space="preserve"><value>No se eliminó: la imagen ya no es la de la lista. La lista ya está actualizada.</value></data>
+  <data name="dev.docker.container.Start" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="dev.docker.container.Stop" xml:space="preserve"><value>Detener</value></data>
+  <data name="dev.docker.container.Remove" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="dev.docker.container.Start.warning" xml:space="preserve"><value>Inicia {0}.</value></data>
+  <data name="dev.docker.container.Stop.warning" xml:space="preserve"><value>Detiene {0}. Lo que depende de él deja de funcionar hasta que lo vuelvas a iniciar.</value></data>
+  <data name="dev.docker.container.Remove.warning" xml:space="preserve"><value>Elimina {0}, incluidos los datos escritos dentro de él fuera de un volumen. No se puede deshacer. Sus volúmenes se conservan.</value></data>
+  <data name="dev.docker.container.runs" xml:space="preserve"><value>{0} está en marcha. Detenlo antes.</value></data>
+  <data name="dev.docker.volume.warning" xml:space="preserve"><value>Elimina el volumen {0} y todos sus datos, como una base de datos. No se puede deshacer y los datos no se pueden volver a descargar.</value></data>
+  <data name="dev.docker.none" xml:space="preserve"><value>Ninguno.</value></data>
+  <data name="dev.docker.start" xml:space="preserve"><value>Iniciar Docker</value></data>
+  <data name="dev.docker.starting" xml:space="preserve"><value>Esperando a que Docker se inicie...</value></data>
+  <data name="dev.docker.slow" xml:space="preserve"><value>Docker aún no responde. Mira si Docker Desktop espera algo de ti y vuelve a comprobar.</value></data>
   <data name="dev.docker.unchecked" xml:space="preserve"><value>Comprueba Docker para ver cuánto ocupa.</value></data>
   <data name="dev.docker.state.NotInstalled" xml:space="preserve"><value>No se encontró Docker.</value></data>
   <data name="dev.docker.state.Elevated" xml:space="preserve"><value>La aplicación se ejecuta como administrador, así que no inicia Docker. Copia un comando y ejecútalo en un terminal normal.</value></data>
   <data name="dev.docker.state.Remote" xml:space="preserve"><value>Docker apunta a otro equipo. La aplicación solo limpia un motor de Docker de este PC.</value></data>
-  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Abre Docker Desktop y vuelve a comprobar.</value></data>
-  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker. Los volúmenes nunca se eliminan.</value></data>
+  <data name="dev.docker.state.NotRunning" xml:space="preserve"><value>Docker no está en marcha. Inícialo para ver cuánto ocupa.</value></data>
+  <data name="dev.docker.state.Ready" xml:space="preserve"><value>Tamaño y espacio recuperable según Docker.</value></data>
   <data name="dev.docker.StoppedContainers" xml:space="preserve"><value>Contenedores detenidos</value></data>
   <data name="dev.docker.BuildCache" xml:space="preserve"><value>Caché de compilación</value></data>
   <data name="dev.docker.UnusedImages" xml:space="preserve"><value>Imágenes sin usar</value></data>
   <data name="dev.docker.warn.StoppedContainers" xml:space="preserve"><value>Elimina todos los contenedores detenidos, incluidos los datos escritos dentro que no estén en un volumen.</value></data>
   <data name="dev.docker.warn.BuildCache" xml:space="preserve"><value>Elimina la caché de compilación sin usar. Las siguientes compilaciones serán más lentas.</value></data>
   <data name="dev.docker.warn.UnusedImages" xml:space="preserve"><value>Elimina todas las imágenes que ningún contenedor usa, incluidas las que creaste aquí y no se pueden volver a descargar.</value></data>
+  <data name="dev.docker.group" xml:space="preserve"><value>{0}: {1}, {2}</value></data>
+  <data name="dev.docker.kind.Image" xml:space="preserve"><value>Imágenes</value></data>
+  <data name="dev.docker.kind.Container" xml:space="preserve"><value>Contenedores</value></data>
+  <data name="dev.docker.kind.Volume" xml:space="preserve"><value>Volúmenes</value></data>
+  <data name="dev.docker.kind.BuildCache" xml:space="preserve"><value>Entradas de caché de compilación</value></data>
+  <data name="dev.docker.running" xml:space="preserve"><value>En marcha</value></data>
+  <data name="dev.docker.stopped" xml:space="preserve"><value>Detenido</value></data>
+  <data name="dev.docker.usedBy" xml:space="preserve"><value>Contenedores que lo usan: {0}</value></data>
+  <data name="dev.docker.unused" xml:space="preserve"><value>Sin usar</value></data>
+  <data name="dev.docker.shared" xml:space="preserve"><value>Comparte {0} con otras imágenes</value></data>
+  <data name="dev.docker.created" xml:space="preserve"><value>Creado el {0}</value></data>
+  <data name="dev.docker.lastUsed" xml:space="preserve"><value>Último uso: {0}</value></data>
+  <data name="dev.docker.copyId" xml:space="preserve"><value>Copiar ID</value></data>
   <data name="dev.docker.compact" xml:space="preserve"><value>La limpieza suele liberar espacio dentro del disco de Docker sin reducir el archivo. Para reducirlo, cierra Docker Desktop y compacta el disco con diskpart como administrador.</value></data>
   <data name="nav.folders" xml:space="preserve"><value>Analizar carpeta</value></data>
   <data name="nav.ai" xml:space="preserve"><value>Archivos de IA</value></data>
@@ -313,7 +344,7 @@
   <data name="apps.sort.size" xml:space="preserve"><value>Las mayores primero</value></data>
   <data name="apps.sort.name" xml:space="preserve"><value>Por nombre</value></data>
   <data name="apps.sort.usage" xml:space="preserve"><value>Más tiempo sin un inicio registrado</value></data>
-  <data name="apps.note" xml:space="preserve"><value>Los tamaños son los que informó cada instalador. Windows no guarda una fecha de último uso fiable: el uso sale de registros no documentados del Explorador, y que no haya registro no significa que no se use.</value></data>
+  <data name="apps.note" xml:space="preserve"><value>Los tamaños son los que informó cada instalador o, si no informó ninguno, lo que mide la carpeta de la app, sin los datos guardados en otro sitio. Windows no guarda una fecha de último uso fiable: el uso sale de registros no documentados del Explorador, y que no haya registro no significa que no se use.</value></data>
   <data name="apps.noSize" xml:space="preserve"><value>Tamaño desconocido</value></data>
   <data name="apps.installed" xml:space="preserve"><value>Instalada el {0}</value></data>
   <data name="apps.noTrace" xml:space="preserve"><value>Sin registro de uso</value></data>
@@ -803,6 +834,7 @@
   <data name="busy.scanning" xml:space="preserve"><value>Analizando...</value></data>
   <data name="busy.loading" xml:space="preserve"><value>Cargando...</value></data>
   <data name="busy.measuring" xml:space="preserve"><value>Midiendo...</value></data>
+  <data name="busy.starting" xml:space="preserve"><value>Iniciando...</value></data>
   <data name="busy.checking" xml:space="preserve"><value>Comprobando...</value></data>
   <data name="busy.searching" xml:space="preserve"><value>Buscando...</value></data>
   <data name="busy.comparing" xml:space="preserve"><value>Comparando...</value></data>

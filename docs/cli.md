@@ -58,10 +58,14 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `projects DIR` | Generated project folders, sizes and rebuild commands. |
 | `node-modules [DIR]` | node_modules of projects with a lockfile, on all fixed drives or under DIR, largest first. |
 | `caches` | Known cache locations for this user. |
+| `docker [--start]` | Images, containers, volumes and build cache of a local Docker engine, with sizes. Removes nothing. |
+| `remove-image IMAGE [--apply]` | Preview deleting one Docker image by name or ID. Images a container uses are kept. It cannot be undone. |
+| `remove-volume NAME [--apply]` | Preview deleting one Docker volume and all data in it, by its full name. Volumes a container uses are kept. It cannot be undone. |
+| `container ACTION NAME [--apply]` | Preview `start`, `stop` or `remove` of one Docker container by name or ID. Only stopped containers are removed, without their volumes. Removing cannot be undone. |
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
 | `snapshots` | List saved desktop scans. |
 | `compare BEFORE AFTER` | Compare two snapshot IDs for the same root. |
-| `apps` | Registered desktop applications. |
+| `apps` | Installed desktop and Store apps. |
 | `processes` | One process sample without command lines. |
 | `startup` | Startup entries and states. |
 | `scheduled` | Scheduled tasks. |
@@ -90,7 +94,8 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `--min-mb N` | Inclusive file size in MiB (1,048,576 bytes). Default 100 for large and 1 for duplicates. |
 | `--months N` | Calendar months before the current UTC time. Default 6, maximum 12000. |
 | `--keep-both` | When a move destination exists, choose an available numbered name. Without it a conflict stops the command. |
-| `--apply` | Execute one move, recycle or undo. Omitting this switch previews the operation. |
+| `--start` | For `docker`, open Docker Desktop if it is off and wait up to 3 minutes for it. Not when running as administrator. |
+| `--apply` | Execute one move, recycle, undo, image or volume deletion, or container action. Omitting this switch previews the operation. |
 
 N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. DIR is an existing directory, FILE is a single local file and CSV is a PresentMon file. EXE is the game image name such as `game.exe`. BEFORE and AFTER are snapshot IDs from `snapshots`, in comparison order. RUN is a run ID from `history`, and ACTION is an action ID from `history RUN`. Tables show the first 8 characters of an ID, JSON the whole ID. Commands accept either, or any unambiguous start of at least 4 characters. For `undo`, RUN can also be `last`, the newest run. When that run has nothing to undo, the command stops and does not look further back.
 
@@ -98,9 +103,9 @@ N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. 
 
 - Scan reports include logical bytes, file count, local cloud bytes, categories, skipped count, skipped paths and Items. Share is a fraction of total bytes. Check Partial for unreadable locations. Online-only files and links can be skipped without setting Partial. Duplicate copies can have multiple hard-link paths. ReclaimableBytes assumes one independent copy survives.
 - Old files exclude paths under node_modules, .git and .venv. Recommendations use seven days since modification for temporary files and dumps, thirty for .exe and .msi downloads. Preselected describes desktop defaults. Neither command removes anything.
-- Tables of apps, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
+- Tables of apps, Docker items, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
 - CLI scans do not save snapshots. Compare reads the desktop's stored folder totals. Check both Partial values before interpreting changes.
-- Caches lists known folder paths. Apps reads registry entries. Processes returns raw counters from one instant. Use the desktop for cache measurement, Store apps, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
+- Caches lists known folder paths. Apps reads registry entries, and Store packages. Sizes are what each installer reported, or the measured app folder when it reported none (`Measured` in JSON). Processes returns raw counters from one instant. Use the desktop for cache measurement, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
 - AI lists metadata without the preview text. Reports may contain private paths, startup commands, uninstall strings and history. Review output before sharing.
 
 ## Examples by task

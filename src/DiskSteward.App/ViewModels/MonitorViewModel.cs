@@ -171,7 +171,8 @@ public sealed class MonitorViewModel : Observable, IDisposable
         if (elapsed > Every * 3) _previous = [];
         var uses = SpikeRecorder.Uses(_previous, samples, elapsed, Environment.ProcessorCount);
         // Only the few that are shown are asked for their path; asking every process each time would cost more than the sample.
-        var ids = samples.Zip(uses).ToDictionary(p => p.Second, p => p.First.Id, ReferenceEqualityComparer.Instance);
+        var ids = samples.Zip(uses).ToDictionary<(ProcessSample First, ProcessUse Second), ProcessUse, int>(
+            p => p.Second, p => p.First.Id, ReferenceEqualityComparer.Instance);
         string Program(ProcessUse use) => Processes.PathOf(ids[use]) ?? ".exe";
         Replace(TopCpu, uses.Where(u => u.CpuPercent >= 1).OrderByDescending(u => u.CpuPercent).Take(3)
             .Select(u => new Consumer(u.Name, u.CpuPercent!.Value.ToString("N0", Loc.Instance.Culture) + " %", Program(u))));
