@@ -45,7 +45,13 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 {
     private CancellationTokenSource? _run;
 
+    private readonly List<ReviewRow> _listed = [];
     public ObservableCollection<ReviewRow> Rows { get; } = [];
+
+    private int _sortIndex;
+    public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); Sort(); } }
+
+    private void Sort() => SizeOrder.Apply(Rows, _listed, SortIndex, r => r.Bytes);
 
     /// <summary>The kind of change being applied, so only the button that started it shows it.</summary>
     public string Work { get; private set; } = "";
@@ -149,8 +155,9 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         foreach (var row in rows)
         {
             row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) SelectionChanged(); };
-            Rows.Add(row);
+            _listed.Add(row);
         }
+        Sort();
         SelectionChanged();
     }
 

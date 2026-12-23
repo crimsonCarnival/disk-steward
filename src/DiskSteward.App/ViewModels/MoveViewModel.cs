@@ -6,6 +6,8 @@ namespace DiskSteward.App.ViewModels;
 
 public sealed class MoveRow(string source) : Observable
 {
+    // Known before a destination is chosen, so the list can already be sorted by it.
+    private readonly long _length = new FileInfo(source) is { Exists: true } file ? file.Length : 0;
     private MoveCandidate? _candidate;
     private bool _isSelected = true;
     private bool _keepBoth;
@@ -15,8 +17,8 @@ public sealed class MoveRow(string source) : Observable
     public MoveCandidate? Candidate { get => _candidate; set { _candidate = value; _action = null; _keepBoth = false; Notify(string.Empty); } }
     public string Name => Path.GetFileName(source);
     public string Folder => Path.GetDirectoryName(source) ?? "";
-    public long Bytes => _candidate?.Snapshot.Length ?? 0;
-    public string Size => _candidate is null ? "" : Loc.Size(Bytes);
+    public long Bytes => _candidate?.Snapshot.Length ?? _length;
+    public string Size => Loc.Size(Bytes);
     public string Target => _candidate is null ? "" : "→ " + (_keepBoth ? _candidate.KeepBothDestination : _candidate.Destination);
 
     public bool HasConflict => _candidate?.Conflict == true;
@@ -44,7 +46,13 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
     private CancellationTokenSource? _run;
     private string _result = "";
 
+    private readonly List<MoveRow> _listed = [];
     public ObservableCollection<MoveRow> Rows { get; } = [];
+
+    private int _sortIndex;
+    public int SortIndex { get => _sortIndex; set { Set(ref _sortIndex, value); Sort(); } }
+
+    private void Sort() => SizeOrder.Apply(Rows, _listed, SortIndex, r => r.Bytes);
 
     private string _destination = "";
     public string Destination { get => _destination; private set => Set(ref _destination, value); }
@@ -95,12 +103,13 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
 
     public void Add(IEnumerable<string> files)
     {
-        foreach (var file in files.Where(f => !Rows.Any(r => string.Equals(r.Source, f, StringComparison.OrdinalIgnoreCase))))
+        foreach (var file in files.Where(f => !_listed.Any(r => string.Equals(r.Source, f, StringComparison.OrdinalIgnoreCase))))
         {
             var row = new MoveRow(NativeFile.LongPath(file));
             row.PropertyChanged += (_, _) => Totals();
-            Rows.Add(row);
+            _listed.Add(row);
         }
+        Sort();
         Plan();
     }
 

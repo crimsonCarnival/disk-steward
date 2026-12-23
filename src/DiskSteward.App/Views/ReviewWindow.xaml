@@ -23,6 +23,12 @@
             <WrapPanel Margin="0,0,0,8">
                 <Button Content="{app:T review.selectAll}" Click="OnSelectAll" IsEnabled="{Binding CanSelectAny, Mode=OneWay}" Margin="0,0,8,0"/>
                 <Button Content="{app:T review.selectNone}" Click="OnSelectNone" IsEnabled="{Binding CanSelectAny, Mode=OneWay}" Margin="0,0,8,0"/>
+                <ComboBox SelectedIndex="{Binding SortIndex}" MinWidth="200" IsEnabled="{Binding IsIdle, Mode=OneWay}"
+                          Margin="0,0,8,0" AutomationProperties.Name="{app:T review.sort}">
+                    <ComboBoxItem Content="{app:T review.sort.listed}"/>
+                    <ComboBoxItem Content="{app:T apps.sort.size}"/>
+                    <ComboBoxItem Content="{app:T review.sort.smallest}"/>
+                </ComboBox>
                 <Button Content="{app:T elevation.restart}" Click="OnElevate"
                         Visibility="{Binding CanElevate, Mode=OneWay, Converter={StaticResource Visible}}"/>
             </WrapPanel>
