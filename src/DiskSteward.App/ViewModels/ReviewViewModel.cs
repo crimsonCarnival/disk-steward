@@ -10,6 +10,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, Actio
     private bool _isSelected = candidate.Preselected && change is not null && blocked == ActionDetail.None;
     private ActionStatus? _status = change is null ? ActionStatus.Stale : blocked != ActionDetail.None ? ActionStatus.Skipped : null;
     private ActionDetail _detail = change is null ? ActionDetail.Missing : blocked;
+    private string? _note;
     private ChangeKind? _completedKind;
 
     public bool IsFolder => candidate.Kind == ChangeKind.RecycleFolder;
@@ -28,13 +29,14 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, Actio
 
     public bool Recycled => _status == ActionStatus.Succeeded && _completedKind is ChangeKind.Recycle or ChangeKind.RecycleFolder;
     public string Outcome => Recycled ? Loc.T("review.recycled.row") : _status is { } status
-        ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")}".Trim()
+        ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")} {_note}".Trim()
         : "";
 
     public void Report(ActionRecord action)
     {
         _status = action.Status;
         _detail = action.Detail;
+        _note = action.Note;
         _completedKind = action.Kind;
         if (action.Status == ActionStatus.Succeeded) _isSelected = false;
         Notify(string.Empty);
@@ -242,7 +244,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
-            Result = Loc.F("storage.scan.failed", e.Message);
+            Result = Loc.F("storage.scan.failed", ErrorText.Of(e));
         }
         finally
         {

@@ -90,7 +90,7 @@ public partial class SystemPage : UserControl
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or FileNotFoundException)
         {
-            Model.Say("system.failed", e.Message);
+            Model.Say("system.failed", ErrorText.Of(e));
             return null;
         }
     }

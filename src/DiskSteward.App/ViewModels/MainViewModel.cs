@@ -288,7 +288,7 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            SetStatus("storage.scan.failed", e.Message);
+            SetStatus("storage.scan.failed", ErrorText.Of(e));
         }
     }
 
@@ -320,7 +320,7 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
                 {
-                    fellBack = e.Message;
+                    fellBack = ErrorText.Of(e);
                 }
             }
             result ??= DriveScanner.Scan(root, progress, job.Token);

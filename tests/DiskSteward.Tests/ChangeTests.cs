@@ -294,6 +294,52 @@ public sealed class ChangeTests : IDisposable
         Assert.True(File.Exists(busy));
     }
 
+    private sealed class Throws(Exception error, string on) : IRecycler
+    {
+        public RecycleResult Recycle(string path) => path == on ? throw error : new RecycleResult(true, null);
+    }
+
+    [Fact]
+    public void An_unexpected_error_is_reported_on_its_item_and_the_rest_still_runs()
+    {
+        var (bad, good) = (_tree.File("bad.tmp"), _tree.File("good.tmp"));
+
+        var run = Executor(new Throws(new InvalidOperationException("Something odd."), bad)).Execute([Change(bad), Change(good)], NoPermanent);
+
+        Assert.Equal([ActionStatus.Failed, ActionStatus.Succeeded], run.Actions.Select(a => a.Status));
+        Assert.Equal((ActionDetail.AccessFailed, "Something odd."), (run.Actions[0].Detail, run.Actions[0].Note));
+        Assert.True(run.Completed);
+        Assert.Equal("Something odd.", _history.Load()[0].Actions[0].Note);
+    }
+
+    [Theory]
+    [InlineData(19, ActionDetail.WriteProtected)]
+    [InlineData(112, ActionDetail.NoSpace)]
+    [InlineData(206, ActionDetail.PathTooLong)]
+    [InlineData(225, ActionDetail.BlockedByAntivirus)]
+    [InlineData(362, ActionDetail.CloudUnavailable)]
+    [InlineData(1117, ActionDetail.DriveError)]
+    [InlineData(1167, ActionDetail.DriveGone)]
+    public void Known_windows_errors_get_their_own_reason(int code, ActionDetail expected)
+    {
+        var path = _tree.File("a.tmp");
+        Exception[] forms = [new System.ComponentModel.Win32Exception(code), new IOException("x", unchecked((int)0x80070000) | code)];
+
+        Assert.All(forms, e => Assert.Equal(expected, Executor(new Throws(e, path)).Execute([Change(path)], NoPermanent).Actions[0].Detail));
+    }
+
+    private sealed class Refuses(ActionDetail why) : IRecycler
+    {
+        public RecycleResult Recycle(string path) => RecycleResult.Refused(why);
+    }
+
+    [Theory]
+    [InlineData(ActionDetail.TooBigForBin)]
+    [InlineData(ActionDetail.BinTurnedOff)]
+    [InlineData(ActionDetail.NoBinOnDrive)]
+    public void The_reason_the_bin_refuses_reaches_the_user(ActionDetail why) =>
+        Assert.Equal(why, Executor(new Refuses(why)).Execute([Change(_tree.File("a.tmp"))], NoPermanent).Actions[0].Detail);
+
     [Fact]
     public void A_refused_bin_is_still_reported_as_unavailable()
     {

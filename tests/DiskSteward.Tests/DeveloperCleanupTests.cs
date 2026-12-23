@@ -63,6 +63,30 @@ public sealed class DeveloperCleanupTests : IDisposable
     }
 
     [Fact]
+    public void A_folder_kept_by_a_running_program_names_the_program()
+    {
+        _tree.File(@"web\package.json");
+        var program = _tree.File(@"web\node_modules\tool\bin\sleeper.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), program, overwrite: true);
+        using var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program, "-n 60 127.0.0.1")
+        {
+            CreateNoWindow = true, WorkingDirectory = Path.GetTempPath(),
+        })!;
+        try
+        {
+            var action = Recycle(_tree.At(@"web\node_modules")).Actions[0];
+
+            Assert.Equal((ActionStatus.Failed, ActionDetail.InUse), (action.Status, action.Detail));
+            Assert.Equal($"sleeper.exe: {program}", action.Note);
+        }
+        finally
+        {
+            running.Kill();
+            running.WaitForExit();
+        }
+    }
+
+    [Fact]
     public void Last_activity_ignores_the_folders_being_removed()
     {
         _tree.File(@"web\package.json", ageDays: 100);
@@ -146,7 +170,8 @@ public sealed class DeveloperCleanupTests : IDisposable
 
         var run = Recycle(_tree.At(@"web\node_modules"));
 
-        Assert.Equal((ActionStatus.Failed, ActionDetail.AccessFailed), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.Equal((ActionStatus.Failed, ActionDetail.InUse), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.EndsWith(": " + open, run.Actions[0].Note); // Names the program, then the file.
         Assert.True(File.Exists(open));
         Assert.True(File.Exists(deep));
     }

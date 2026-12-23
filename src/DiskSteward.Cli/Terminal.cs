@@ -196,7 +196,7 @@ internal static class Renderer
                     a.Expected.Length, output, t);
                 break;
             case ActionRecord done:
-                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}");
+                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}{(done.Note is null ? "" : "  " + done.Note)}");
                 break;
             case IReadOnlyList<RecommendationReport> reports: Recommendations(reports, output, t, limit ?? 10); break;
             case ResourceSample sample: Monitor(sample, output, t); break;
@@ -236,7 +236,7 @@ internal static class Renderer
                     (run.Completed ? "" : "  " + t.Warn("interrupted")));
         Table(run.Actions.Select(a => (object)new
         {
-            Action = a.Id, a.Kind, a.Status, Detail = a.Detail == ActionDetail.None ? "" : Words(a.Detail.ToString()),
+            Action = a.Id, a.Kind, a.Status, Detail = (a.Detail == ActionDetail.None ? "" : Words(a.Detail.ToString())) + (a.Note is null ? "" : " " + a.Note),
             CanUndo = run.Completed && Undoable(a), a.Path,
         }).ToList(), o, t, 1);
         foreach (var a in run.Actions.Where(a => a.Destination is not null))

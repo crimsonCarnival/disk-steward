@@ -224,7 +224,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException
             or System.ComponentModel.Win32Exception)
         {
-            _message = ("dev.failed", [e.Message]);
+            _message = ("dev.failed", [ErrorText.Of(e)]);
         }
     }
 }

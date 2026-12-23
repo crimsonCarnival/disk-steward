@@ -91,6 +91,15 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public void Errors_are_explained_and_unknown_ones_keep_their_own_words()
+    {
+        Assert.Equal(Loc.T("error.timeout"), ErrorText.Of(new TaskCanceledException()));
+        Assert.Equal(Loc.T("error.network"), ErrorText.Of(new System.Runtime.InteropServices.COMException("x", unchecked((int)0x8024402C))));
+        Assert.Equal(Loc.T("detail.AccessDenied"), ErrorText.Of(new UnauthorizedAccessException()));
+        Assert.Equal("Something odd.", ErrorText.Of(new InvalidOperationException("Something odd.")));
+    }
+
+    [Fact]
     public void Files_to_move_can_be_ordered_by_size_before_a_destination_is_chosen()
     {
         using var tree = new TempTree();

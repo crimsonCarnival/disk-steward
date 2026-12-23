@@ -5,8 +5,9 @@ using Microsoft.Win32;
 
 namespace DiskSteward.Core;
 
-public sealed record RecycleResult(bool Recycled, string? RecycledPath)
+public sealed record RecycleResult(bool Recycled, string? RecycledPath, ActionDetail Why = ActionDetail.RecycleUnavailable)
 {
+    public static RecycleResult Refused(ActionDetail why) => new(false, null, why);
     public static readonly RecycleResult Unavailable = new(false, null);
 }
 
@@ -32,7 +33,7 @@ public sealed class ShellRecycler : IRecycler
 
     public RecycleResult Recycle(string path)
     {
-        if (!BinAccepts(path)) return RecycleResult.Unavailable;
+        if (Refusal(path) is { } refused) return refused;
         if (IsTooLongForShell(path)) return MoveToBin(path);
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) return Delete(path);
 
@@ -47,20 +48,20 @@ public sealed class ShellRecycler : IRecycler
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
-        return failure is null ? result : throw new IOException(failure.Message, failure);
+        return failure is null ? result : throw new IOException(failure.Message, failure.HResult);
     }
 
     /// <summary>Second line of defence: drive type, the "delete immediately" setting and bin size.</summary>
-    private static bool BinAccepts(string path)
+    private static RecycleResult? Refusal(string path)
     {
         var root = Path.GetPathRoot(path)!;
-        if (new DriveInfo(root).DriveType != DriveType.Fixed) return false;
+        if (new DriveInfo(root).DriveType != DriveType.Fixed) return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
 
         using var key = BinSettings(root);
-        if (key is null && !HasVolumeName(root)) return false;
-        if (key?.GetValue("NukeOnDelete") is 1) return false;
-        return key?.GetValue("MaxCapacity") is not int megabytes
-            || NativeFile.SizeOf(path) <= (long)megabytes * 1024 * 1024;
+        if (key is null && !HasVolumeName(root)) return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
+        if (key?.GetValue("NukeOnDelete") is 1) return RecycleResult.Refused(ActionDetail.BinTurnedOff);
+        return key?.GetValue("MaxCapacity") is int megabytes && NativeFile.SizeOf(path) > (long)megabytes * 1024 * 1024
+            ? RecycleResult.Refused(ActionDetail.TooBigForBin) : null; // Windows could only delete it for good.
     }
 
     /// <summary>
@@ -147,7 +148,7 @@ public sealed class ShellRecycler : IRecycler
         // A drive mounted in a folder has its own bin, and a move to this one would be a copy.
         using (var item = NativeFile.OpenForQuery(path))
             if (NativeFile.Snapshot(item).Identity.Volume != NativeFile.Snapshot(pinned).Identity.Volume)
-                return RecycleResult.Unavailable;
+                return RecycleResult.Refused(ActionDetail.NoBinOnDrive);
 
         var name = Path.GetRandomFileName()[..6].ToUpperInvariant() + Path.GetExtension(path);
         var index = Path.Combine(bin, "$I" + name);

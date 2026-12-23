@@ -31,8 +31,7 @@ public sealed class MoveRow(string source) : Observable
         && (!HasConflict || _keepBoth);
 
     public string Outcome => _action is { } a
-        ? $"{Loc.T($"status.{a.Status}")} {Loc.T($"detail.{a.Detail}")}".Trim()
-        : "";
+        ? ErrorText.Of(a) : "";
 
     public void Report(ActionRecord action)
     {
@@ -202,7 +201,7 @@ public sealed class MoveViewModel(PathGuard guard, HistoryStore history) : Obser
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Result = Loc.F("storage.scan.failed", e.Message);
+            Result = Loc.F("storage.scan.failed", ErrorText.Of(e));
         }
         finally
         {

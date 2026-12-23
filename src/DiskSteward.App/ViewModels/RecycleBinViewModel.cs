@@ -67,7 +67,7 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException)
         {
-            _message = ("storage.scan.failed", [e.Message]);
+            _message = ("storage.scan.failed", [ErrorText.Of(e)]);
         }
         Notify(string.Empty);
     }
@@ -141,7 +141,7 @@ public sealed class RecycleBinViewModel(PathGuard guard, HistoryStore history, A
             try { _message = await Sta.Run(work(job)); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or COMException)
             {
-                _message = ("storage.scan.failed", [e.Message]);
+                _message = ("storage.scan.failed", [ErrorText.Of(e)]);
             }
             watch?.Cancel();
             await ReloadAsync(); // Still busy, so the list never offers items that are already gone.

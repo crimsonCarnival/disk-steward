@@ -247,7 +247,7 @@ public sealed class TasksViewModel : WorkingViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Say("tasks.failed", e.Message);
+            Say("tasks.failed", ErrorText.Of(e));
         }
     }
 
@@ -285,7 +285,7 @@ public sealed class TasksViewModel : WorkingViewModel
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or IOException)
         {
-            Say("tasks.failed", e.Message);
+            Say("tasks.failed", ErrorText.Of(e));
         }
     }
 

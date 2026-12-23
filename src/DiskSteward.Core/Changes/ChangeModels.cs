@@ -15,6 +15,8 @@ public enum ActionDetail
     // History stores these as numbers: new reasons go at the end only (REC-03).
     InUse, BinPurged, PathOccupied, ChangedSince, NotOwnEntry, NeedsAdministrator, ToolFailed,
     Unverified,
+    TooBigForBin, BinTurnedOff, NoBinOnDrive, FolderBusy, AccessDenied, WriteProtected, PathTooLong, DriveGone, DriveError,
+    BlockedByAntivirus, CloudUnavailable,
 }
 
 /// <summary>The copy of a duplicate that must survive the change.</summary>
@@ -42,6 +44,8 @@ public sealed class ActionRecord
     public string ReasonKey { get; set; } = "";
     public ActionStatus Status { get; set; }
     public ActionDetail Detail { get; set; }
+    /// <summary>What <see cref="Detail"/> is about: the program and file in the way, or Windows' own words. Only shown.</summary>
+    public string? Note { get; set; }
     public string? RecycledPath { get; set; }
     public string? Destination { get; set; }
     public FileSnapshot? Moved { get; set; }

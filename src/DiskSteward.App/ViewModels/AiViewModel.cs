@@ -130,7 +130,7 @@ public sealed class AiViewModel : WorkingViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _message = ("storage.scan.failed", [e.Message]);
+            _message = ("storage.scan.failed", [ErrorText.Of(e)]);
         }
         finally
         {
@@ -164,7 +164,7 @@ public sealed class AiViewModel : WorkingViewModel
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Preview = e.Message;
+            Preview = ErrorText.Of(e);
         }
     }
 

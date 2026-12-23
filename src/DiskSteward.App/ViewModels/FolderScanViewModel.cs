@@ -129,7 +129,7 @@ public sealed class FolderScanViewModel : WorkingViewModel, IScanHolder
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Say("storage.scan.failed", e.Message);
+            Say("storage.scan.failed", ErrorText.Of(e));
         }
         finally
         {

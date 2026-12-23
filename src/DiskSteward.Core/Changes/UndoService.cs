@@ -102,7 +102,7 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return Conflict(ActionDetail.AccessFailed);
+            return Conflict(Failures.Of(e));
         }
     }
 
@@ -129,7 +129,7 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return Conflict(ActionDetail.AccessFailed);
+            return Conflict(Failures.Of(e));
         }
 
         DeleteIndexEntry(source);
