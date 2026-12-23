@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace DiskSteward.Core;
 
@@ -42,7 +43,17 @@ public sealed class ShellRecycler(IProgress<WorkProgress>? measured = null, Canc
         var isFolder = Directory.Exists(path);
         if (isFolder && Blockers.FindRunning(path, ct) is { } running) return RecycleResult.Refused(ActionDetail.InUse, running);
         ct.ThrowIfCancellationRequested();
-        if ((isFolder || path.Length >= MaxShellPath) && MoveToBin(path, size) is { } moved) return moved;
+
+        // Held until the item is in it, whoever moves it, so another program cannot make the bin a link to elsewhere.
+        // Only Windows creates a missing bin, with the right permissions.
+        var bin = BinFolder(path);
+        var hasBin = Directory.Exists(bin);
+        using var pinned = hasBin ? NativeFile.PinFolder(bin) : null;
+        using var occupied = pinned is null ? null : NativeFile.Occupy(bin);
+        if (hasBin && occupied is null) return RecycleResult.Refused(ActionDetail.LinkedPath);
+
+        if ((isFolder || path.Length >= MaxShellPath) && pinned is not null && MoveToBin(path, size, bin, pinned) is { } moved)
+            return moved;
         if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA) return Delete(path);
 
         // The shell requires a single-threaded apartment.
@@ -135,15 +146,8 @@ public sealed class ShellRecycler(IProgress<WorkProgress>? measured = null, Canc
     /// A rename within a drive happens completely or not at all, so a failure leaves the item where it was.
     /// Null when this bin cannot take it, and the shell should try.
     /// </summary>
-    private static RecycleResult? MoveToBin(string path, long size)
+    private static RecycleResult? MoveToBin(string path, long size, string bin, SafeFileHandle pinned)
     {
-        var bin = BinFolder(path);
-        if (!Directory.Exists(bin)) return null; // Only Windows creates it, with the right permissions.
-        using var pinned = NativeFile.PinFolder(bin);
-        // Refused, not left to the shell, which might follow the link.
-        if (pinned is null) return RecycleResult.Refused(ActionDetail.LinkedPath);
-        using var occupied = NativeFile.Occupy(bin); // An emptied bin could be made a link in place.
-        if (occupied is null) return RecycleResult.Refused(ActionDetail.LinkedPath);
         // A drive mounted in a folder has its own bin, and a move to this one would be a copy.
         using (var item = NativeFile.OpenForQuery(path))
             if (NativeFile.Snapshot(item).Identity.Volume != NativeFile.Snapshot(pinned).Identity.Volume)
