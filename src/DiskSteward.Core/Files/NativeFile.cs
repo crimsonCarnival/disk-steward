@@ -21,6 +21,7 @@ public static class NativeFile
     private const uint FileReadAttributes = 0x80;
     private const uint GenericRead = 0x80000000;
     private const uint WriteData = 0x2;
+    private const uint WriteAttributes = 0x100;
     private const uint Delete = 0x00010000;
     private const uint OpenExisting = 3;
     private const uint BackupSemantics = 0x02000000;
@@ -29,6 +30,8 @@ public static class NativeFile
     private const int FileStandardInfoClass = 1;
     private const int FileDispositionInfoClass = 4;
     private const int FileIdInfoClass = 18;
+    private const int FileDispositionInfoExClass = 21;
+    private const int DeleteNowEvenIfReadOnly = 0x1 | 0x2 | 0x10; // Delete, POSIX semantics, ignore read-only.
 
     /// <summary>Metadata-only handle. Works on files that other processes hold locked.</summary>
     public static SafeFileHandle OpenForQuery(string path) =>
@@ -52,6 +55,39 @@ public static class NativeFile
     }
 
     public static SafeFileHandle OpenForDelete(string path) => Open(path, GenericRead | Delete, FileShare.Read);
+
+    /// <summary>
+    /// Deletes a file, a link or an empty folder only if <paramref name="path"/> (full, long form) leads to it without
+    /// any link on the way. What was checked is what is deleted: both go through one handle, so changing the path in
+    /// between has no effect. Returns the size of the item.
+    /// </summary>
+    internal static long DeleteExact(string path)
+    {
+        using var handle = OpenExact(path, FileReadAttributes | Delete);
+        if (!GetFileInformationByHandle(handle, out var info)) throw new Win32Exception();
+
+        var flags = DeleteNowEvenIfReadOnly;
+        if (!SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref flags, sizeof(int)))
+        {
+            // Invalid function, not supported, invalid parameter: FAT, exFAT and some network drives.
+            if (Marshal.GetLastWin32Error() is var error && error is not (1 or 50 or 87)) throw new Win32Exception(error);
+            var attributes = (FileAttributes)info.Attributes;
+            if (attributes.HasFlag(FileAttributes.ReadOnly))
+                using (var writable = OpenExact(path, FileReadAttributes | WriteAttributes))
+                    File.SetAttributes(writable, attributes & ~FileAttributes.ReadOnly);
+            var delete = 1;
+            if (!SetFileInformationByHandle(handle, FileDispositionInfoClass, ref delete, sizeof(int))) throw new Win32Exception();
+        }
+        return (long)info.SizeHigh << 32 | info.SizeLow;
+    }
+
+    private static SafeFileHandle OpenExact(string path, uint access)
+    {
+        var handle = Open(path, access, FileShare.ReadWrite | FileShare.Delete);
+        if (string.Equals(FinalPath(handle), path, StringComparison.OrdinalIgnoreCase)) return handle;
+        handle.Dispose();
+        throw new IOException($"The path leads somewhere else through a link: {path}");
+    }
 
     /// <summary>
     /// Holds a folder in place. Opened without delete sharing, it cannot be renamed, moved or replaced by a link,
