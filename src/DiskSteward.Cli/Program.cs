@@ -26,7 +26,7 @@ public static class Program
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
         new("compare BEFORE AFTER", "Compare two snapshot IDs for the same root", "compare $beforeId $afterId"),
-        new("apps", "Registered desktop applications", "apps"),
+        new("apps", "Installed desktop and Store apps", "apps"),
         new("processes", "One process sample without command lines", "processes"),
         new("startup", "Startup entries and states", "startup"),
         new("scheduled", "Scheduled tasks", "scheduled"),
@@ -338,7 +338,8 @@ public static class Program
                 if (!string.Equals(before.Root, after.Root, StringComparison.OrdinalIgnoreCase))
                     throw new UsageError("Choose snapshots of the same root.");
                 return SnapshotStore.Compare(before, after);
-            case "apps": return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine);
+            case "apps": return InstalledApps.Read(Registry.CurrentUser, Registry.LocalMachine)
+                .Concat(StoreApps.Read(new ProcessToolRunner(TimeSpan.FromMinutes(1)), Environment.SystemDirectory)).ToList();
             case "processes": return Processes.Sample();
             case "startup": return new StartupManager(Registry.CurrentUser, Registry.LocalMachine,
                 GetFolderPath(SpecialFolder.Startup), GetFolderPath(SpecialFolder.CommonStartup), Elevated()).List();

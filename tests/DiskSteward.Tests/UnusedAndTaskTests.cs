@@ -440,6 +440,38 @@ public sealed class StoreAppTests
 
 
     [Fact]
+    public void A_store_app_gets_its_display_name_and_measured_size_from_its_folder()
+    {
+        using var tree = new TempTree();
+        File.WriteAllText(tree.At("AppxManifest.xml"), """
+            <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
+              <Properties><DisplayName>ms-resource:AppStoreName</DisplayName><PublisherDisplayName>NVIDIA Corp.</PublisherDisplayName></Properties>
+            </Package>
+            """);
+        tree.File(@"sub\data.bin", 5000);
+        var app = new InstalledApp("Vendor.App", "D6816951", "1", null, null, tree.Root, "", PerUser: true, Store: true, Package: "Vendor.App_1_x64__abc");
+
+        var described = StoreApps.Describe(app, source =>
+            source == "@{Vendor.App_1_x64__abc?ms-resource://Vendor.App/Resources/AppStoreName}" ? "Nice App" : null);
+
+        Assert.Equal(("Nice App", "NVIDIA Corp."), (described.Name, described.Publisher));
+        Assert.Equal(NativeFile.SizeOf(tree.Root), described.Bytes);
+        Assert.True(described.Bytes >= 5000);
+        Assert.Equal("Vendor.App", StoreApps.Describe(app, _ => null).Name); // Never the raw resource reference.
+        var gone = app with { InstallFolder = tree.At("missing") };
+        Assert.Equal(gone, StoreApps.Describe(gone, _ => null));
+    }
+
+    [Theory]
+    [InlineData("ms-resource:AppName", "ms-resource://V.A/Resources/AppName")]
+    [InlineData("ms-resource:Resources/AppName", "ms-resource://V.A/Resources/AppName")]
+    [InlineData("ms-resource:/Lens/Resources/AppName", "ms-resource://V.A/Lens/Resources/AppName")]
+    [InlineData("ms-resource:///Resources/AppName", "ms-resource://V.A/Resources/AppName")]
+    [InlineData("ms-resource://Other/Resources/AppName", "ms-resource://Other/Resources/AppName")]
+    public void Store_name_references_are_completed(string written, string full) =>
+        Assert.Equal($"@{{V.A_1?{full}}}", StoreApps.ResourceSource("V.A_1", "V.A", written));
+
+    [Fact]
     public void A_store_logo_is_found_among_its_size_and_theme_variants()
     {
         using var tree = new TempTree();

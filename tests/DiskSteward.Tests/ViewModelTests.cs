@@ -217,6 +217,14 @@ public sealed class ProcessRowSearchTests
     }
 
     [Fact]
+    public void The_size_of_a_store_app_is_shown_as_measured_once()
+    {
+        var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: true, Store: true), null, measured: 5000);
+
+        Assert.Equal((Loc.F("apps.measured", Loc.Size(5000)), ""), (row.Size, row.Measured));
+    }
+
+    [Fact]
     public void An_app_whose_files_are_gone_takes_no_space_and_can_be_forgotten()
     {
         var row = new AppRow(new InstalledApp("a", "", "", 5000, null, "", "", PerUser: false), null, state: new AppState(Leftover: true));

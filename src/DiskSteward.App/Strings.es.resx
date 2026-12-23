@@ -313,7 +313,7 @@
   <data name="apps.sort.size" xml:space="preserve"><value>Las mayores primero</value></data>
   <data name="apps.sort.name" xml:space="preserve"><value>Por nombre</value></data>
   <data name="apps.sort.usage" xml:space="preserve"><value>Más tiempo sin un inicio registrado</value></data>
-  <data name="apps.note" xml:space="preserve"><value>Los tamaños son los que informó cada instalador. Windows no guarda una fecha de último uso fiable: el uso sale de registros no documentados del Explorador, y que no haya registro no significa que no se use.</value></data>
+  <data name="apps.note" xml:space="preserve"><value>Los tamaños son los que informó cada instalador o, en las apps de la Store, lo que mide su carpeta, sin sus datos. Windows no guarda una fecha de último uso fiable: el uso sale de registros no documentados del Explorador, y que no haya registro no significa que no se use.</value></data>
   <data name="apps.noSize" xml:space="preserve"><value>Tamaño desconocido</value></data>
   <data name="apps.installed" xml:space="preserve"><value>Instalada el {0}</value></data>
   <data name="apps.noTrace" xml:space="preserve"><value>Sin registro de uso</value></data>

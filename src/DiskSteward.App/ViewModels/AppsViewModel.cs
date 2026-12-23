@@ -25,9 +25,9 @@ public sealed class AppRow(InstalledApp app, DateTime? lastRun, long? measured =
     public string Detail => string.Join("  ", new[] { app.Store ? Loc.T("apps.store") : "", app.Publisher, app.Version }
         .Where(s => s.Length > 0));
     // What the app reports and what the last scan measured can differ a lot, so both are shown when known (SYS-03).
-    public string Size => Leftover ? Loc.T("apps.leftover") : app.Bytes is { } bytes ? Loc.F("apps.reported", Loc.Size(bytes))
+    public string Size => Leftover ? Loc.T("apps.leftover") : app.Bytes is { } bytes ? Loc.F(app.Store ? "apps.measured" : "apps.reported", Loc.Size(bytes))
         : measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : Loc.T("apps.noSize");
-    public string Measured => !Leftover && app.Bytes is not null && measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : "";
+    public string Measured => !Leftover && !app.Store && app.Bytes is not null && measured is { } m ? Loc.F("apps.measured", Loc.Size(m)) : "";
     /// <summary>A leftover takes no space, whatever its installer once reported.</summary>
     public long? Bytes => Leftover ? 0 : app.Bytes ?? measured;
     public string Installed => app.Installed is { } date ? Loc.F("apps.installed", date.ToString("d", Loc.Instance.Culture)) : "";

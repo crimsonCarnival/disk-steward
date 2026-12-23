@@ -61,7 +61,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
 | `snapshots` | List saved desktop scans. |
 | `compare BEFORE AFTER` | Compare two snapshot IDs for the same root. |
-| `apps` | Registered desktop applications. |
+| `apps` | Installed desktop and Store apps. |
 | `processes` | One process sample without command lines. |
 | `startup` | Startup entries and states. |
 | `scheduled` | Scheduled tasks. |
@@ -100,7 +100,7 @@ N is a positive integer up to 2,147,483,647 unless a smaller maximum is listed. 
 - Old files exclude paths under node_modules, .git and .venv. Recommendations use seven days since modification for temporary files and dumps, thirty for .exe and .msi downloads. Preselected describes desktop defaults. Neither command removes anything.
 - Tables of apps, processes, scheduled tasks, system settings and Windows space show the main columns. JSON has every property.
 - CLI scans do not save snapshots. Compare reads the desktop's stored folder totals. Check both Partial values before interpreting changes.
-- Caches lists known folder paths. Apps reads registry entries. Processes returns raw counters from one instant. Use the desktop for cache measurement, Store apps, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
+- Caches lists known folder paths. Apps reads registry entries, with the size each installer reported, and Store packages, with the measured size of their folder. Processes returns raw counters from one instant. Use the desktop for cache measurement, per-process rates, live alerts and settings changes. Missing measurements can appear as null. Permissions affect visibility.
 - AI lists metadata without the preview text. Reports may contain private paths, startup commands, uninstall strings and history. Review output before sharing.
 
 ## Examples by task
