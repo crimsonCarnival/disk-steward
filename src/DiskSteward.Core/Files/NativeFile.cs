@@ -57,6 +57,7 @@ public static class NativeFile
     /// Holds a folder in place. Opened without delete sharing, it cannot be renamed, moved or replaced by a link,
     /// and neither can any folder above it, while the handle is open (checked in <c>CleanupExecutorTests</c>).
     /// Null when the folder is a link or the path reaches it through one, so a caller never acts on a swapped path.
+    /// An empty folder can still be made a link in place: see <see cref="Occupy"/>.
     /// </summary>
     public static SafeFileHandle? PinFolder(string path)
     {
@@ -67,6 +68,20 @@ public static class NativeFile
             && (info.Attributes & (uint)(FileAttributes.Directory | FileAttributes.ReparsePoint)) == (uint)FileAttributes.Directory
             && string.Equals(Path.TrimEndingDirectorySeparator(FinalPath(handle)), expected, StringComparison.OrdinalIgnoreCase))
             return handle;
+        handle.Dispose();
+        return null;
+    }
+
+    /// <summary>
+    /// Keeps a folder from being made a link in place, which Windows allows only while it is empty, by holding a
+    /// temporary file in it. The file is gone once the handle is closed. Null when it landed somewhere else, because
+    /// the folder already was a link.
+    /// </summary>
+    internal static SafeFileHandle? Occupy(string folder)
+    {
+        var path = Path.Combine(LongPath(Path.GetFullPath(folder)), $".disksteward-{Guid.NewGuid():N}.tmp");
+        var handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, FileOptions.DeleteOnClose);
+        if (string.Equals(FinalPath(handle), path, StringComparison.OrdinalIgnoreCase)) return handle;
         handle.Dispose();
         return null;
     }

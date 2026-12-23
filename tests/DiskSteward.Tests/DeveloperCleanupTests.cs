@@ -246,10 +246,13 @@ public sealed class DeveloperCleanupTests : IDisposable
         var undo = Task.Run(() => new UndoService(_guard, _history, _sid).Undo(run, run.Actions[0]));
         Assert.True(SpinWait.SpinUntil(() => Directory.Exists(_tree.At("web")), TimeSpan.FromSeconds(10)));
         await Task.Delay(100);
+        var becameLink = InPlaceJunction.TrySet(_tree.At("web"), Directory.CreateDirectory(_tree.At("elsewhere")).FullName);
         var swap = Record.Exception(() => Directory.Move(_tree.At("web"), _tree.At("moved")));
         await undo;
 
+        Assert.False(becameLink);
         Assert.IsAssignableFrom<IOException>(swap);
+        Assert.Empty(Directory.GetFileSystemEntries(_tree.At("web"))); // Nothing used to hold it is left behind.
         Assert.Equal(ActionStatus.UndoConflict, run.Actions[0].Status);
     }
 
