@@ -63,6 +63,21 @@
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+
+        <DataTemplate x:Key="ProjectItem">
+                <DockPanel Margin="0,4">
+                    <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0"
+                              Margin="0,0,8,0" VerticalAlignment="Center"
+                              AutomationProperties.Name="{Binding FullPath, Mode=OneWay}"/>
+                    <app:ShellIcon IsFolder="True"/>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}"
+                               VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <StackPanel ToolTip="{Binding FullPath, Mode=OneWay}">
+                        <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
+                        <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
+                    </StackPanel>
+                </DockPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel Margin="{StaticResource PageMargin}">
@@ -94,6 +109,32 @@
                 </DockPanel>
             </TabItem>
 
+            <TabItem Header="node_modules">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{app:T dev.modules.guide}" Style="{StaticResource Secondary}" Margin="0,8"/>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="{app:T dev.modules.remove}" Click="OnRemoveModules"
+                                IsEnabled="{Binding CanRemoveModules, Mode=OneWay}"/>
+                        <WrapPanel>
+                            <Button Content="{app:T dev.modules.find}" Click="OnFindModules" Margin="0,0,8,0"
+                                    Style="{DynamicResource AccentButtonStyle}" IsEnabled="{Binding IsIdle}"
+                                    app:Busy.On="dev.modules.searching" app:Busy.Work="{Binding Work}" app:Busy.Text="{app:T busy.searching}"/>
+                            <Button Content="{app:T review.selectAll}" Click="OnSelectModules" IsEnabled="{Binding HasModules, Mode=OneWay}" Margin="0,0,8,0"/>
+                            <Button Content="{app:T review.selectNone}" Click="OnSelectNoModules" IsEnabled="{Binding HasModules, Mode=OneWay}"/>
+                        </WrapPanel>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding ModulesSummary, Mode=OneWay}" Style="{StaticResource Strong}" Margin="0,8,0,0"/>
+                    <Grid>
+                        <ListBox x:Name="ModuleList" ItemsSource="{Binding Modules}" ItemContainerStyle="{StaticResource PathRow}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                                 AutomationProperties.Name="node_modules"
+                                 ItemTemplate="{StaticResource ProjectItem}"/>
+                        <TextBlock Text="{Binding ModulesEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
+                        <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ModuleList}"/>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
             <TabItem Header="{app:T dev.projects}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8">
@@ -111,24 +152,8 @@
                     <Grid>
                         <ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}" ItemContainerStyle="{StaticResource PathRow}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
-                                 AutomationProperties.Name="{app:T dev.projects}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,4">
-                                        <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" MinHeight="0" Padding="0"
-                                                  Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  AutomationProperties.Name="{Binding FullPath, Mode=OneWay}"/>
-                                        <app:ShellIcon IsFolder="True"/>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size, Mode=OneWay}"
-                                                   VerticalAlignment="Center" Margin="16,0,0,0"/>
-                                        <StackPanel ToolTip="{Binding FullPath, Mode=OneWay}">
-                                            <TextBlock Text="{Binding Name, Mode=OneWay}" Style="{StaticResource Strong}"/>
-                                            <TextBlock Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                                 AutomationProperties.Name="{app:T dev.projects}"
+                                 ItemTemplate="{StaticResource ProjectItem}"/>
                         <TextBlock Text="{Binding ProjectsEmpty, Mode=OneWay}" Style="{StaticResource EmptyHint}"/>
                         <ContentControl Style="{StaticResource ListBusy}" Tag="{Binding HasItems, ElementName=ProjectList}"/>
                     </Grid>

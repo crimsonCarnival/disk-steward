@@ -14,13 +14,14 @@ public sealed record ActionRow(object Source, string Name, string Command, strin
     public string RiskText => Source is Toolchain { InUse: true } ? "" : Loc.T($"risk.{Risk}");
 }
 
-public sealed class ProjectRow(ProjectFolder folder, string root) : Observable
+public sealed class ProjectRow(ProjectFolder folder, string? root) : Observable
 {
     private bool _isSelected;
 
     public ProjectFolder Folder => folder;
-    public string Name => Path.GetRelativePath(root, folder.Path);
+    public string Name => root is null ? folder.Path : Path.GetRelativePath(root, folder.Path);
     public string FullPath => folder.Path;
+    public long Bytes => folder.Bytes;
     public string Detail => Loc.F("dev.projects.detail",
         folder.LastActivityUtc.ToLocalTime().ToString("d", Loc.Instance.Culture), folder.RebuildCommand);
     public string Size => Loc.Size(folder.Bytes);
@@ -63,6 +64,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public ObservableCollection<ActionRow> Caches { get; } = [];
     public ObservableCollection<ActionRow> Docker { get; } = [];
     public ObservableCollection<ProjectRow> Projects { get; } = [];
+    public ObservableCollection<ProjectRow> Modules { get; } = [];
     public ObservableCollection<DiskRow> Disks { get; } = [];
     public IReadOnlyList<DockerUsage> DockerUsage => _report?.Usage ?? [];
 
@@ -73,6 +75,7 @@ public sealed class DeveloperViewModel : WorkingViewModel
         base.BusyChanged();
         Notify(nameof(CachesEmpty));
         Notify(nameof(ProjectsEmpty));
+        ModulesChanged();
     }
 
     protected override string Outcome => _message is { } m ? Loc.F(m.Key, m.Args) : "";
@@ -82,11 +85,17 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public string CachesEmpty => Caches.Count == 0 && !IsBusy ? Loc.T("dev.caches.empty") : "";
     public string DockerStatus => _report is null ? Loc.T("dev.docker.unchecked") : Loc.T($"dev.docker.state.{_report.State}");
     public string ProjectsEmpty => Projects.Count > 0 || IsBusy ? "" : Loc.T(_searched ? "dev.projects.none" : "dev.projects.empty");
+    private bool _modulesSearched;
+    public string ModulesEmpty => Modules.Count > 0 || IsBusy ? "" : Loc.T(_modulesSearched ? "dev.modules.none" : "dev.modules.empty");
+    public string ModulesSummary => Modules.Count == 0 ? "" : Loc.F("dev.modules.summary", Modules.Count,
+        Loc.Size(Modules.Sum(m => m.Bytes)), Modules.Count(m => m.IsSelected), Loc.Size(Modules.Where(m => m.IsSelected).Sum(m => m.Bytes)));
+    public bool HasModules => IsIdle && Modules.Count > 0;
+    public bool CanRemoveModules => IsIdle && Modules.Any(m => m.IsSelected);
     public string DisksEmpty => Disks.Count == 0 ? Loc.T("dev.disks.empty") : "";
 
     public void Refresh()
     {
-        foreach (var project in Projects) project.Refresh();
+        foreach (var project in Projects.Concat(Modules)) project.Refresh();
         Build();
         Notify(string.Empty);
     }
@@ -198,6 +207,50 @@ public sealed class DeveloperViewModel : WorkingViewModel
 
     public Task RefreshProjectsAsync() => _projectRoot is { } root ? FindProjectsAsync(root) : Task.CompletedTask;
 
+    /// <summary>Looks on every fixed drive, so no folder has to be chosen.</summary>
+    public async Task FindModulesAsync()
+    {
+        if (IsBusy) return;
+        using var job = Begin("dev.modules.searching", cancelable: true);
+        try
+        {
+            var token = job.Token;
+            var found = await Task.Run(() => ProjectFinder.NodeModules(ProjectFinder.FixedDrives(), Profile, _guard, token));
+            Modules.Clear();
+            foreach (var folder in found)
+            {
+                var inProfile = folder.Path.StartsWith(Profile + '\\', StringComparison.OrdinalIgnoreCase);
+                var row = new ProjectRow(folder, inProfile ? Profile : null);
+                row.PropertyChanged += (_, _) => { if (!_selectingAll) ModulesChanged(); };
+                Modules.Add(row);
+            }
+            _modulesSearched = true;
+            _message = null;
+        }
+        catch (OperationCanceledException) { _message = null; } // The list from before stays.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _message = ("storage.scan.failed", [ErrorText.Of(e)]); }
+    }
+
+    private bool _selectingAll;
+
+    public void SelectModules(bool selected)
+    {
+        _selectingAll = true;
+        foreach (var row in Modules) row.IsSelected = selected;
+        _selectingAll = false;
+        ModulesChanged();
+    }
+
+    private void ModulesChanged()
+    {
+        Notify(nameof(ModulesEmpty));
+        Notify(nameof(ModulesSummary));
+        Notify(nameof(HasModules));
+        Notify(nameof(CanRemoveModules));
+    }
+
+    public IReadOnlyList<Candidate> SelectedModules() => Modules.Where(m => m.IsSelected).Select(ToCandidate).ToList();
+
     public IReadOnlyList<Candidate> SelectedProjects() =>
         Projects.Where(p => p.IsSelected).Select(ToCandidate).ToList();
 
@@ -211,6 +264,8 @@ public sealed class DeveloperViewModel : WorkingViewModel
     public void AfterChanges()
     {
         foreach (var row in Projects.Where(p => !Directory.Exists(p.Folder.Path)).ToList()) Projects.Remove(row);
+        foreach (var row in Modules.Where(m => !Directory.Exists(m.Folder.Path)).ToList()) Modules.Remove(row);
+        ModulesChanged();
         _folders = _folders.Where(f => Directory.Exists(f.Folder.Path)).ToList();
         Build();
         Notify(nameof(ProjectsEmpty));

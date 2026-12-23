@@ -971,6 +971,13 @@
   <data name="dev.folder.note.Yarn" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes.</value></data>
   <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes. Los proyectos que se ejecutan directamente desde esta caché (Plug'n'Play) lo necesitan antes de arrancar.</value></data>
   <data name="dev.folder.note.Bun" xml:space="preserve"><value>El próximo bun install volverá a descargar los paquetes. Los archivos que aún usan los proyectos no liberan espacio.</value></data>
+  <data name="dev.modules.guide" xml:space="preserve"><value>Encuentra los node_modules de proyectos de npm, pnpm, Yarn y Bun en este equipo. Solo aparecen proyectos con archivo de bloqueo (lockfile), para que puedas reinstalar las mismas versiones. pnpm y Bun comparten archivos entre proyectos, así que quitar una copia puede liberar menos que su tamaño.</value></data>
+  <data name="dev.modules.find" xml:space="preserve"><value>Buscar node__modules</value></data>
+  <data name="dev.modules.remove" xml:space="preserve"><value>Quitar seleccionados...</value></data>
+  <data name="dev.modules.searching" xml:space="preserve"><value>Buscando node_modules en este equipo...</value></data>
+  <data name="dev.modules.empty" xml:space="preserve"><value>Encuentra todas las carpetas node_modules de este equipo. No se quita nada hasta que lo revises.</value></data>
+  <data name="dev.modules.none" xml:space="preserve"><value>No se encontraron node_modules en proyectos con lockfile. Busca otros en Carpetas de proyectos.</value></data>
+  <data name="dev.modules.summary" xml:space="preserve"><value>Encontradas: {0} ({1}). Seleccionadas: {2} ({3}).</value></data>
   <data name="detail.BinTurnedOff" xml:space="preserve"><value>La Papelera de reciclaje está desactivada en esta unidad, así que solo se puede eliminar permanentemente.</value></data>
   <data name="detail.NoBinOnDrive" xml:space="preserve"><value>Esta unidad no tiene Papelera de reciclaje, así que solo se puede eliminar permanentemente.</value></data>
   <data name="detail.FolderBusy" xml:space="preserve"><value>Probablemente haya algo abierto en esta carpeta. Cierra los editores, terminales y servidores de desarrollo que la usen e inténtalo de nuevo.</value></data>

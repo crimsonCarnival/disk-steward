@@ -84,6 +84,32 @@ public sealed class DeveloperCleanupTests : IDisposable
     }
 
     [Fact]
+    public void Node_modules_are_found_everywhere_except_in_programs_and_tool_folders()
+    {
+        void Project(string folder, string? lockfile, int size)
+        {
+            _tree.File(folder + @"\package.json");
+            _tree.File(folder + @"\node_modules\dep\index.js", size);
+            _tree.File(folder + @"\node_modules\dep\node_modules\inner\package.json");
+            if (lockfile is not null) _tree.File(folder + @"\" + lockfile);
+        }
+        Project(@"home\dev\small", "bun.lock", 100);
+        Project(@"home\dev\large", "pnpm-lock.yaml", 5000);
+        Project(@"home\dev\large\.worktrees\copy", "yarn.lock", 1000); // Only the profile's own dot folders are skipped.
+        Project(@"code\resources\app", null, 300); // An installed program: no lockfile.
+        Project(@"home\.vscode\extensions\ext", "package-lock.json", 300);
+        Project(@"protected\tool", "package-lock.json", 300);
+        Project(@"elsewhere", "package-lock.json", 300);
+        _tree.Junction(@"home\dev\linked", _tree.At("elsewhere"));
+
+        var found = ProjectFinder.NodeModules([_tree.At("home"), _tree.At("code"), _tree.At("protected")], _tree.At("home"), _guard);
+
+        Assert.Equal([(@"home\dev\large\node_modules", "pnpm install"), (@"home\dev\large\.worktrees\copy\node_modules", "yarn install"),
+            (@"home\dev\small\node_modules", "bun install")],
+            found.Select(f => (Path.GetRelativePath(_tree.Root, f.Path), f.RebuildCommand)));
+    }
+
+    [Fact]
     public void A_folder_kept_by_a_running_program_names_the_program()
     {
         _tree.File(@"web\package.json");

@@ -21,6 +21,7 @@ public static class Program
         new("old DIR [--months N] [--limit N]", "Files last modified over N months ago (default 6)", "old \"~\\Documents\" --months 12"),
         new("recommendations [--limit N]", "Preview stale temporary files, dumps and old installers, largest first", "recommendations --limit 20"),
         new("projects DIR", "Generated project folders, sizes and rebuild commands", "projects \"~\\source\""),
+        new("node-modules [DIR]", "node_modules of projects with a lockfile, on all fixed drives or under DIR", "node-modules \"~\\dev\""),
         new("caches", "Known cache locations for this user", "caches"),
         new("ai [DIR]", "AI file metadata in the profile and optional project tree", "ai \"~\\source\""),
         new("snapshots", "List saved desktop scans", "snapshots"),
@@ -37,7 +38,7 @@ public static class Program
         new("frames CSV EXE", "PresentMon statistics for one executable name", "frames \".\\captures\\before.csv\" game.exe"),
         new("bin", "Recycle Bin item count and size", "bin"),
         new("history [RUN] [--limit N]", "Shared desktop runs, or the actions of one run", "history --limit 10"),
-        new("recycle FILE [--apply]", "Preview recycling one file. Windows may purge items when space is low", "recycle \"~\\Downloads\\example.tmp\""),
+        new("recycle PATH [--apply]", "Preview recycling one file, generated project folder or known cache. Windows may purge items when space is low", "recycle \"~\\Downloads\\example.tmp\""),
         new("move FILE DIR [--keep-both] [--apply]", "Preview a verified move to another drive", "move \"~\\Videos\\example.mp4\" \"D:\\Archive\" --keep-both"),
         new("undo RUN [ACTION] [--apply]", "Preview restoring one file action. RUN is an ID from history, or last", "undo last"),
     ];
@@ -255,9 +256,9 @@ public static class Program
         };
     }
 
-    /// <summary>File actions only: folders and settings are undone in the desktop app.</summary>
+    /// <summary>Files and folders only: settings are undone in the desktop app.</summary>
     internal static bool CanUndo(ActionRecord action) =>
-        action.Kind is ChangeKind.Move or ChangeKind.Recycle && UndoService.CanUndo(action);
+        action.Kind is ChangeKind.Move or ChangeKind.Recycle or ChangeKind.RecycleFolder && UndoService.CanUndo(action);
 
     /// <param name="runs">Newest first.</param>
     internal static (RunRecord Run, ActionRecord Action) FindUndo(IReadOnlyList<RunRecord> runs, string runId, string? actionId)
@@ -325,6 +326,8 @@ public static class Program
                 .Select(r => new RecommendationReport(r.Kind, r.Preselected, r.Partial, r.Files.Count, r.EstimatedBytes,
                     r.Files.Take(jsonLimit).ToList())).ToList();
             case "projects": return ProjectFinder.Find(Folder(args[0]), PathGuard.ForCurrentUser(), ct);
+            case "node-modules": return ProjectFinder.NodeModules(args.Count == 0 ? ProjectFinder.FixedDrives() : [Folder(args[0])],
+                GetFolderPath(SpecialFolder.UserProfile), PathGuard.ForCurrentUser(), ct);
             case "caches": return KnownCaches.ForCurrentUser();
             case "ai": return AiFiles.Find(GetFolderPath(SpecialFolder.UserProfile), args.Count == 0 ? [] : [Folder(args[0])], ct);
             case "snapshots": return snapshots.Load().Select(s => new { s.Id, s.Root, s.TakenUtc, s.Partial });
@@ -410,7 +413,8 @@ public static class Program
             return action;
         }
 
-        var file = RequirePath(args[0], directory: false);
+        var isFolder = name == "recycle" && Directory.Exists(ResolvePath(args[0]));
+        var file = Path.TrimEndingDirectorySeparator(RequirePath(args[0], directory: isFolder));
         if (guard.IsProtected(file)) throw new IOException($"Disk Steward protects '{file}' from file changes.");
         var root = Path.GetPathRoot(file)!;
         ProposedChange change;
@@ -426,9 +430,11 @@ public static class Program
         else
         {
             if (new DriveInfo(root).DriveType != DriveType.Fixed) throw new IOException("Recycling requires a fixed drive.");
-            change = ProposedChange.TryCreate(file, ChangeKind.Recycle, "selected")
+            if (isFolder && !CleanupExecutor.IsRemovableFolder(guard, file))
+                throw new IOException($"'{file}' is not a generated project folder or known cache. See projects, node-modules and caches.");
+            change = ProposedChange.TryCreate(file, isFolder ? ChangeKind.RecycleFolder : ChangeKind.Recycle, "selected")
                 ?? throw new IOException("Cannot read file.");
-            if (ShellRecycler.BinRoom(root) < change.Expected.Length)
+            if (ShellRecycler.BinRoom(root) < NativeFile.SizeOf(file))
                 throw new IOException("Insufficient Recycle Bin capacity.");
         }
         if (!apply) return new ChangePreview(true, change);

@@ -971,6 +971,13 @@
   <data name="dev.folder.note.Yarn" xml:space="preserve"><value>The next yarn install downloads packages again.</value></data>
   <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>The next yarn install downloads packages again. Projects that run straight from this cache (Plug'n'Play) need it before they start.</value></data>
   <data name="dev.folder.note.Bun" xml:space="preserve"><value>The next bun install downloads packages again. Files that projects still use free no space.</value></data>
+  <data name="dev.modules.guide" xml:space="preserve"><value>Finds the node_modules of npm, pnpm, Yarn and Bun projects on this PC. Only projects with a lockfile are listed, so you can install the same versions again. pnpm and Bun share files between projects, so removing one copy can free less than its size.</value></data>
+  <data name="dev.modules.find" xml:space="preserve"><value>Find node__modules</value></data>
+  <data name="dev.modules.remove" xml:space="preserve"><value>Remove selected...</value></data>
+  <data name="dev.modules.searching" xml:space="preserve"><value>Looking for node_modules on this PC...</value></data>
+  <data name="dev.modules.empty" xml:space="preserve"><value>Find every node_modules folder on this PC. Nothing is removed until you review it.</value></data>
+  <data name="dev.modules.none" xml:space="preserve"><value>No node_modules found in projects with a lockfile. Look for others under Project folders.</value></data>
+  <data name="dev.modules.summary" xml:space="preserve"><value>Found: {0} ({1}). Selected: {2} ({3}).</value></data>
   <data name="detail.BinTurnedOff" xml:space="preserve"><value>The Recycle Bin is turned off for this drive, so it can only be deleted permanently.</value></data>
   <data name="detail.NoBinOnDrive" xml:space="preserve"><value>This drive has no Recycle Bin, so it can only be deleted permanently.</value></data>
   <data name="detail.FolderBusy" xml:space="preserve"><value>Something in this folder is probably open. Close editors, terminals and dev servers that use it, then try again.</value></data>

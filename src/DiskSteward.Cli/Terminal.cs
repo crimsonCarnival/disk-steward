@@ -189,7 +189,7 @@ internal static class Renderer
             case IReadOnlyList<RunRecord> runs: History(runs, output, t, limit ?? 50); break;
             case RunRecord run: Run(run, output, t); break;
             case ChangePreview { Change: var c }:
-                Planned(c.Kind == ChangeKind.Move ? "Move" : "Send to the Recycle Bin", c.Path, c.Destination, c.Expected.Length, output, t);
+                Planned(c.Kind == ChangeKind.Move ? "Move" : "Send to the Recycle Bin", c.Path, c.Destination, c.Kind == ChangeKind.RecycleFolder ? NativeFile.SizeOf(c.Path) : c.Expected.Length, output, t);
                 break;
             case UndoPreview { Action: var a }:
                 Planned("Restore", a.Kind == ChangeKind.Move ? a.Destination! : a.Path, a.Kind == ChangeKind.Move ? a.Path : null,

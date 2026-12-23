@@ -38,6 +38,58 @@ public static class ProjectFinder
         return found;
     }
 
+    public static IReadOnlyList<string> FixedDrives() =>
+        DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name).ToList();
+
+    /// <summary>
+    /// Every node_modules under the roots that can be installed again as it was, largest first. A lockfile is
+    /// required: programs built on Node, such as VS Code, ship a package.json beside node_modules but no lockfile,
+    /// and removing theirs would break them. Folders of the profile that start with a dot are skipped, because
+    /// tools keep their plugins and extensions there.
+    /// </summary>
+    public static IReadOnlyList<ProjectFolder> NodeModules(IEnumerable<string> roots, string profile, PathGuard guard,
+        CancellationToken ct = default)
+    {
+        var found = new List<(string Project, List<Artifact> Artifacts, string Tool)>();
+        var pending = new Stack<string>(roots.Select(r => NativeFile.LongPath(Path.GetFullPath(r))));
+        while (pending.TryPop(out var directory))
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var names = ProjectRules.FileNames(directory);
+                List<Artifact> artifacts = [];
+                if (names.Contains("package.json"))
+                {
+                    artifacts = ProjectRules.For(directory, names).ToList();
+                    var folder = Path.Combine(directory, "node_modules");
+                    if (Directory.Exists(folder) && !guard.IsProtected(folder) && ProjectRules.IsArtifact(folder)
+                        && ProjectRules.PackageManager(directory) is { } tool)
+                        found.Add((directory, artifacts, tool));
+                }
+                var isProfile = directory.Equals(Path.TrimEndingDirectorySeparator(profile), StringComparison.OrdinalIgnoreCase);
+                foreach (var child in new DirectoryInfo(directory).EnumerateDirectories())
+                    if (!child.Attributes.HasFlag(FileAttributes.ReparsePoint) && !(isProfile && child.Name.StartsWith('.'))
+                        && !NeverEnter.Contains(child.Name, StringComparer.OrdinalIgnoreCase)
+                        && !artifacts.Any(a => a.Folder.Equals(child.Name, StringComparison.OrdinalIgnoreCase))
+                        && !guard.IsProtected(child.FullName))
+                        pending.Push(child.FullName);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // Unreadable: offer nothing.
+        }
+        // Measuring takes most of the time, and it is mostly waiting for the drive.
+        return found.AsParallel().WithCancellation(ct).WithDegreeOfParallelism(4)
+            .Select(f => TryMeasure(f.Project, f.Artifacts, f.Tool)).OfType<ProjectFolder>()
+            .OrderByDescending(f => f.Bytes).ToList();
+    }
+
+    private static ProjectFolder? TryMeasure(string project, List<Artifact> artifacts, string tool)
+    {
+        var folder = Path.Combine(project, "node_modules");
+        try { return new ProjectFolder(folder, project, $"{tool} install", NativeFile.SizeOf(folder), LastActivity(project, artifacts)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; } // Removed or locked meanwhile.
+    }
+
     /// <summary>Newest write among the project's own files, ignoring what would be removed.</summary>
     private static DateTime LastActivity(string project, List<Artifact> artifacts)
     {

@@ -163,6 +163,32 @@ public sealed class CliTests
     }
 
     [Fact]
+    public void Generated_folders_can_be_previewed_for_recycling_but_other_folders_cannot()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var root = NativeFile.LongPath(dir.FullName);
+            var modules = Directory.CreateDirectory(Path.Combine(root, "node_modules")).FullName;
+            File.WriteAllBytes(Path.Combine(modules, "a.js"), new byte[2048]);
+            using var refused = new StringWriter();
+            Assert.Equal(1, Program.Run(["recycle", modules], TextWriter.Null, refused));
+            Assert.Contains("not a generated project folder", refused.ToString());
+
+            File.WriteAllText(Path.Combine(root, "package.json"), "{}");
+            using var preview = JsonDocument.Parse(Invoke(0, "recycle", modules + @"\", "--json"));
+            Assert.Equal("RecycleFolder", preview.RootElement.GetProperty("Change").GetProperty("Kind").GetString());
+            Assert.Contains("2.0 KB", Invoke(0, "recycle", modules).Replace(",", "."));
+
+            Assert.DoesNotContain("node_modules", Invoke(0, "node-modules", root)); // No lockfile yet.
+            File.WriteAllText(Path.Combine(root, "bun.lock"), "");
+            Assert.Contains("bun install", Invoke(0, "node-modules", root));
+            Assert.True(Directory.Exists(modules));
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
     public void Results_print_as_plain_tables_unless_json_is_asked_for()
     {
         var dir = Directory.CreateTempSubdirectory();
