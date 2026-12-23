@@ -368,7 +368,9 @@
   <data name="tasks.end" xml:space="preserve"><value>End task...</value></data>
   <data name="tasks.end.warning" xml:space="preserve"><value>End {0} (process {1})? Unsaved work in it is lost.</value></data>
   <data name="tasks.ended" xml:space="preserve"><value>Ended {0}.</value></data>
-  <data name="tasks.endFailed" xml:space="preserve"><value>{0} was not ended. It may have closed already, or Windows refused.</value></data>
+  <data name="tasks.endFailed" xml:space="preserve"><value>{0} was not ended. Windows reported an error.</value></data>
+  <data name="tasks.end.denied" xml:space="preserve"><value>{0} was not ended. Windows denied access: it probably runs as administrator.</value></data>
+  <data name="tasks.end.closed" xml:space="preserve"><value>{0} had already closed.</value></data>
   <data name="tasks.toggle" xml:space="preserve"><value>Turn on or off...</value></data>
   <data name="tasks.toggle.warning" xml:space="preserve"><value>{0} is now: {1}. Change it?</value></data>
   <data name="tasks.failed" xml:space="preserve"><value>Could not read the list: {0}</value></data>
@@ -391,7 +393,9 @@
   <data name="tasks.scheduled.last" xml:space="preserve"><value>Last run: {0}</value></data>
   <data name="tasks.scheduled.next" xml:space="preserve"><value>Next run: {0}</value></data>
   <data name="tasks.scheduled.done" xml:space="preserve"><value>{0} was changed.</value></data>
-  <data name="tasks.scheduled.denied" xml:space="preserve"><value>{0} was not changed. It may need administrator rights.</value></data>
+  <data name="tasks.scheduled.denied" xml:space="preserve"><value>{0} was not changed. Windows denied access: changing it needs administrator rights.</value></data>
+  <data name="tasks.scheduled.failed" xml:space="preserve"><value>{0} was not changed. Windows reported an error.</value></data>
+  <data name="tasks.scheduled.gone" xml:space="preserve"><value>{0} no longer exists. The list was read again.</value></data>
   <data name="map.used" xml:space="preserve"><value>Used</value></data>
   <data name="map.free" xml:space="preserve"><value>Free</value></data>
   <data name="map.scan" xml:space="preserve"><value>See what fills this drive</value></data>
@@ -421,6 +425,7 @@
   <data name="storage.changes.from" xml:space="preserve"><value>Older scan</value></data>
   <data name="storage.changes.to" xml:space="preserve"><value>Newer scan</value></data>
   <data name="storage.changes.delete" xml:space="preserve"><value>Delete older summary</value></data>
+  <data name="storage.changes.delete.warning" xml:space="preserve"><value>Delete the summary {0}? You will not be able to compare with it or bring it back. Your files are not touched.</value></data>
   <data name="storage.changes.empty" xml:space="preserve"><value>Scan the same location twice to see what grew. Only folder sizes are saved, on this PC.</value></data>
   <data name="storage.changes.none" xml:space="preserve"><value>No folder of 10 MB or more changed.</value></data>
   <data name="storage.changes.partial" xml:space="preserve"><value>At least one of these scans was partial, so some changes may only reflect what could not be read.</value></data>
@@ -826,6 +831,9 @@
   <data name="tasks.copyId" xml:space="preserve"><value>Copy process ID</value></data>
   <data name="tasks.filterPublisher" xml:space="preserve"><value>Show only this publisher ({0})</value></data>
   <data name="games.remove.warning" xml:space="preserve"><value>Remove the profile for {0}? The game itself is not touched, but you would have to set the profile up again.</value></data>
+  <data name="games.capture.removed" xml:space="preserve"><value>Captures removed: {0}.</value></data>
+  <data name="games.capture.remove.warning" xml:space="preserve"><value>Remove {0} captures from the list? The recorded CSV files stay, so you can import them again.</value></data>
+  <data name="games.capture.remove" xml:space="preserve"><value>Remove selected captures</value></data>
   <data name="system.features.turnOn" xml:space="preserve"><value>Turn on...</value></data>
   <data name="system.features.turnOff" xml:space="preserve"><value>Turn off...</value></data>
   <data name="system.features.copyName" xml:space="preserve"><value>Copy feature name</value></data>

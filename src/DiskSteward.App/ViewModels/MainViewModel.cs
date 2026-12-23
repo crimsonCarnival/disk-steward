@@ -430,6 +430,12 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         else SetStatus("storage.duplicates.done", result.Groups.Count, new Bytes(result.Groups.Sum(g => g.ReclaimableBytes)));
     });
 
+    private bool _analyzed;
+    public string RecommendationsHint => Loc.T(_analyzed ? "optimization.nothing" : "storage.recommendations.empty");
+
+    /// <summary>For when the page is opened: once, and again after a cleanup made the findings old.</summary>
+    public Task EnsureAnalyzedAsync() => _analyzed || IsBusy ? Task.CompletedTask : AnalyzeAsync();
+
     /// <summary>False when it was canceled or something else was running; the earlier findings then stay.</summary>
     public async Task<bool> AnalyzeAsync()
     {
@@ -443,7 +449,8 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
                 SetStatus("busy.canceled");
                 return;
             }
-            analyzed = true;
+            analyzed = _analyzed = true;
+            Notify(nameof(RecommendationsHint));
             Recommendations.Clear();
             foreach (var recommendation in found) Recommendations.Add(new RecommendationRow(recommendation));
             if (found.Count == 0) SetStatus("optimization.nothing");
@@ -531,6 +538,8 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         foreach (var list in new[] { LargeFiles, Duplicates })
             foreach (var row in list.Where(r => !File.Exists(r.Path)).ToList()) list.Remove(row);
         Recommendations.Clear();
+        _analyzed = false;
+        Notify(nameof(RecommendationsHint));
         Developer.AfterChanges();
         Ai.AfterChanges();
         Unused.AfterChanges();
@@ -545,6 +554,7 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         History.Reload();
         foreach (var row in LargeFiles.Concat(Duplicates)) row.Refresh();
         foreach (var row in Recommendations) row.Refresh();
+        Notify(nameof(RecommendationsHint));
         RecycleBin.Refresh();
         Developer.Refresh();
         Changes.Refresh();

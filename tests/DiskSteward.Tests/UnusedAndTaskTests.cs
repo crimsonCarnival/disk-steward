@@ -273,10 +273,11 @@ public sealed class UnusedAndTaskTests : IDisposable
             var sample = Processes.Sample().Single(s => s.Id == process.Id);
             Assert.Equal(copy, sample.Path, ignoreCase: true);
 
-            Assert.False(Processes.End(sample with { StartedUtc = sample.StartedUtc!.Value.AddSeconds(-5) }));
+            Assert.Equal(ActionDetail.Missing, Processes.End(sample with { StartedUtc = sample.StartedUtc!.Value.AddSeconds(-5) }));
             Assert.False(process.HasExited);
-            Assert.True(Processes.End(sample));
+            Assert.Equal(ActionDetail.None, Processes.End(sample));
             Assert.True(process.WaitForExit(5000));
+            Assert.Equal(ActionDetail.Missing, Processes.End(sample));
         }
         finally
         {
@@ -379,7 +380,8 @@ public sealed class UnusedAndTaskTests : IDisposable
     {
         Assert.False(ScheduledTasks.IsListed(@"\Microsoft\Windows\Defrag\ScheduledDefrag"));
         Assert.True(ScheduledTasks.IsListed(@"\MyUpdater"));
-        Assert.False(ScheduledTasks.SetEnabled(@"\Microsoft\Windows\Defrag\ScheduledDefrag", false));
+        Assert.Equal(ActionDetail.Protected, ScheduledTasks.SetEnabled(@"\Microsoft\Windows\Defrag\ScheduledDefrag", false));
+        Assert.Equal(ActionDetail.Missing, ScheduledTasks.SetEnabled(@"\disksteward-no-such-task", false));
         Assert.All(ScheduledTasks.List(), t => Assert.True(ScheduledTasks.IsListed(t.Path), t.Path));
     }
 }

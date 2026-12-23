@@ -233,7 +233,13 @@ public sealed class TasksViewModel : WorkingViewModel
     public async Task EndAsync(ProcessRow row)
     {
         var sample = row.Sample;
-        Say(row.CanEnd && Core.Processes.End(sample) ? "tasks.ended" : "tasks.endFailed", sample.Name);
+        Say(!row.CanEnd ? "tasks.endFailed" : Core.Processes.End(sample) switch
+        {
+            ActionDetail.None => "tasks.ended",
+            ActionDetail.Missing => "tasks.end.closed",
+            ActionDetail.AccessDenied => "tasks.end.denied",
+            _ => "tasks.endFailed",
+        }, sample.Name);
         await SampleAsync();
     }
 
@@ -294,8 +300,14 @@ public sealed class TasksViewModel : WorkingViewModel
         if (IsBusy) return;
         using var job = Begin("system.changing", args: row.Name);
         var changed = await Task.Run(() => ScheduledTasks.SetEnabled(row.Info.Path, !row.Info.Enabled));
-        if (changed) Record(AppSettings.TaskKey(row.Info.Path), row.Info.Enabled);
-        Say(changed ? "tasks.scheduled.done" : "tasks.scheduled.denied", row.Name);
+        if (changed == ActionDetail.None) Record(AppSettings.TaskKey(row.Info.Path), row.Info.Enabled);
+        Say(changed switch
+        {
+            ActionDetail.None => "tasks.scheduled.done",
+            ActionDetail.Missing => "tasks.scheduled.gone",
+            ActionDetail.AccessDenied => "tasks.scheduled.denied",
+            _ => "tasks.scheduled.failed",
+        }, row.Name);
         await LoadScheduledAsync();
     }
 

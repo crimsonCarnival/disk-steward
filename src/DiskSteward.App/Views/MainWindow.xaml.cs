@@ -229,6 +229,12 @@ public partial class MainWindow : Window
         }
         if (e.OriginalSource == Nav && Nav.SelectedIndex == 0) _model?.RefreshOverview();
         if (e.OriginalSource == Nav && _model is { IsBusy: false }) _model.ClearMessage();
+        if (e.OriginalSource == Nav) AnalyzeIfShown();
+    }
+
+    private void AnalyzeIfShown()
+    {
+        if (_model is not null && Nav.SelectedItem == StorageTab && StorageTabs.SelectedIndex == 3) _ = _model.EnsureAnalyzedAsync();
     }
 
     private WorkingViewModel? FrontPage() => Nav.SelectedItem switch
@@ -437,10 +443,17 @@ public partial class MainWindow : Window
     /// <summary>The explanation belongs to the list it was picked from.</summary>
     private void OnStorageTab(object sender, SelectionChangedEventArgs e)
     {
-        if (e.OriginalSource == sender) _model?.Explain(null);
+        if (e.OriginalSource != sender) return;
+        _model?.Explain(null);
+        AnalyzeIfShown();
     }
 
-    private void OnDeleteSnapshot(object sender, RoutedEventArgs e) => _model.Changes.DeleteOlder();
+    // Not a file, so there is no Recycle Bin or History to bring it back from.
+    private void OnDeleteSnapshot(object sender, RoutedEventArgs e)
+    {
+        if (_model.Changes.From is { } older && ConfirmDialog.Ask(this, Loc.T("storage.changes.delete"),
+                Loc.F("storage.changes.delete.warning", older.Name), Loc.T("storage.changes.delete"))) _model.Changes.DeleteOlder();
+    }
 
     private async void OnTreemap(object sender, RoutedEventArgs e)
     {

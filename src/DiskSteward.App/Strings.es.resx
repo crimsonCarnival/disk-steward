@@ -368,7 +368,9 @@
   <data name="tasks.end" xml:space="preserve"><value>Finalizar tarea...</value></data>
   <data name="tasks.end.warning" xml:space="preserve"><value>¿Finalizar {0} (proceso {1})? Se perderá el trabajo sin guardar.</value></data>
   <data name="tasks.ended" xml:space="preserve"><value>Se finalizó {0}.</value></data>
-  <data name="tasks.endFailed" xml:space="preserve"><value>No se finalizó {0}. Puede que ya se hubiera cerrado o que Windows lo rechazara.</value></data>
+  <data name="tasks.endFailed" xml:space="preserve"><value>No se finalizó {0}. Windows informó de un error.</value></data>
+  <data name="tasks.end.denied" xml:space="preserve"><value>No se finalizó {0}. Windows denegó el acceso: probablemente se ejecuta como administrador.</value></data>
+  <data name="tasks.end.closed" xml:space="preserve"><value>{0} ya se había cerrado.</value></data>
   <data name="tasks.toggle" xml:space="preserve"><value>Activar o desactivar...</value></data>
   <data name="tasks.toggle.warning" xml:space="preserve"><value>{0} está ahora: {1}. ¿Cambiarlo?</value></data>
   <data name="tasks.failed" xml:space="preserve"><value>No se pudo leer la lista: {0}</value></data>
@@ -391,7 +393,9 @@
   <data name="tasks.scheduled.last" xml:space="preserve"><value>Última ejecución: {0}</value></data>
   <data name="tasks.scheduled.next" xml:space="preserve"><value>Próxima ejecución: {0}</value></data>
   <data name="tasks.scheduled.done" xml:space="preserve"><value>Se cambió {0}.</value></data>
-  <data name="tasks.scheduled.denied" xml:space="preserve"><value>No se cambió {0}. Puede que requiera permisos de administrador.</value></data>
+  <data name="tasks.scheduled.denied" xml:space="preserve"><value>No se cambió {0}. Windows denegó el acceso: cambiarla requiere permisos de administrador.</value></data>
+  <data name="tasks.scheduled.failed" xml:space="preserve"><value>No se cambió {0}. Windows informó de un error.</value></data>
+  <data name="tasks.scheduled.gone" xml:space="preserve"><value>{0} ya no existe. Se volvió a leer la lista.</value></data>
   <data name="map.used" xml:space="preserve"><value>Usado</value></data>
   <data name="map.free" xml:space="preserve"><value>Libre</value></data>
   <data name="map.scan" xml:space="preserve"><value>Ver qué ocupa esta unidad</value></data>
@@ -421,6 +425,7 @@
   <data name="storage.changes.from" xml:space="preserve"><value>Análisis anterior</value></data>
   <data name="storage.changes.to" xml:space="preserve"><value>Análisis posterior</value></data>
   <data name="storage.changes.delete" xml:space="preserve"><value>Eliminar el resumen anterior</value></data>
+  <data name="storage.changes.delete.warning" xml:space="preserve"><value>¿Eliminar el resumen {0}? No podrás compararlo ni recuperarlo. Tus archivos no se tocan.</value></data>
   <data name="storage.changes.empty" xml:space="preserve"><value>Analiza el mismo lugar dos veces para ver qué creció. Solo se guardan tamaños de carpetas, en este equipo.</value></data>
   <data name="storage.changes.none" xml:space="preserve"><value>No cambió ninguna carpeta de 10 MB o más.</value></data>
   <data name="storage.changes.partial" xml:space="preserve"><value>Al menos uno de estos análisis fue parcial, así que algunos cambios pueden reflejar solo lo que no se pudo leer.</value></data>
@@ -826,6 +831,9 @@
   <data name="tasks.copyId" xml:space="preserve"><value>Copiar ID de proceso</value></data>
   <data name="tasks.filterPublisher" xml:space="preserve"><value>Mostrar solo este editor ({0})</value></data>
   <data name="games.remove.warning" xml:space="preserve"><value>¿Quitar el perfil de {0}? El juego no se toca, pero tendrías que volver a configurar el perfil.</value></data>
+  <data name="games.capture.removed" xml:space="preserve"><value>Capturas quitadas: {0}.</value></data>
+  <data name="games.capture.remove.warning" xml:space="preserve"><value>¿Quitar {0} capturas de la lista? Los archivos CSV grabados se conservan, así que puedes volver a importarlos.</value></data>
+  <data name="games.capture.remove" xml:space="preserve"><value>Quitar las capturas seleccionadas</value></data>
   <data name="system.features.turnOn" xml:space="preserve"><value>Activar...</value></data>
   <data name="system.features.turnOff" xml:space="preserve"><value>Desactivar...</value></data>
   <data name="system.features.copyName" xml:space="preserve"><value>Copiar nombre de la característica</value></data>

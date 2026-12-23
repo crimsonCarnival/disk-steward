@@ -29,7 +29,7 @@ public sealed class AppSettings(ISettingStore system, StartupManager startup) : 
         if (!key.StartsWith(Startup, StringComparison.Ordinal) && !key.StartsWith(Task, StringComparison.Ordinal))
             return system.Write(key, value);
         if (value is not ("on" or "off")) return false;
-        if (key.StartsWith(Task, StringComparison.Ordinal)) return ScheduledTasks.SetEnabled(key[Task.Length..], value == "on");
+        if (key.StartsWith(Task, StringComparison.Ordinal)) return ScheduledTasks.SetEnabled(key[Task.Length..], value == "on") == ActionDetail.None;
         if (Entry(key) is not { } entry) return false;
         return (value == "on" ? startup.Enable(entry) : startup.Disable(entry)) == StartupOutcome.Done;
     }

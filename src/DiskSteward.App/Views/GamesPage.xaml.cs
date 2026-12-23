@@ -137,8 +137,19 @@ public partial class GamesPage : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) Model.Import(dialog.FileName, game, Scenario.Text);
     }
 
-    private void OnCompare(object sender, SelectionChangedEventArgs e) =>
+    private void OnCompare(object sender, SelectionChangedEventArgs e)
+    {
+        RemoveCaptures.IsEnabled = Before.SelectedItems.Count + After.SelectedItems.Count > 0;
         Model.Compare(Before.SelectedItems.Cast<CaptureRow>().ToList(), After.SelectedItems.Cast<CaptureRow>().ToList());
+    }
+
+    private void OnRemoveCaptures(object sender, RoutedEventArgs e)
+    {
+        // Both lists show the same captures, so one can be selected twice.
+        var rows = Before.SelectedItems.Cast<CaptureRow>().Union(After.SelectedItems.Cast<CaptureRow>()).ToList();
+        if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("games.capture.remove"), Loc.F("games.capture.remove.warning", rows.Count),
+                Loc.T("games.capture.remove"))) Model.RemoveCaptures(rows);
+    }
 
     private async void OnGameMode(object sender, RoutedEventArgs e) => await Model.ToggleGameModeAsync();
 }
