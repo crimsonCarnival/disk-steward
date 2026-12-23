@@ -80,6 +80,13 @@ public sealed class Terminal
         return length;
     }
 
+    /// <summary>
+    /// Text from outside, such as a file name, without control characters: an escape sequence in one could rewrite what
+    /// the terminal shows. Everything printed that this program did not write itself goes through here.
+    /// </summary>
+    public static string Clean(string text) =>
+        string.Concat(text.ReplaceLineEndings(" ").Select(c => char.IsControl(c) ? ' ' : c));
+
     public static string Pad(string text, int width, bool right = false)
     {
         var gap = new string(' ', Math.Max(0, width - Visible(text)));
@@ -198,7 +205,7 @@ internal static class Renderer
                     a.Expected.Length, output, t);
                 break;
             case ActionRecord done:
-                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}{(done.Note is null ? "" : "  " + done.Note)}");
+                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {Terminal.Clean(done.Path)}{(done.Note is null ? "" : "  " + Terminal.Clean(done.Note))}");
                 break;
             case IReadOnlyList<RecommendationReport> reports: Recommendations(reports, output, t, limit ?? 10); break;
             case ResourceSample sample: Monitor(sample, output, t); break;
@@ -210,8 +217,8 @@ internal static class Renderer
     private static void Planned(string what, string from, string? to, long bytes, TextWriter o, Terminal t)
     {
         o.WriteLine($"{t.Heading(what)}  {t.Bold(Terminal.Size(bytes))}");
-        o.WriteLine("  " + from);
-        if (to is not null) o.WriteLine("  to " + to);
+        o.WriteLine("  " + Terminal.Clean(from));
+        if (to is not null) o.WriteLine("  to " + Terminal.Clean(to));
         o.WriteLine(t.Warn("Preview only. Nothing changed. Add --apply to do it."));
     }
 
@@ -242,7 +249,7 @@ internal static class Renderer
             CanUndo = run.Completed && Undoable(a), a.Path,
         }).ToList(), o, t, 1);
         foreach (var a in run.Actions.Where(a => a.Destination is not null))
-            o.WriteLine($"  {a.Id.ToString()[..8]} moved to {a.Destination}");
+            o.WriteLine($"  {a.Id.ToString()[..8]} moved to {Terminal.Clean(a.Destination!)}");
     }
 
     private static bool Undoable(ActionRecord action) => Program.CanUndo(action) && UndoService.StillInBin(action);
@@ -295,14 +302,14 @@ internal static class Renderer
 
     private static void Folders(FolderReport r, TextWriter o, Terminal t)
     {
-        o.WriteLine($"{t.Heading(r.Root.Path)}  {t.Bold(Terminal.Size(r.Root.Bytes))}");
+        o.WriteLine($"{t.Heading(Terminal.Clean(r.Root.Path))}  {t.Bold(Terminal.Size(r.Root.Bytes))}");
         var nameWidth = t.Width - 2 - 10 - 1 - 20 - 1 - 5 - 2;
         foreach (var f in r.Folders)
         {
             var share = r.Root.Bytes > 0 ? (double)f.Bytes / r.Root.Bytes : 0;
             var indent = new string(' ', (f.Depth - 1) * 2);
             o.WriteLine($"  {Terminal.Pad(Terminal.Size(f.Bytes), 10, true)} {t.Bar(share)} {Terminal.Pad(Percent(share), 5, true)}  " +
-                        $"{indent}{Terminal.Shorten(f.Name, Math.Max(12, nameWidth - indent.Length))}");
+                        $"{indent}{Terminal.Shorten(Terminal.Clean(f.Name), Math.Max(12, nameWidth - indent.Length))}");
         }
         if (r.Partial) o.WriteLine(t.Warn("! Scan is partial. Some locations could not be read."));
         if (r.SkippedCount > 0) o.WriteLine(t.Dim($"Skipped locations: {r.SkippedCount}. Use scan for details."));
@@ -311,7 +318,7 @@ internal static class Renderer
 
     private static void Scan(ScanReport r, TextWriter o, Terminal t)
     {
-        o.WriteLine($"{t.Heading(r.Root)}  {t.Bold(Terminal.Size(r.Bytes))} in {r.FileCount:N0} files" +
+        o.WriteLine($"{t.Heading(Terminal.Clean(r.Root))}  {t.Bold(Terminal.Size(r.Bytes))} in {r.FileCount:N0} files" +
                     (r.CloudLocalBytes > 0 ? t.Dim($"  ({Terminal.Size(r.CloudLocalBytes)} cloud files kept on this PC)") : ""));
         if (r.Partial) o.WriteLine(t.Warn("! Scan is partial. Some locations could not be read."));
 
@@ -338,7 +345,7 @@ internal static class Renderer
                 var copies = g.Copies.Sum(c => c.Paths.Count);
                 o.WriteLine($"  {t.Bold(Terminal.Size(g.ReclaimableBytes))} reclaimable  {t.Dim($"{copies} copies of {Terminal.Size(g.Length)}")}");
                 foreach (var path in g.Copies.SelectMany(c => c.Paths))
-                    o.WriteLine($"    {Terminal.Shorten(path, t.Width - 4)}");
+                    o.WriteLine($"    {Terminal.Shorten(Terminal.Clean(path), t.Width - 4)}");
             }
         }
         else
@@ -443,9 +450,8 @@ internal static class Renderer
             case TimeSpan span: return new(span.ToString(span.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture), true, true);
             case Enum e: return new(Words(e.ToString()));
             case Guid id: return new(id.ToString()[..8], Fixed: true); // Commands accept the start of an ID.
-            case IEnumerable<SettingChoice> choices: return new(string.Join(", ", choices.Select(c => Guid.TryParse(c.Value, out _) ? c.Name : c.Value)));
-            // Names come from other programs. An escape sequence in one could rewrite what the terminal shows.
-            case string s: return new(string.Concat(s.ReplaceLineEndings(" ").Select(c => char.IsControl(c) ? ' ' : c)));
+            case IEnumerable<SettingChoice> choices: return new(Terminal.Clean(string.Join(", ", choices.Select(c => Guid.TryParse(c.Value, out _) ? c.Name : c.Value))));
+            case string s: return new(Terminal.Clean(s));
             case IEnumerable items: return new(t.Dim($"{items.Cast<object>().Count():N0} items"), true, true);
             default: return new(t.Dim("..."), Fixed: true);
         }

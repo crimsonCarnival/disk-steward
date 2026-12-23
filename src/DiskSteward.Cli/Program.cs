@@ -84,7 +84,7 @@ public static class Program
                 output.WriteLine("Enter y or n.");
             }
         }
-        catch (Exception e) { error.WriteLine(e.Message); return 1; }
+        catch (Exception e) { error.WriteLine(Terminal.Clean(e.Message)); return 1; }
     }
 
     private static void OpenDesktop()
@@ -200,8 +200,8 @@ public static class Program
             };
         }
         catch (OperationCanceledException) { error.WriteLine("Canceled. Check history for changes."); return 130; }
-        catch (UsageError e) { error.WriteLine(e.Message + " See --help."); return 2; }
-        catch (Exception e) { error.WriteLine(e.Message); return 1; }
+        catch (UsageError e) { error.WriteLine(Terminal.Clean(e.Message) + " See --help."); return 2; }
+        catch (Exception e) { error.WriteLine(Terminal.Clean(e.Message)); return 1; }
     }
 
     internal static string ResolvePath(string path)

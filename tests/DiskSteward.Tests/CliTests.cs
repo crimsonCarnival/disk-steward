@@ -67,6 +67,38 @@ public sealed class CliTests
     }
 
     [Fact]
+    public void Names_and_paths_printed_outside_tables_are_cleaned_too()
+    {
+        const string evil = "C:\\a\e[2J\u009bb";
+        var action = Moved(evil);
+        action.Destination = evil;
+        action.Note = evil;
+        var duplicates = new[] { new DuplicateGroup(1, [new DuplicateCopy(default!, [evil]), new DuplicateCopy(default!, [evil])]) };
+        object[] results =
+        [
+            new FolderReport(new DiskSteward.Cli.FolderSize(evil, evil, 0, 1), [new DiskSteward.Cli.FolderSize(evil, evil, 1, 1)], false, 0, false),
+            new ScanReport(evil, 1, 1, 0, false, 0, [], [], duplicates),
+            new ChangePreview(true, new ProposedChange(Guid.NewGuid(), ChangeKind.Move, evil, action.Expected, "", Destination: evil)),
+            new UndoPreview(true, action),
+            action,
+            Finished(action),
+            new[] { Finished(action) },
+        ];
+
+        Assert.All(results, result =>
+        {
+            var text = Render(result);
+            Assert.Contains("a [2J b", text);
+            Assert.DoesNotContain(text.ReplaceLineEndings(""), char.IsControl);
+        });
+
+        using var error = new StringWriter();
+        Program.Run(["scan", evil], TextWriter.Null, error);
+        Assert.Contains("[2J", error.ToString());
+        Assert.DoesNotContain(error.ToString().ReplaceLineEndings(""), char.IsControl);
+    }
+
+    [Fact]
     public void Help_does_not_execute_changes()
     {
         Assert.Equal(Invoke(0, "--help"), Invoke(0, "-h"));
