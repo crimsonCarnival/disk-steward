@@ -46,6 +46,17 @@ public static class Processes
         return !handle.IsInvalid && QueryFullProcessImageName(handle, 0, path, ref length) ? new string(path, 0, length) : null;
     }
 
+    /// <summary>The process that started this one. Null when it has ended, even if Windows gave its number to another.</summary>
+    public static int? ParentOf(int id)
+    {
+        using var handle = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, id);
+        if (handle.IsInvalid || NtQueryInformationProcess(handle, 0, out var info, Marshal.SizeOf<BasicInformation>(), out _) != 0) return null;
+        var parent = (int)info.ParentId;
+        using var parentHandle = OpenProcess(0x1000, false, parent);
+        return !parentHandle.IsInvalid && GetProcessTimes(handle, out var started, out _, out _, out _)
+            && GetProcessTimes(parentHandle, out var parentStarted, out var ended, out _, out _) && ended == 0 && parentStarted <= started ? parent : null;
+    }
+
     /// <summary>Reads and writes per second (all I/O, not only disk); null unless both samples are of the same process.</summary>
     public static double? IoPerSecond(ProcessSample? previous, ProcessSample now, TimeSpan elapsed) =>
         previous is { Io: { } before } && previous.StartedUtc == now.StartedUtc && now.Io is { } after
@@ -100,6 +111,15 @@ public static class Processes
         }
         return new ProcessSample(process.Id, process.ProcessName, started, cpu, process.WorkingSet64, image, process.SessionId, io);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BasicInformation
+    {
+        public nint ExitStatus, Peb, Affinity, Priority, Id, ParentId;
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryInformationProcess(SafeProcessHandle process, int kind, out BasicInformation info, int size, out int needed);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(int access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int id);
