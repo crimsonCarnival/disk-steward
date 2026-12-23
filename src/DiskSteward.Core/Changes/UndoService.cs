@@ -124,6 +124,9 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
             var parent = Path.GetDirectoryName(action.Path)!;
             if (!NativeFile.ResolvesToItself(parent)) return Conflict(ActionDetail.LinkedPath);
             Directory.CreateDirectory(parent);
+            // Held until the item is back, so the parent cannot be swapped for a link during the move or its retries.
+            using var pinned = NativeFile.PinFolder(parent);
+            if (pinned is null) return Conflict(ActionDetail.LinkedPath);
             if (isFolder) NativeFile.RenameFolder(source, action.Path);
             else File.Move(source, action.Path, overwrite: false);
         }

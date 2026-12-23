@@ -234,6 +234,25 @@ public sealed class DeveloperCleanupTests : IDisposable
         Assert.True(File.Exists(deep));
     }
 
+    [Fact]
+    public async Task The_folder_an_undo_restores_into_cannot_be_swapped_while_it_retries()
+    {
+        var name = Path.GetFileName(FilesInModules(1)[0]);
+        var run = Recycle(_tree.At(@"web\node_modules"));
+        Directory.Delete(_tree.At("web"), recursive: true); // Undo creates it again, which shows when it has begun.
+        using var held = new FileStream(Path.Combine(run.Actions[0].RecycledPath!, "pkg0", name), FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+
+        var undo = Task.Run(() => new UndoService(_guard, _history, _sid).Undo(run, run.Actions[0]));
+        Assert.True(SpinWait.SpinUntil(() => Directory.Exists(_tree.At("web")), TimeSpan.FromSeconds(10)));
+        await Task.Delay(100);
+        var swap = Record.Exception(() => Directory.Move(_tree.At("web"), _tree.At("moved")));
+        await undo;
+
+        Assert.IsAssignableFrom<IOException>(swap);
+        Assert.Equal(ActionStatus.UndoConflict, run.Actions[0].Status);
+    }
+
     /// <summary>Reports on the calling thread, unlike <see cref="Progress{T}"/>.</summary>
     private sealed class Now(Action act) : IProgress<WorkProgress>
     {
