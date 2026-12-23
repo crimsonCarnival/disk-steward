@@ -546,7 +546,7 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <TextBlock Text="{app:T storage.recommendations.empty}">
+                                <TextBlock Text="{Binding RecommendationsHint, Mode=OneWay}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyHint}">
                                             <Setter Property="Visibility" Value="Collapsed"/>

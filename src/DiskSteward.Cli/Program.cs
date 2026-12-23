@@ -39,6 +39,7 @@ public static class Program
         new("storage-sense", "Storage Sense user and policy values", "storage-sense"),
         new("windows-space", "Measure Windows space sources", "windows-space"),
         new("games", "Saved profiles and captures", "games"),
+        new("remove-capture ID [--apply]", "Preview removing one imported capture. Its CSV file is kept", "remove-capture 1a2b3c4d"),
         new("frames CSV EXE", "PresentMon statistics for one executable name", "frames \".\\captures\\before.csv\" game.exe"),
         new("bin", "Recycle Bin item count and size", "bin"),
         new("history [RUN] [--limit N]", "Shared desktop runs, or the actions of one run", "history --limit 10"),
@@ -371,6 +372,13 @@ public static class Program
             case "games":
                 var games = new GameStore(GameStore.DefaultDirectory);
                 return new { Profiles = games.Profiles(), Captures = games.Captures() };
+            case "remove-capture":
+                var remove = flags.ContainsKey("--apply");
+                var alone = false;
+                // The desktop app keeps the list in memory and would write the removed one back.
+                using (remove ? new Mutex(true, @"Local\stewardex", out alone) : null)
+                    return !remove || alone ? RemoveCapture(new GameStore(GameStore.DefaultDirectory), args[0], remove)
+                        : throw new IOException("Close Disk Steward or wait for the other change to finish.");
             case "frames": return FrameStats.FromCsv(File.ReadAllText(RequirePath(args[0], directory: false)), args[1])
                 ?? throw new IOException("No usable frames for that executable.");
             case "bin": return new ShellRecycleBin().Query();
@@ -401,6 +409,16 @@ public static class Program
             if (result.ExitCode != 0) throw new IOException(result.Output.Trim());
         }
         return new { container.Name, container.Id, container.Image, container.Status, Action = verb, Applied = apply };
+    }
+
+    internal static object RemoveCapture(GameStore store, string wanted, bool apply)
+    {
+        var captures = store.Captures();
+        var matches = wanted.Length < 4 ? [] : captures.Where(c => c.Id.ToString().StartsWith(wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0) throw new IOException($"Capture '{wanted}' not found. Use an ID, or at least its first 4 characters, from games.");
+        if (matches.Count > 1) throw new UsageError($"More than one capture matches '{wanted}'. Use the whole ID.");
+        if (apply) store.Save(captures.Except(matches).ToList());
+        return new { matches[0].Id, matches[0].TakenUtc, matches[0].Game, matches[0].Scenario, Removed = apply };
     }
 
     internal static object RemoveVolume(DockerCleaner docker, string wanted, bool apply, CancellationToken ct)

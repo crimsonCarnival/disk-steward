@@ -31,6 +31,16 @@ public partial class RecycleBinPage : UserControl
         if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("bin.purge"), Model.PurgeWarning)) await Model.PurgeAsync();
     }
 
+    private async void OnRestoreItem(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is BinRow item) await Model.RestoreAsync(item);
+    }
+
+    private async void OnDeleteItem(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is BinRow item) await DeleteAsync(item);
+    }
+
     private async Task DeleteAsync(BinRow item)
     {
         if (ConfirmDialog.Ask(Window.GetWindow(this), Loc.T("bin.deleteOne"), Loc.F("bin.deleteOne.warning", item.FullPath, item.Size)))

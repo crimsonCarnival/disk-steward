@@ -50,6 +50,12 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <DockPanel Margin="0,4">
+                            <Button DockPanel.Dock="Right" Content="{app:T bin.deleteOne}" Click="OnDeleteItem" VerticalAlignment="Center" Margin="8,0,0,0"
+                                    IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
+                            <Button DockPanel.Dock="Right" Content="{app:T bin.restore}" Click="OnRestoreItem" VerticalAlignment="Center" Margin="16,0,0,0"
+                                    IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    AutomationProperties.HelpText="{Binding Name, Mode=OneWay}"/>
                             <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
                                 <TextBlock Text="{Binding Size, Mode=OneWay}" HorizontalAlignment="Right"/>
                                 <TextBlock Text="{Binding Date, Mode=OneWay}" Style="{StaticResource Secondary}" FontSize="12"

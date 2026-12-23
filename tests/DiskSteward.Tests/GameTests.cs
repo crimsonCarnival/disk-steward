@@ -189,6 +189,24 @@ public sealed class GameTests : IDisposable
         Assert.Empty(store.Captures());
     }
 
+    [Fact]
+    public void One_capture_is_removed_by_the_start_of_its_id_and_only_when_applied()
+    {
+        var store = new GameStore(Path.Combine(_tree.Root, "games"));
+        Capture Of(string id) => new(Guid.Parse(id + "-0000-0000-0000-000000000000"), DateTime.UtcNow, "Game", "", "PresentMon CSV",
+            new FrameStats(1, 1, 1, 1, 1));
+        var (a, b) = (Of("aaaa1111"), Of("aaaa2222"));
+        store.Save([a, b]);
+
+        DiskSteward.Cli.Program.RemoveCapture(store, "aaaa1", apply: false);
+        Assert.Equal([a, b], store.Captures());
+        Assert.ThrowsAny<Exception>(() => DiskSteward.Cli.Program.RemoveCapture(store, "aaaa", apply: true)); // Both match.
+        Assert.Throws<IOException>(() => DiskSteward.Cli.Program.RemoveCapture(store, "aaa", apply: true));
+        Assert.Equal([a, b], store.Captures());
+        DiskSteward.Cli.Program.RemoveCapture(store, "AAAA1", apply: true);
+        Assert.Equal([b], store.Captures());
+    }
+
     private sealed class FakeSettings : ISettingStore
     {
         private readonly Dictionary<string, string> _values = new()

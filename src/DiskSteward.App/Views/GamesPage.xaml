@@ -270,6 +270,8 @@
                                          Height="140" SelectionChanged="OnCompare" AutomationProperties.Name="{app:T games.after}"/>
                             </StackPanel>
                         </Grid>
+                        <Button x:Name="RemoveCaptures" Content="{app:T games.capture.remove}" Click="OnRemoveCaptures" IsEnabled="False"
+                                HorizontalAlignment="Left" Margin="0,8,0,0"/>
                         <ItemsControl ItemsSource="{Binding Measures}" IsTabStop="False" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

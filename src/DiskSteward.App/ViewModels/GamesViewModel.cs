@@ -429,6 +429,21 @@ public sealed class GamesViewModel : Observable
         }
     }
 
+    /// <summary>Forgets imported figures. The CSV files they came from are left alone.</summary>
+    public void RemoveCaptures(IReadOnlyList<CaptureRow> rows)
+    {
+        try
+        {
+            _store.Save(Captures.Except(rows).Select(c => c.Capture).ToList());
+            foreach (var row in rows) Captures.Remove(row);
+            Say("games.capture.removed", rows.Count);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Say("tasks.failed", ErrorText.Of(e));
+        }
+    }
+
     /// <summary>Sets of runs before and after a change: median and range per measure, and whether it is more than noise.</summary>
     public void Compare(IReadOnlyList<CaptureRow> before, IReadOnlyList<CaptureRow> after)
     {

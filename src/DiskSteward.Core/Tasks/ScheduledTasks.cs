@@ -39,17 +39,18 @@ public static class ScheduledTasks
         return tasks;
     }
 
-    public static bool SetEnabled(string path, bool enabled)
+    /// <summary><see cref="ActionDetail.None"/> when it was changed, else why not.</summary>
+    public static ActionDetail SetEnabled(string path, bool enabled)
     {
-        if (!IsListed(path)) return false;
+        if (!IsListed(path)) return ActionDetail.Protected;
         try
         {
             Connect().GetFolder("\\").GetTask(path.TrimStart('\\')).Enabled = enabled;
-            return true;
+            return ActionDetail.None;
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or FileNotFoundException)
         {
-            return false;
+            return Failures.Of(e);
         }
     }
 

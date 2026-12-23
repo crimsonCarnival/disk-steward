@@ -75,19 +75,26 @@ public static class Processes
         && sample.Path is { } path && !path.StartsWith(windows + '\\', StringComparison.OrdinalIgnoreCase)
         && !Critical.Contains(sample.Name);
 
-    /// <summary>Ends one process, and only if the id still belongs to the one that was listed.</summary>
-    public static bool End(ProcessSample sample)
+    /// <summary>
+    /// Ends one process, and only if the id still belongs to the one that was listed. Says why it did not:
+    /// <see cref="ActionDetail.Missing"/> when that one had already closed.
+    /// </summary>
+    public static ActionDetail End(ProcessSample sample)
     {
         try
         {
             using var process = Process.GetProcessById(sample.Id);
-            if (process.ProcessName != sample.Name || process.StartTime.ToUniversalTime() != sample.StartedUtc) return false;
+            if (process.ProcessName != sample.Name || process.StartTime.ToUniversalTime() != sample.StartedUtc) return ActionDetail.Missing;
             process.Kill();
-            return true;
+            return ActionDetail.None;
         }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException or Win32Exception)
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
         {
-            return false;
+            return ActionDetail.Missing; // Both mean that no such process runs.
+        }
+        catch (Win32Exception e)
+        {
+            return Failures.Of(e);
         }
     }
 
