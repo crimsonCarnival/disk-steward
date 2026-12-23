@@ -140,9 +140,10 @@ public sealed class ShellRecycler(IProgress<WorkProgress>? measured = null, Canc
         var bin = BinFolder(path);
         if (!Directory.Exists(bin)) return null; // Only Windows creates it, with the right permissions.
         using var pinned = NativeFile.PinFolder(bin);
-        if (pinned is null) return null;
+        // Refused, not left to the shell, which might follow the link.
+        if (pinned is null) return RecycleResult.Refused(ActionDetail.LinkedPath);
         using var occupied = NativeFile.Occupy(bin); // An emptied bin could be made a link in place.
-        if (occupied is null) return null;
+        if (occupied is null) return RecycleResult.Refused(ActionDetail.LinkedPath);
         // A drive mounted in a folder has its own bin, and a move to this one would be a copy.
         using (var item = NativeFile.OpenForQuery(path))
             if (NativeFile.Snapshot(item).Identity.Volume != NativeFile.Snapshot(pinned).Identity.Volume)
