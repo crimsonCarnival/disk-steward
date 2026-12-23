@@ -122,7 +122,7 @@ public sealed class NtfsScannerTests
             BinaryPrimitives.WriteUInt16LittleEndian(record[0x10..], 1);
             BinaryPrimitives.WriteUInt16LittleEndian(record[0x14..], 0x38);
             BinaryPrimitives.WriteUInt16LittleEndian(record[0x16..], (ushort)((inUse ? 1 : 0) | (directory ? 2 : 0)));
-            BinaryPrimitives.WriteInt64LittleEndian(record[0x20..], baseRecord == 0 ? 0 : baseRecord | (1L << 48));
+            BinaryPrimitives.WriteInt64LittleEndian(record[0x20..], baseRecord == 0 ? 0 : (uint)baseRecord | (1L << 48));
 
             var at = 0x38;
             foreach (var attribute in attributes.Where(a => a.Length > 0))
@@ -177,7 +177,7 @@ public sealed class NtfsScannerTests
         private static byte[] Name(int parent, string name, byte space)
         {
             var content = new byte[66 + name.Length * 2];
-            BinaryPrimitives.WriteInt64LittleEndian(content, parent | (1L << 48));
+            BinaryPrimitives.WriteInt64LittleEndian(content, (uint)parent | (1L << 48));
             content[64] = (byte)name.Length;
             content[65] = space;
             Encoding.Unicode.GetBytes(name).CopyTo(content, 66);
