@@ -55,7 +55,7 @@ public sealed class IdleScansTests : IDisposable
     }
 
     [Fact]
-    public async Task A_cleared_folder_scan_shows_nothing_and_refresh_opens_the_same_folder_again()
+    public void A_cleared_folder_scan_shows_nothing_and_refresh_opens_the_same_folder_again() => UiThread.Run(async () =>
     {
         _tree.File(@"sub\deep\a.bin", 10);
         var model = new FolderScanViewModel();
@@ -73,7 +73,7 @@ public sealed class IdleScansTests : IDisposable
         await model.RescanAsync();
 
         Assert.Equal((true, open), (model.HasScan, model.Crumbs[^1].Path));
-    }
+    });
 
     [Fact]
     public async Task Old_files_with_a_tick_are_kept_and_others_can_be_scanned_again()
