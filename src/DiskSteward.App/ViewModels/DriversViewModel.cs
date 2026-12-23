@@ -169,7 +169,7 @@ public sealed class DriversViewModel : WorkingViewModel
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException)
         {
-            Say("drivers.checkFailed", e.Message);
+            Say("drivers.checkFailed", ErrorText.Of(e));
         }
     }
 

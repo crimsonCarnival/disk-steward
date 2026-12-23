@@ -142,7 +142,7 @@ public sealed class SystemViewModel(HistoryStore history, Action changed, bool e
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or System.IO.IOException
             or UnauthorizedAccessException or OperationCanceledException)
         {
-            Say("system.failed", e.Message);
+            Say("system.failed", ErrorText.Of(e));
         }
     }
 

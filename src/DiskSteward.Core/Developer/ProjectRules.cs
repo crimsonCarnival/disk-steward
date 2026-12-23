@@ -17,7 +17,7 @@ public static class ProjectRules
     {
         if (fileNames.Contains("package.json"))
         {
-            var tool = fileNames.Contains("pnpm-lock.yaml") ? "pnpm" : fileNames.Contains("yarn.lock") ? "yarn" : "npm";
+            var tool = PackageManager(directory) ?? "npm";
             yield return new Artifact("node_modules", $"{tool} install");
             var build = $"{tool} run build";
             foreach (var cache in WebCaches) yield return new Artifact(cache, build);
@@ -40,6 +40,25 @@ public static class ProjectRules
             : null;
         if (restore is not null)
             foreach (var name in EnvironmentNames) yield return new Artifact(name, restore, "pyvenv.cfg");
+    }
+
+    private static readonly (string File, string Tool)[] Lockfiles =
+        [("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun"),
+         ("package-lock.json", "npm"), ("npm-shrinkwrap.json", "npm")];
+
+    /// <summary>
+    /// The tool whose lockfile is nearest, here or in a folder above, as in a workspace. The search ends at the
+    /// repository's root. Null without a lockfile: nothing then says which versions were installed.
+    /// </summary>
+    public static string? PackageManager(string directory)
+    {
+        for (var folder = directory; folder is not null; folder = Path.GetDirectoryName(folder))
+        {
+            foreach (var (file, tool) in Lockfiles)
+                if (File.Exists(Path.Combine(folder, file))) return tool;
+            if (Path.Exists(Path.Combine(folder, ".git"))) return null; // A file in a worktree or submodule.
+        }
+        return null;
     }
 
     public static HashSet<string> FileNames(string directory) =>

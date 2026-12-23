@@ -10,6 +10,7 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, Actio
     private bool _isSelected = candidate.Preselected && change is not null && blocked == ActionDetail.None;
     private ActionStatus? _status = change is null ? ActionStatus.Stale : blocked != ActionDetail.None ? ActionStatus.Skipped : null;
     private ActionDetail _detail = change is null ? ActionDetail.Missing : blocked;
+    private string? _note;
     private ChangeKind? _completedKind;
 
     public bool IsFolder => candidate.Kind == ChangeKind.RecycleFolder;
@@ -28,13 +29,14 @@ public sealed class ReviewRow(Candidate candidate, ProposedChange? change, Actio
 
     public bool Recycled => _status == ActionStatus.Succeeded && _completedKind is ChangeKind.Recycle or ChangeKind.RecycleFolder;
     public string Outcome => Recycled ? Loc.T("review.recycled.row") : _status is { } status
-        ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")}".Trim()
+        ? $"{Loc.T($"status.{status}")} {Loc.T($"detail.{_detail}")} {_note}".Trim()
         : "";
 
     public void Report(ActionRecord action)
     {
         _status = action.Status;
         _detail = action.Detail;
+        _note = action.Note;
         _completedKind = action.Kind;
         if (action.Status == ActionStatus.Succeeded) _isSelected = false;
         Notify(string.Empty);
@@ -58,25 +60,33 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     // What the run has done so far, for the figures under the list. They stay when it ends.
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(0.5) };
     private IReadOnlyList<string> _order = [];
+    private IReadOnlyList<long> _sizes = [];
     private DateTime _started;
     private TimeSpan _took;
     private int _moved;
     private long _movedBytes, _totalBytes;
+    private long _within; // Bytes handled of the folder in progress.
+    private bool _hasFolders;
 
     private TimeSpan Took => IsRunning ? DateTime.UtcNow - _started : _took;
 
     public bool HasStats => Total > 0;
-    public double Percent => Total == 0 ? 0 : 100.0 * Applied / Total;
+    public double Percent => Total == 0 ? 0 : 100.0 * (Applied + Part) / Total;
+    /// <summary>How much of the current item is done. Known for folders only, which can take minutes each.</summary>
+    private double Part => IsRunning && _within > 0 && Applied < _sizes.Count && _sizes[Applied] is > 0 and var size
+        ? Math.Min(1, (double)_within / size) : 0;
     public string PercentText => (Percent / 100).ToString("P0", Loc.Instance.Culture);
     public string Current => IsRunning && Applied < _order.Count ? ScanStatus.Shorten(_order[Applied]) : "";
     public string DoneText => Loc.F("review.stats.of", Number(_moved), Number(Total));
-    public string BytesText => Loc.F("review.stats.of", Loc.Size(_movedBytes), Loc.Size(_totalBytes));
+    public string BytesText => Loc.F("review.stats.of", Loc.Size(Handled), Loc.Size(_totalBytes));
+    private long Handled => Math.Min(_totalBytes, _movedBytes + (IsRunning ? _within : 0));
     public string FailedText => Number(Applied - _moved);
-    public string SpeedText => Took.TotalSeconds < 1 ? "–" : Loc.F("review.stats.perSecond", (Applied / Took.TotalSeconds).ToString("N1", Loc.Instance.Culture));
+    public string SpeedText => Took.TotalSeconds < 1 ? "–" : Loc.F("review.stats.perSecond",
+        _hasFolders ? Loc.Size((long)(Handled / Took.TotalSeconds)) : (Applied / Took.TotalSeconds).ToString("N1", Loc.Instance.Culture));
     public string ElapsedText => Clock(Took);
-    /// <summary>From the pace so far, so only after enough items to have one.</summary>
-    public string LeftText => !IsRunning ? "–" : Applied < 5 || Took.TotalSeconds < 2 ? "…"
-        : Clock(TimeSpan.FromSeconds(Took.TotalSeconds / Applied * (Total - Applied)));
+    /// <summary>From the pace so far, so only after enough work to have one.</summary>
+    public string LeftText => !IsRunning ? "–" : (_hasFolders ? Percent < 1 : Applied < 5) || Took.TotalSeconds < 2 ? "…"
+        : Clock(TimeSpan.FromSeconds(Took.TotalSeconds / Percent * (100 - Percent)));
 
     /// <summary>Why items were not changed, most common reason first.</summary>
     public string Reasons { get; private set; } = "";
@@ -200,6 +210,8 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         (Work, Applied, Total) = (kind.ToString(), 0, rows.Count);
         (_moved, _movedBytes, _totalBytes, _started, Reasons) = (0, 0, rows.Values.Sum(r => r.Bytes), DateTime.UtcNow, "");
         _order = rows.Values.Select(r => r.Path).ToList();
+        _sizes = rows.Values.Select(r => r.Bytes).ToList();
+        (_within, _hasFolders) = (0, rows.Values.Any(r => r.IsFolder));
         _clock.Tick += OnClock;
         _clock.Start();
         Result = Loc.F("optimization.progress", 0, Total);
@@ -216,15 +228,23 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
                 rows[a.Id].Report(a);
                 if (!IsRunning) return;
                 Applied++;
+                _within = 0;
                 if (a.Status == ActionStatus.Succeeded) (_moved, _movedBytes) = (_moved + 1, _movedBytes + rows[a.Id].Bytes);
                 StatsChanged();
                 if (!source.IsCancellationRequested) Result = Loc.F("optimization.progress", Applied, Total);
+            });
+            var within = new Progress<WorkProgress>(w =>
+            {
+                if (!IsRunning) return;
+                _within = w.Done;
+                StatsChanged();
             });
             var volumes = SpaceAccounting.Volumes(changes);
             var (run, before, after) = await Sta.Run(() =>
             {
                 var before = SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk);
-                var run = new CleanupExecutor(guard, history, new ShellRecycler()).Execute(changes, approved, source.Token, progress);
+                var run = new CleanupExecutor(guard, history, new ShellRecycler(within, source.Token))
+                    .Execute(changes, approved, source.Token, progress, within);
                 return (run, before, SpaceAccounting.Free(volumes, SpaceAccounting.FreeOnDisk));
             });
 
@@ -242,7 +262,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
-            Result = Loc.F("storage.scan.failed", e.Message);
+            Result = Loc.F("storage.scan.failed", ErrorText.Of(e));
         }
         finally
         {

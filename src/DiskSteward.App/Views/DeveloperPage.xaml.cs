@@ -13,16 +13,19 @@ public partial class DeveloperPage : UserControl
         InitializeComponent();
         RowMenu.On<ActionRow>(CacheList, Menu);
         RowMenu.On<ActionRow>(DockerList, Menu);
-        RowMenu.On<ProjectRow>(ProjectList, project =>
+        RowMenu.On<ProjectRow>(ProjectList, ProjectMenu);
+        RowMenu.On<ProjectRow>(ModuleList, ProjectMenu);
+        RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
+    }
+
+    private IEnumerable<MenuEntry?> ProjectMenu(ProjectRow project) =>
         [
             new(Loc.T("app.menu.reviewFolder"), async () => await ReviewAsync([DeveloperViewModel.ToCandidate(project)]), Model.IsIdle),
             RowMenu.Tick(project.IsSelected, () => project.IsSelected = !project.IsSelected, Model.IsIdle),
             null,
             .. RowMenu.Paths(project.FullPath),
             new(Loc.T("dev.projects.copyCommand"), () => RowMenu.Copy(project.Folder.RebuildCommand)),
-        ]);
-        RowMenu.On<DiskRow>(DiskList, disk => RowMenu.Paths(disk.Path));
-    }
+        ];
 
     private IEnumerable<MenuEntry?> Menu(ActionRow row)
     {
@@ -44,9 +47,10 @@ public partial class DeveloperPage : UserControl
 
     internal Task RefreshPageAsync() => Tabs.SelectedIndex switch
     {
-        1 => Model.RefreshProjectsAsync(),
-        2 => Model.CheckDockerAsync(),
-        3 => RefreshDisksAsync(),
+        1 => Model.FindModulesAsync(),
+        2 => Model.RefreshProjectsAsync(),
+        3 => Model.CheckDockerAsync(),
+        4 => RefreshDisksAsync(),
         _ => Model.MeasureAsync(),
     };
 
@@ -93,6 +97,14 @@ public partial class DeveloperPage : UserControl
         var dialog = new OpenFolderDialog();
         if (dialog.ShowDialog(Window.GetWindow(this)) == true) await Model.FindProjectsAsync(dialog.FolderName);
     }
+
+    private async void OnFindModules(object sender, RoutedEventArgs e) => await Model.FindModulesAsync();
+
+    private void OnSelectModules(object sender, RoutedEventArgs e) => Model.SelectModules(true);
+
+    private void OnSelectNoModules(object sender, RoutedEventArgs e) => Model.SelectModules(false);
+
+    private async void OnRemoveModules(object sender, RoutedEventArgs e) => await ReviewAsync(Model.SelectedModules());
 
     private async void OnReviewProjects(object sender, RoutedEventArgs e)
     {

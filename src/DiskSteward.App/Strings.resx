@@ -112,10 +112,10 @@
   <data name="detail.Missing" xml:space="preserve"><value>(the file is no longer there)</value></data>
   <data name="detail.Changed" xml:space="preserve"><value>(the file changed)</value></data>
   <data name="detail.LinkedPath" xml:space="preserve"><value>(reached through a link, left untouched)</value></data>
-  <data name="detail.RecycleUnavailable" xml:space="preserve"><value>(cannot be recycled, left untouched)</value></data>
+  <data name="detail.RecycleUnavailable" xml:space="preserve"><value>Windows would not recycle it, so it was left untouched.</value></data>
   <data name="detail.KeeperInvalid" xml:space="preserve"><value>(no verified copy would remain)</value></data>
   <data name="detail.NotApproved" xml:space="preserve"><value>(permanent deletion not approved)</value></data>
-  <data name="detail.AccessFailed" xml:space="preserve"><value>(in use or access denied)</value></data>
+  <data name="detail.AccessFailed" xml:space="preserve"><value>Windows refused, and it was left as it was.</value></data>
   <data name="dashboard.drive.free" xml:space="preserve"><value>{0} free</value></data>
   <data name="dashboard.drive.detail" xml:space="preserve"><value>{0} used of {1}</value></data>
   <data name="dashboard.cleanup.title" xml:space="preserve"><value>Clean up</value></data>
@@ -228,7 +228,7 @@
   <data name="dev.pnpm.note" xml:space="preserve"><value>This is the whole store. Clearing removes only the {0} that no project uses.</value></data>
   <data name="dev.pnpm.allUsed" xml:space="preserve"><value>Nothing to clear: your projects use every package here. Remove node_modules folders you no longer need under Project folders, then measure again.</value></data>
   <data name="kind.DeleteFolder" xml:space="preserve"><value>Delete folder permanently</value></data>
-  <data name="detail.PartlyRemoved" xml:space="preserve"><value>(only partly removed, something was in use)</value></data>
+  <data name="detail.PartlyRemoved" xml:space="preserve"><value>Only part of it was removed. Close what is using the rest and try again.</value></data>
   <data name="reason.cache" xml:space="preserve"><value>Downloaded data that can be fetched again</value></data>
   <data name="dev.review" xml:space="preserve"><value>Review...</value></data>
   <data name="dev.inUse" xml:space="preserve"><value>In use</value></data>
@@ -740,7 +740,7 @@
   <data name="app.operation.result" xml:space="preserve"><value>{0}</value></data>
   <data name="review.recycled.row" xml:space="preserve"><value>Sent to Recycle Bin</value></data>
   <data name="review.recycled.result" xml:space="preserve"><value>Sent to Recycle Bin: {0} ({2}). Not moved: {1}.</value></data>
-  <data name="review.stopping" xml:space="preserve"><value>Waiting for the current item to finish. Remaining items will be skipped.</value></data>
+  <data name="review.stopping" xml:space="preserve"><value>Stopping. The remaining items will not be changed.</value></data>
   <data name="dev.close.elevated" xml:space="preserve"><value>Close elevated session</value></data>
   <data name="scan.review" xml:space="preserve"><value>Review and delete...</value></data>
   <data name="scan.review.tip" xml:space="preserve"><value>Preview the selected items, then send them to the Recycle Bin or delete them</value></data>
@@ -964,4 +964,33 @@
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} of {1} finished, {2} of {3} downloaded</value></data>
   <data name="games.saved" xml:space="preserve"><value>Profile saved for {0}. Play applies it and starts the game.</value></data>
   <data name="games.capture.close" xml:space="preserve"><value>Finished. Press Enter to close this window</value></data>
+  <data name="detail.TooBigForBin" xml:space="preserve"><value>It is bigger than the whole Recycle Bin, so it can only be deleted permanently.</value></data>
+  <data name="dev.folder.Yarn" xml:space="preserve"><value>Yarn 1 cache</value></data>
+  <data name="dev.folder.YarnBerry" xml:space="preserve"><value>Yarn cache (version 2 and later)</value></data>
+  <data name="dev.folder.Bun" xml:space="preserve"><value>Bun cache</value></data>
+  <data name="dev.folder.note.Yarn" xml:space="preserve"><value>The next yarn install downloads packages again.</value></data>
+  <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>The next yarn install downloads packages again. Projects that run straight from this cache (Plug'n'Play) need it before they start.</value></data>
+  <data name="dev.folder.note.Bun" xml:space="preserve"><value>The next bun install downloads packages again. Files that projects still use free no space.</value></data>
+  <data name="dev.modules.guide" xml:space="preserve"><value>Finds the node_modules of npm, pnpm, Yarn and Bun projects on this PC. Only projects with a lockfile are listed, so you can install the same versions again. pnpm and Bun share files between projects, so removing one copy can free less than its size.</value></data>
+  <data name="dev.modules.find" xml:space="preserve"><value>Find node__modules</value></data>
+  <data name="dev.modules.remove" xml:space="preserve"><value>Remove selected...</value></data>
+  <data name="dev.modules.searching" xml:space="preserve"><value>Looking for node_modules on this PC...</value></data>
+  <data name="dev.modules.empty" xml:space="preserve"><value>Find every node_modules folder on this PC. Nothing is removed until you review it.</value></data>
+  <data name="dev.modules.none" xml:space="preserve"><value>No node_modules found in projects with a lockfile. Look for others under Project folders.</value></data>
+  <data name="dev.modules.summary" xml:space="preserve"><value>Found: {0} ({1}). Selected: {2} ({3}).</value></data>
+  <data name="detail.BinTurnedOff" xml:space="preserve"><value>The Recycle Bin is turned off for this drive, so it can only be deleted permanently.</value></data>
+  <data name="detail.NoBinOnDrive" xml:space="preserve"><value>This drive has no Recycle Bin, so it can only be deleted permanently.</value></data>
+  <data name="detail.FolderBusy" xml:space="preserve"><value>Something in this folder is probably open. Close editors, terminals and dev servers that use it, then try again.</value></data>
+  <data name="detail.AccessDenied" xml:space="preserve"><value>Windows denied access. Check its permissions.</value></data>
+  <data name="detail.WriteProtected" xml:space="preserve"><value>The drive is write-protected.</value></data>
+  <data name="detail.PathTooLong" xml:space="preserve"><value>The path is too long for Windows.</value></data>
+  <data name="detail.DriveGone" xml:space="preserve"><value>The drive is not connected or not ready.</value></data>
+  <data name="detail.DriveError" xml:space="preserve"><value>Windows could not read or write the drive. Back up what matters and check the drive for errors.</value></data>
+  <data name="detail.BlockedByAntivirus" xml:space="preserve"><value>Your antivirus blocked it.</value></data>
+  <data name="detail.CloudUnavailable" xml:space="preserve"><value>The cloud service that keeps this file did not respond. Check that its app is running and signed in.</value></data>
+  <data name="error.timeout" xml:space="preserve"><value>It took too long and was stopped.</value></data>
+  <data name="error.network" xml:space="preserve"><value>There was no answer from the internet. Check your connection and try again.</value></data>
+  <data name="error.noSpace" xml:space="preserve"><value>There is not enough free space on the drive.</value></data>
+  <data name="error.missing" xml:space="preserve"><value>Something it needs was not found. {0}</value></data>
+  <data name="detail.StoppedPartway" xml:space="preserve"><value>You stopped it partway. What was already deleted is gone, and the rest is still there.</value></data>
 </root>

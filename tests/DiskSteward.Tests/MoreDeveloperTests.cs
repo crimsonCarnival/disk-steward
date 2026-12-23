@@ -207,6 +207,20 @@ public sealed class MoreDeveloperTests : IDisposable
         Assert.Equal(["toolchain uninstall nightly-x86_64"], runner.Calls);
     }
 
+    [Theory]
+    [InlineData(Environment.SpecialFolder.LocalApplicationData, @"Yarn\Cache")]
+    [InlineData(Environment.SpecialFolder.LocalApplicationData, @"Yarn\Berry\cache")]
+    [InlineData(Environment.SpecialFolder.UserProfile, @".bun\install\cache")]
+    public void Yarn_and_Bun_caches_are_listed_but_nothing_beside_them(Environment.SpecialFolder root, string folder)
+    {
+        var path = Path.Combine(Environment.GetFolderPath(root), folder);
+        var guard = PathGuard.ForCurrentUser();
+
+        Assert.Contains(KnownCaches.ForCurrentUser(), c => c.Path == path);
+        Assert.True(guard.IsKnownFolder(path));
+        Assert.False(guard.IsKnownFolder(Path.GetDirectoryName(path)!)); // Yarn\Data and .bun hold installed programs.
+    }
+
     [Fact]
     public void The_fixed_cache_folders_are_allowed_by_the_real_guard()
     {

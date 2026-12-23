@@ -194,7 +194,7 @@ public sealed class GamesViewModel : Observable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             _searched = true;
-            Say("tasks.failed", e.Message);
+            Say("tasks.failed", ErrorText.Of(e));
         }
         finally
         {
@@ -284,7 +284,7 @@ public sealed class GamesViewModel : Observable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Say("system.failed", e.Message);
+            Say("system.failed", ErrorText.Of(e));
         }
         finally
         {
@@ -396,7 +396,7 @@ public sealed class GamesViewModel : Observable
         }
         catch (System.ComponentModel.Win32Exception e)
         {
-            Say("tasks.failed", e.Message);
+            Say("tasks.failed", ErrorText.Of(e));
         }
         return false;
     }
@@ -424,7 +424,7 @@ public sealed class GamesViewModel : Observable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Say("tasks.failed", e.Message);
+            Say("tasks.failed", ErrorText.Of(e));
             return null;
         }
     }

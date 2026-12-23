@@ -189,14 +189,14 @@ internal static class Renderer
             case IReadOnlyList<RunRecord> runs: History(runs, output, t, limit ?? 50); break;
             case RunRecord run: Run(run, output, t); break;
             case ChangePreview { Change: var c }:
-                Planned(c.Kind == ChangeKind.Move ? "Move" : "Send to the Recycle Bin", c.Path, c.Destination, c.Expected.Length, output, t);
+                Planned(c.Kind == ChangeKind.Move ? "Move" : "Send to the Recycle Bin", c.Path, c.Destination, c.Kind == ChangeKind.RecycleFolder ? NativeFile.SizeOf(c.Path) : c.Expected.Length, output, t);
                 break;
             case UndoPreview { Action: var a }:
                 Planned("Restore", a.Kind == ChangeKind.Move ? a.Destination! : a.Path, a.Kind == ChangeKind.Move ? a.Path : null,
                     a.Expected.Length, output, t);
                 break;
             case ActionRecord done:
-                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}");
+                output.WriteLine($"{Words(done.Status.ToString())}{(done.Detail == ActionDetail.None ? "" : ": " + Words(done.Detail.ToString()))}  {done.Path}{(done.Note is null ? "" : "  " + done.Note)}");
                 break;
             case IReadOnlyList<RecommendationReport> reports: Recommendations(reports, output, t, limit ?? 10); break;
             case ResourceSample sample: Monitor(sample, output, t); break;
@@ -236,7 +236,7 @@ internal static class Renderer
                     (run.Completed ? "" : "  " + t.Warn("interrupted")));
         Table(run.Actions.Select(a => (object)new
         {
-            Action = a.Id, a.Kind, a.Status, Detail = a.Detail == ActionDetail.None ? "" : Words(a.Detail.ToString()),
+            Action = a.Id, a.Kind, a.Status, Detail = (a.Detail == ActionDetail.None ? "" : Words(a.Detail.ToString())) + (a.Note is null ? "" : " " + a.Note),
             CanUndo = run.Completed && Undoable(a), a.Path,
         }).ToList(), o, t, 1);
         foreach (var a in run.Actions.Where(a => a.Destination is not null))

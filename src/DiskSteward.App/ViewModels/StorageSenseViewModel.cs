@@ -113,7 +113,7 @@ public sealed class StorageSenseViewModel : Observable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Message = Loc.F("system.failed", e.Message);
+            Message = Loc.F("system.failed", ErrorText.Of(e));
         }
     }
 
@@ -145,7 +145,7 @@ public sealed class StorageSenseViewModel : Observable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Message = Loc.F("system.failed", e.Message);
+            Message = Loc.F("system.failed", ErrorText.Of(e));
         }
         finally
         {

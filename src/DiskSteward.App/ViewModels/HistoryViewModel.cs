@@ -27,7 +27,7 @@ public sealed record HistoryRow(RunRecord Run, ActionRecord Action)
         : IsMaintenance ? ""
         : System.IO.Path.GetDirectoryName(Action.Path)
         + (Action.Destination is { } to ? " → " + System.IO.Path.GetDirectoryName(to) : "");
-    public string Outcome => $"{Loc.T($"status.{Action.Status}")} {Loc.T($"detail.{Action.Detail}")}".Trim();
+    public string Outcome => ErrorText.Of(Action);
 
     // Checked when the list is built: Windows may have emptied or purged the bin since.
     private readonly bool _inBin = UndoService.StillInBin(Action);

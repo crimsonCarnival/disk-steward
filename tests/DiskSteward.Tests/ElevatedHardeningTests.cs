@@ -105,6 +105,59 @@ public sealed class ElevatedHardeningTests : IDisposable
     }
 
     /// <summary>Swaps the approved file for another one at the last moment, then "recycles" what is at the path.</summary>
+    [Fact]
+    public void An_occupied_folder_cannot_be_made_a_link_and_is_left_empty()
+    {
+        var folder = Directory.CreateDirectory(_tree.At("bin")).FullName;
+        var target = Directory.CreateDirectory(_tree.At("elsewhere")).FullName;
+
+        using (var occupied = NativeFile.Occupy(folder))
+        {
+            Assert.NotNull(occupied);
+            Assert.False(InPlaceJunction.TrySet(folder, target));
+        }
+        Assert.Empty(Directory.GetFileSystemEntries(folder));
+
+        Assert.True(InPlaceJunction.TrySet(folder, target)); // Only the held file stood in the way.
+        using (var behindLink = NativeFile.Occupy(folder)) Assert.Null(behindLink);
+        Directory.Delete(folder); // The link only: cleaning up the tree cannot remove it.
+        Assert.Empty(Directory.GetFileSystemEntries(target));
+    }
+
+    [Fact]
+    public void A_folder_made_a_link_while_it_is_emptied_deletes_nothing_behind_the_link()
+    {
+        _tree.File(@"chosen\a.txt");
+        _tree.File(@"chosen\b.txt");
+        var outside = _tree.File(@"elsewhere\b.txt");
+        var swapped = false;
+
+        var error = Record.Exception(() => SafeDelete.Tree(_tree.At("chosen"), _ =>
+        {
+            if (swapped) return;
+            File.Move(_tree.At(@"chosen\b.txt"), _tree.At("b.txt"));
+            swapped = InPlaceJunction.TrySet(_tree.At("chosen"), _tree.At("elsewhere"));
+        }));
+
+        Directory.Delete(_tree.At("chosen")); // The link only: cleaning up the tree cannot remove it.
+        Assert.True(swapped); // Otherwise this test would prove nothing.
+        Assert.IsType<IOException>(error);
+        Assert.True(File.Exists(outside));
+    }
+
+    [Fact]
+    public void Read_only_files_and_folders_are_deleted_and_their_sizes_reported()
+    {
+        new FileInfo(_tree.File(@"chosen\sub\a.txt", 100)).IsReadOnly = true;
+        File.SetAttributes(_tree.At(@"chosen\sub"), FileAttributes.Directory | FileAttributes.ReadOnly);
+        long bytes = 0;
+
+        SafeDelete.Tree(_tree.At("chosen"), size => bytes += size);
+
+        Assert.False(Directory.Exists(_tree.At("chosen")));
+        Assert.Equal(100, bytes);
+    }
+
     private sealed class SwappingRecycler(string bin) : IRecycler
     {
         public RecycleResult Recycle(string path)

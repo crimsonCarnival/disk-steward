@@ -112,10 +112,10 @@
   <data name="detail.Missing" xml:space="preserve"><value>(el archivo ya no está)</value></data>
   <data name="detail.Changed" xml:space="preserve"><value>(el archivo cambió)</value></data>
   <data name="detail.LinkedPath" xml:space="preserve"><value>(se llega a través de un vínculo, no se tocó)</value></data>
-  <data name="detail.RecycleUnavailable" xml:space="preserve"><value>(no se puede reciclar, no se tocó)</value></data>
+  <data name="detail.RecycleUnavailable" xml:space="preserve"><value>Windows no quiso reciclarlo, así que no se tocó.</value></data>
   <data name="detail.KeeperInvalid" xml:space="preserve"><value>(no quedaría ninguna copia verificada)</value></data>
   <data name="detail.NotApproved" xml:space="preserve"><value>(eliminación definitiva no aprobada)</value></data>
-  <data name="detail.AccessFailed" xml:space="preserve"><value>(en uso o acceso denegado)</value></data>
+  <data name="detail.AccessFailed" xml:space="preserve"><value>Windows lo rechazó y quedó como estaba.</value></data>
   <data name="dashboard.drive.free" xml:space="preserve"><value>{0} libres</value></data>
   <data name="dashboard.drive.detail" xml:space="preserve"><value>{0} usados de {1}</value></data>
   <data name="dashboard.cleanup.title" xml:space="preserve"><value>Limpieza</value></data>
@@ -228,7 +228,7 @@
   <data name="dev.pnpm.note" xml:space="preserve"><value>Este es el almacén completo. La limpieza solo quita los {0} que ningún proyecto usa.</value></data>
   <data name="dev.pnpm.allUsed" xml:space="preserve"><value>Nada que limpiar: tus proyectos usan todos los paquetes. Quita las carpetas node_modules que ya no necesites en Carpetas de proyectos y vuelve a medir.</value></data>
   <data name="kind.DeleteFolder" xml:space="preserve"><value>Eliminar carpeta definitivamente</value></data>
-  <data name="detail.PartlyRemoved" xml:space="preserve"><value>(eliminada solo en parte, algo estaba en uso)</value></data>
+  <data name="detail.PartlyRemoved" xml:space="preserve"><value>Solo se quitó una parte. Cierra lo que usa el resto e inténtalo de nuevo.</value></data>
   <data name="reason.cache" xml:space="preserve"><value>Datos descargados que se pueden volver a obtener</value></data>
   <data name="dev.review" xml:space="preserve"><value>Revisar...</value></data>
   <data name="dev.inUse" xml:space="preserve"><value>En uso</value></data>
@@ -740,7 +740,7 @@
   <data name="app.operation.result" xml:space="preserve"><value>{0}</value></data>
   <data name="review.recycled.row" xml:space="preserve"><value>Enviado a la Papelera</value></data>
   <data name="review.recycled.result" xml:space="preserve"><value>Enviados a la Papelera: {0} ({2}). Sin mover: {1}.</value></data>
-  <data name="review.stopping" xml:space="preserve"><value>Esperando a que termine el elemento actual. Se omitirán los restantes.</value></data>
+  <data name="review.stopping" xml:space="preserve"><value>Deteniendo. Los elementos restantes no se cambiarán.</value></data>
   <data name="dev.close.elevated" xml:space="preserve"><value>Cerrar sesión elevada</value></data>
   <data name="scan.review" xml:space="preserve"><value>Revisar y eliminar...</value></data>
   <data name="scan.review.tip" xml:space="preserve"><value>Revisa los elementos seleccionados y luego envíalos a la Papelera o elimínalos</value></data>
@@ -964,4 +964,33 @@
   <data name="drivers.summary.installing" xml:space="preserve"><value>{0} de {1} terminados, {2} de {3} descargados</value></data>
   <data name="games.saved" xml:space="preserve"><value>Perfil guardado para {0}. Jugar lo aplica e inicia el juego.</value></data>
   <data name="games.capture.close" xml:space="preserve"><value>Terminado. Pulsa Intro para cerrar esta ventana</value></data>
+  <data name="detail.TooBigForBin" xml:space="preserve"><value>Es más grande que toda la Papelera de reciclaje, así que solo se puede eliminar permanentemente.</value></data>
+  <data name="dev.folder.Yarn" xml:space="preserve"><value>Caché de Yarn 1</value></data>
+  <data name="dev.folder.YarnBerry" xml:space="preserve"><value>Caché de Yarn (versión 2 y posteriores)</value></data>
+  <data name="dev.folder.Bun" xml:space="preserve"><value>Caché de Bun</value></data>
+  <data name="dev.folder.note.Yarn" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes.</value></data>
+  <data name="dev.folder.note.YarnBerry" xml:space="preserve"><value>El próximo yarn install volverá a descargar los paquetes. Los proyectos que se ejecutan directamente desde esta caché (Plug'n'Play) lo necesitan antes de arrancar.</value></data>
+  <data name="dev.folder.note.Bun" xml:space="preserve"><value>El próximo bun install volverá a descargar los paquetes. Los archivos que aún usan los proyectos no liberan espacio.</value></data>
+  <data name="dev.modules.guide" xml:space="preserve"><value>Encuentra los node_modules de proyectos de npm, pnpm, Yarn y Bun en este equipo. Solo aparecen proyectos con archivo de bloqueo (lockfile), para que puedas reinstalar las mismas versiones. pnpm y Bun comparten archivos entre proyectos, así que quitar una copia puede liberar menos que su tamaño.</value></data>
+  <data name="dev.modules.find" xml:space="preserve"><value>Buscar node__modules</value></data>
+  <data name="dev.modules.remove" xml:space="preserve"><value>Quitar seleccionados...</value></data>
+  <data name="dev.modules.searching" xml:space="preserve"><value>Buscando node_modules en este equipo...</value></data>
+  <data name="dev.modules.empty" xml:space="preserve"><value>Encuentra todas las carpetas node_modules de este equipo. No se quita nada hasta que lo revises.</value></data>
+  <data name="dev.modules.none" xml:space="preserve"><value>No se encontraron node_modules en proyectos con lockfile. Busca otros en Carpetas de proyectos.</value></data>
+  <data name="dev.modules.summary" xml:space="preserve"><value>Encontradas: {0} ({1}). Seleccionadas: {2} ({3}).</value></data>
+  <data name="detail.BinTurnedOff" xml:space="preserve"><value>La Papelera de reciclaje está desactivada en esta unidad, así que solo se puede eliminar permanentemente.</value></data>
+  <data name="detail.NoBinOnDrive" xml:space="preserve"><value>Esta unidad no tiene Papelera de reciclaje, así que solo se puede eliminar permanentemente.</value></data>
+  <data name="detail.FolderBusy" xml:space="preserve"><value>Probablemente haya algo abierto en esta carpeta. Cierra los editores, terminales y servidores de desarrollo que la usen e inténtalo de nuevo.</value></data>
+  <data name="detail.AccessDenied" xml:space="preserve"><value>Windows denegó el acceso. Revisa sus permisos.</value></data>
+  <data name="detail.WriteProtected" xml:space="preserve"><value>La unidad está protegida contra escritura.</value></data>
+  <data name="detail.PathTooLong" xml:space="preserve"><value>La ruta es demasiado larga para Windows.</value></data>
+  <data name="detail.DriveGone" xml:space="preserve"><value>La unidad no está conectada o no está lista.</value></data>
+  <data name="detail.DriveError" xml:space="preserve"><value>Windows no pudo leer o escribir en la unidad. Haz una copia de lo importante y comprueba si la unidad tiene errores.</value></data>
+  <data name="detail.BlockedByAntivirus" xml:space="preserve"><value>Tu antivirus lo bloqueó.</value></data>
+  <data name="detail.CloudUnavailable" xml:space="preserve"><value>El servicio en la nube que guarda este archivo no respondió. Comprueba que su aplicación esté abierta y con la sesión iniciada.</value></data>
+  <data name="error.timeout" xml:space="preserve"><value>Tardó demasiado y se detuvo.</value></data>
+  <data name="error.network" xml:space="preserve"><value>No hubo respuesta de internet. Revisa tu conexión e inténtalo de nuevo.</value></data>
+  <data name="error.noSpace" xml:space="preserve"><value>No hay suficiente espacio libre en la unidad.</value></data>
+  <data name="error.missing" xml:space="preserve"><value>No se encontró algo que necesita. {0}</value></data>
+  <data name="detail.StoppedPartway" xml:space="preserve"><value>Lo detuviste a medias. Lo que ya se eliminó no se puede recuperar y el resto sigue ahí.</value></data>
 </root>

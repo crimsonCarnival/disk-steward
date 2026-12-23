@@ -141,7 +141,7 @@ public sealed class AppsViewModel(bool elevated) : WorkingViewModel
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
-            Say("apps.failed", row.Name, e.Message);
+            Say("apps.failed", row.Name, ErrorText.Of(e));
         }
         catch (OperationCanceledException)
         {

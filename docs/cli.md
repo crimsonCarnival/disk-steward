@@ -56,6 +56,7 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `old DIR [--months N] [--limit N]` | Files last modified over N months ago (default 6). |
 | `recommendations [--limit N]` | Preview stale temporary files, dumps and old installers, with the largest files of each. |
 | `projects DIR` | Generated project folders, sizes and rebuild commands. |
+| `node-modules [DIR]` | node_modules of projects with a lockfile, on all fixed drives or under DIR, largest first. |
 | `caches` | Known cache locations for this user. |
 | `ai [DIR]` | AI file metadata in the profile and optional project tree. |
 | `snapshots` | List saved desktop scans. |
@@ -72,9 +73,9 @@ PowerShell expands `"$HOME\Downloads"`. Command Prompt expands `"%USERPROFILE%\D
 | `frames CSV EXE` | PresentMon statistics for one executable name. |
 | `bin` | Recycle Bin item count and size. |
 | `history [RUN] [--limit N]` | Shared desktop runs, newest first, or every action of one run. |
-| `recycle FILE [--apply]` | Preview recycling one file. Windows may purge items when space is low. |
+| `recycle PATH [--apply]` | Preview recycling one file, generated project folder or known cache. Windows may purge items when space is low. |
 | `move FILE DIR [--keep-both] [--apply]` | Preview a verified move to another drive. |
-| `undo RUN [ACTION] [--apply]` | Preview restoring one file action. ACTION is needed only when the run has several to undo. |
+| `undo RUN [ACTION] [--apply]` | Preview restoring one file or folder action. ACTION is needed only when the run has several to undo. |
 | `help [COMMAND]` | Print all usage lines and examples or show help for COMMAND. |
 
 ## Flags and arguments
@@ -163,7 +164,7 @@ disksteward undo last
 
 Close the main desktop window and use a non-administrator terminal to apply changes. Each invocation plans again against current files. Preview does not reserve a name or guarantee success. Moves require another drive and verify the copy before removing the source. Recycling requires a fixed drive. The CLI refuses known insufficient bin room, but capacity can be unknown and Windows can purge files. Keep backups. There is no permanent-delete flag.
 
-Undo accepts an eligible move or recycled file in a completed run. An occupied original path, changed destination or missing bin item can prevent recovery. Use desktop History for folder and setting actions or interrupted runs.
+Undo accepts an eligible move or recycled file or folder in a completed run. An occupied original path, changed destination or missing bin item can prevent recovery. Use desktop History for setting actions or interrupted runs.
 
 ## Exit codes
 

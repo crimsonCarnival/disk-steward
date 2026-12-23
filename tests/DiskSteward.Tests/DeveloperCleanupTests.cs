@@ -62,6 +62,88 @@ public sealed class DeveloperCleanupTests : IDisposable
         Assert.True(found[2].Bytes >= 100);
     }
 
+    [Theory]
+    [InlineData("package-lock.json", "npm install")]
+    [InlineData("pnpm-lock.yaml", "pnpm install")]
+    [InlineData("yarn.lock", "yarn install")]
+    [InlineData("bun.lock", "bun install")]
+    [InlineData("bun.lockb", "bun install")]
+    public void The_rebuild_command_uses_the_tool_whose_lockfile_is_nearest(string lockfile, string command)
+    {
+        _tree.File(@"repo\.git\HEAD");
+        _tree.File(@"repo\" + lockfile);
+        _tree.File(@"repo\packages\ui\package.json"); // A workspace has no lockfile of its own.
+        _tree.File(@"repo\packages\ui\node_modules\a.js");
+        _tree.File(@"repo\tools\own\package.json");
+        _tree.File(@"repo\tools\own\yarn.lock");
+        _tree.File(@"repo\tools\own\node_modules\a.js");
+
+        var found = ProjectFinder.Find(_tree.Root, _guard).OrderBy(f => f.Path).ToList();
+
+        Assert.Equal([command, "yarn install"], found.Select(f => f.RebuildCommand));
+    }
+
+    [Fact]
+    public void Node_modules_are_found_everywhere_except_in_programs_and_tool_folders()
+    {
+        void Project(string folder, string? lockfile, int size)
+        {
+            _tree.File(folder + @"\package.json");
+            _tree.File(folder + @"\node_modules\dep\index.js", size);
+            _tree.File(folder + @"\node_modules\dep\node_modules\inner\package.json");
+            if (lockfile is not null) _tree.File(folder + @"\" + lockfile);
+        }
+        Project(@"home\dev\small", "bun.lock", 100);
+        Project(@"home\dev\large", "pnpm-lock.yaml", 5000);
+        Project(@"home\dev\large\.worktrees\copy", "yarn.lock", 1000); // Only the profile's own dot folders are skipped.
+        Project(@"code\resources\app", null, 300); // An installed program: no lockfile.
+        Project(@"home\.vscode\extensions\ext", "package-lock.json", 300);
+        Project(@"protected\tool", "package-lock.json", 300);
+        Project(@"elsewhere", "package-lock.json", 300);
+        _tree.Junction(@"home\dev\linked", _tree.At("elsewhere"));
+
+        var found = ProjectFinder.NodeModules([_tree.At("home"), _tree.At("code"), _tree.At("protected")], _tree.At("home"), _guard);
+
+        Assert.Equal([(@"home\dev\large\node_modules", "pnpm install"), (@"home\dev\large\.worktrees\copy\node_modules", "yarn install"),
+            (@"home\dev\small\node_modules", "bun install")],
+            found.Select(f => (Path.GetRelativePath(_tree.Root, f.Path), f.RebuildCommand)));
+    }
+
+    [Fact]
+    public void A_folder_kept_by_a_running_program_names_the_program()
+    {
+        _tree.File(@"web\package.json");
+        var program = _tree.File(@"web\node_modules\tool\bin\sleeper.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), program, overwrite: true);
+        using var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(program, "-n 60 127.0.0.1")
+        {
+            CreateNoWindow = true, WorkingDirectory = Path.GetTempPath(),
+        })!;
+        try
+        {
+            var action = Recycle(_tree.At(@"web\node_modules")).Actions[0];
+
+            Assert.Equal((ActionStatus.Failed, ActionDetail.InUse), (action.Status, action.Detail));
+            Assert.Equal($"sleeper.exe: {program}", action.Note);
+        }
+        finally
+        {
+            running.Kill();
+            running.WaitForExit();
+        }
+    }
+
+    [Fact]
+    public void A_lockfile_outside_the_repository_says_nothing_about_a_project_in_it()
+    {
+        _tree.File("yarn.lock");
+        _tree.File(@"repo\.git\HEAD");
+        _tree.File(@"repo\package.json");
+        _tree.File(@"repo\node_modules\a.js");
+
+        Assert.Equal("npm install", Assert.Single(ProjectFinder.Find(_tree.Root, _guard)).RebuildCommand);
+    }
+
     [Fact]
     public void Last_activity_ignores_the_folders_being_removed()
     {
@@ -146,9 +228,88 @@ public sealed class DeveloperCleanupTests : IDisposable
 
         var run = Recycle(_tree.At(@"web\node_modules"));
 
-        Assert.Equal((ActionStatus.Failed, ActionDetail.AccessFailed), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.Equal((ActionStatus.Failed, ActionDetail.InUse), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.EndsWith(": " + open, run.Actions[0].Note); // Names the program, then the file.
         Assert.True(File.Exists(open));
         Assert.True(File.Exists(deep));
+    }
+
+    [Fact]
+    public async Task The_folder_an_undo_restores_into_cannot_be_swapped_while_it_retries()
+    {
+        var name = Path.GetFileName(FilesInModules(1)[0]);
+        var run = Recycle(_tree.At(@"web\node_modules"));
+        Directory.Delete(_tree.At("web"), recursive: true); // Undo creates it again, which shows when it has begun.
+        using var held = new FileStream(Path.Combine(run.Actions[0].RecycledPath!, "pkg0", name), FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+
+        var undo = Task.Run(() => new UndoService(_guard, _history, _sid).Undo(run, run.Actions[0]));
+        Assert.True(SpinWait.SpinUntil(() => Directory.Exists(_tree.At("web")), TimeSpan.FromSeconds(10)));
+        await Task.Delay(100);
+        var becameLink = InPlaceJunction.TrySet(_tree.At("web"), Directory.CreateDirectory(_tree.At("elsewhere")).FullName);
+        var swap = Record.Exception(() => Directory.Move(_tree.At("web"), _tree.At("moved")));
+        await undo;
+
+        Assert.False(becameLink);
+        Assert.IsAssignableFrom<IOException>(swap);
+        Assert.Empty(Directory.GetFileSystemEntries(_tree.At("web"))); // Nothing used to hold it is left behind.
+        Assert.Equal(ActionStatus.UndoConflict, run.Actions[0].Status);
+    }
+
+    /// <summary>Reports on the calling thread, unlike <see cref="Progress{T}"/>.</summary>
+    private sealed class Now(Action act) : IProgress<WorkProgress>
+    {
+        public void Report(WorkProgress value) => act();
+    }
+
+    private List<string> FilesInModules(int count)
+    {
+        _tree.File(@"web\package.json");
+        return Enumerable.Range(0, count).Select(i => _tree.File($@"web\node_modules\pkg{i}\index.js", 100)).ToList();
+    }
+
+    [Fact]
+    public void Canceling_a_permanent_folder_delete_stops_within_the_folder_and_says_so()
+    {
+        var files = FilesInModules(20);
+        _tree.File(@"api\package.json");
+        var next = _tree.File(@"api\node_modules\a.js");
+        ProposedChange[] changes = [.. new[] { @"web\node_modules", @"api\node_modules" }
+            .Select(f => ProposedChange.TryCreate(_tree.At(f), ChangeKind.DeleteFolder, "selected")!)];
+        using var source = new CancellationTokenSource();
+
+        var run = new CleanupExecutor(_guard, _history, new ShellRecycler())
+            .Execute(changes, changes.Select(c => c.Id).ToHashSet(), source.Token, within: new Now(source.Cancel));
+
+        Assert.Equal([(ActionStatus.RecoveryNeeded, ActionDetail.StoppedPartway), (ActionStatus.Canceled, ActionDetail.None)],
+            run.Actions.Select(a => (a.Status, a.Detail)));
+        Assert.Equal(19, files.Count(File.Exists));
+        Assert.True(File.Exists(next));
+    }
+
+    [Fact]
+    public void Canceling_while_a_folder_is_measured_leaves_it_whole()
+    {
+        var files = FilesInModules(20);
+        using var source = new CancellationTokenSource();
+
+        var run = new CleanupExecutor(_guard, _history, new ShellRecycler(new Now(source.Cancel), source.Token))
+            .Execute([ProposedChange.TryCreate(_tree.At(@"web\node_modules"), ChangeKind.RecycleFolder, "selected")!], new HashSet<Guid>(), source.Token);
+
+        Assert.Equal((ActionStatus.Canceled, ActionDetail.None), (run.Actions[0].Status, run.Actions[0].Detail));
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+    }
+
+    [Fact]
+    public async Task A_folder_with_a_file_open_for_only_a_moment_is_still_recycled()
+    {
+        var held = new FileStream(FilesInModules(2)[0], FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var release = Task.Run(async () => { await Task.Delay(200); held.Dispose(); });
+
+        var run = Recycle(_tree.At(@"web\node_modules"));
+        await release;
+
+        Assert.Equal((ActionStatus.Succeeded, ActionDetail.None), (run.Actions[0].Status, run.Actions[0].Detail));
     }
 
     [Fact]

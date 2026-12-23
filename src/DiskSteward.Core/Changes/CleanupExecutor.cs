@@ -8,8 +8,9 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
     private static readonly SemaphoreSlim OneRunAtATime = new(1);
     private readonly FileMover _mover = mover ?? new FileMover(new StreamCopier());
 
+    /// <param name="within">Bytes deleted so far of the folder being deleted.</param>
     public RunRecord Execute(IReadOnlyList<ProposedChange> changes, IReadOnlySet<Guid> approvedPermanentDeletes,
-        CancellationToken ct = default, IProgress<ActionRecord>? progress = null)
+        CancellationToken ct = default, IProgress<ActionRecord>? progress = null, IProgress<WorkProgress>? within = null)
     {
         OneRunAtATime.Wait(CancellationToken.None);
         try
@@ -30,7 +31,7 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
                 var action = run.Actions[i];
                 (action.Status, action.Detail) = ct.IsCancellationRequested
                     ? (ActionStatus.Canceled, ActionDetail.None)
-                    : Apply(changes[i], action, targets, approvedPermanentDeletes, ct);
+                    : Apply(changes[i], action, targets, approvedPermanentDeletes, within, ct);
                 history.Update(run.Id, action);
                 progress?.Report(action);
             }
@@ -45,7 +46,7 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
     }
 
     private (ActionStatus, ActionDetail) Apply(ProposedChange change, ActionRecord action,
-        HashSet<string> targets, IReadOnlySet<Guid> approvedPermanentDeletes, CancellationToken ct)
+        HashSet<string> targets, IReadOnlySet<Guid> approvedPermanentDeletes, IProgress<WorkProgress>? within, CancellationToken ct)
     {
         if (change.Kind is ChangeKind.PermanentDelete or ChangeKind.DeleteFolder && !approvedPermanentDeletes.Contains(change.Id))
             return (ActionStatus.Skipped, ActionDetail.NotApproved);
@@ -64,11 +65,11 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
             // Folders may only go through their own kinds, and only listed caches or ones a project rule names.
             var isFolder = Directory.Exists(change.Path);
             var folderKind = change.Kind is ChangeKind.RecycleFolder or ChangeKind.DeleteFolder;
-            if (isFolder != folderKind || isFolder && !IsRemovableFolder(change.Path))
+            if (isFolder != folderKind || isFolder && !IsRemovableFolder(guard, change.Path))
                 return (ActionStatus.Skipped, ActionDetail.NotRecognized);
 
 
-            if (change.Keeper is not { } keeper) return Remove(change, action, ct);
+            if (change.Keeper is not { } keeper) return Remove(change, action, within, ct);
 
             // Hold the keeper open so it cannot change or vanish while its duplicate is removed.
             if (targets.Contains(keeper.Path)) return (ActionStatus.Skipped, ActionDetail.KeeperInvalid);
@@ -78,17 +79,43 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
                 || DuplicateFinder.Hash(keeper.Path) != DuplicateFinder.Hash(change.Path))
                 return (ActionStatus.Skipped, ActionDetail.KeeperInvalid);
 
-            return Remove(change, action, ct);
+            return Remove(change, action, within, ct);
         }
-        catch (Win32Exception e) when (e.NativeErrorCode is 2 or 3)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return (ActionStatus.Stale, ActionDetail.Missing);
+            return (ActionStatus.Canceled, ActionDetail.None);
         }
-        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException
-            or ArgumentException or System.Runtime.InteropServices.COMException)
+        // Whatever goes wrong with one item is reported on that item, and the rest of the run continues.
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
-            return (ActionStatus.Failed, NeedsAdministrator(change.Path) ? ActionDetail.NeedsAdministrator : ActionDetail.AccessFailed);
+            return Explain(e, change.Path, action, ct);
         }
+    }
+
+    private static (ActionStatus, ActionDetail) Explain(Exception error, string path, ActionRecord action, CancellationToken ct)
+    {
+        var why = Failures.Of(error);
+        // A missing path that is still there means something inside it vanished meanwhile.
+        if (why == ActionDetail.Missing && !Path.Exists(path)) return (ActionStatus.Stale, why);
+        if (why is ActionDetail.AccessDenied or ActionDetail.InUse) return (ActionStatus.Failed, Refused(path, why, action, ct));
+        if (why is ActionDetail.AccessFailed or ActionDetail.Missing)
+            (why, action.Note) = (ActionDetail.AccessFailed, error.Message.Trim());
+        return (ActionStatus.Failed, why);
+    }
+
+    /// <summary>
+    /// Windows answers "access denied" both for missing rights and for a folder with something open in it, so this
+    /// looks which one it is. <paramref name="otherwise"/> when neither shows.
+    /// </summary>
+    private static ActionDetail Refused(string path, ActionDetail otherwise, ActionRecord action, CancellationToken ct)
+    {
+        if (NeedsAdministrator(path)) return ActionDetail.NeedsAdministrator;
+        if (Blockers.Find(path, ct) is { } blocker)
+        {
+            action.Note = blocker;
+            return ActionDetail.InUse;
+        }
+        return otherwise == ActionDetail.AccessDenied && Directory.Exists(path) ? ActionDetail.FolderBusy : otherwise;
     }
 
     /// <summary>
@@ -117,12 +144,14 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         }
     }
 
-    private bool IsRemovableFolder(string path) =>
+    /// <summary>A listed cache, or a folder a project's own tools recreate. No other folder is removed as a whole.</summary>
+    public static bool IsRemovableFolder(PathGuard guard, string path) =>
         guard.IsKnownFolder(path)
             ? !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)
             : ProjectRules.IsArtifact(path);
 
-    private (ActionStatus, ActionDetail) Remove(ProposedChange change, ActionRecord action, CancellationToken ct)
+    private (ActionStatus, ActionDetail) Remove(ProposedChange change, ActionRecord action,
+        IProgress<WorkProgress>? within, CancellationToken ct)
     {
         if (change.Kind == ChangeKind.PermanentDelete)
         {
@@ -136,9 +165,16 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
 
         if (change.Kind == ChangeKind.DeleteFolder)
         {
-            try { SafeDelete.Tree(change.Path); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            var meter = new WorkMeter(within, 0);
+            var any = false;
+            try { SafeDelete.Tree(change.Path, size => { any = true; meter.Add(size); }, ct); }
+            catch (OperationCanceledException) when (any)
             {
+                return (ActionStatus.RecoveryNeeded, ActionDetail.StoppedPartway);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
+            {
+                action.Note = Blockers.Find(change.Path, ct) ?? e.Message.Trim();
                 return (ActionStatus.RecoveryNeeded, ActionDetail.PartlyRemoved);
             }
             return (ActionStatus.Succeeded, ActionDetail.None);
@@ -167,9 +203,11 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
         var result = recycler.Recycle(change.Path);
         // The shell gives the same failure for a file it may not delete, or another program holds open, as for a refused bin.
         if (!result.Recycled)
-            return (ActionStatus.Failed, NeedsAdministrator(change.Path) ? ActionDetail.NeedsAdministrator
-                : change.Kind == ChangeKind.Recycle && IsInUse(change.Path) ? ActionDetail.InUse
-                : ActionDetail.RecycleUnavailable);
+        {
+            action.Note = result.Note;
+            return (ActionStatus.Failed, result.Why == ActionDetail.RecycleUnavailable
+                ? Refused(change.Path, result.Why, action, ct) : result.Why);
+        }
         if (result.RecycledPath is { } landed && !IsSameItem(landed, change.Expected.Identity))
             return PutBack(landed, change.Path);
         action.RecycledPath = result.RecycledPath;

@@ -102,7 +102,7 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return Conflict(ActionDetail.AccessFailed);
+            return Conflict(Failures.Of(e));
         }
     }
 
@@ -124,12 +124,19 @@ public sealed class UndoService(PathGuard guard, HistoryStore history, string us
             var parent = Path.GetDirectoryName(action.Path)!;
             if (!NativeFile.ResolvesToItself(parent)) return Conflict(ActionDetail.LinkedPath);
             Directory.CreateDirectory(parent);
-            if (isFolder) Directory.Move(source, action.Path);
+            // Held until the item is back, so the parent cannot be swapped for a link during the move or its retries.
+            using var pinned = NativeFile.PinFolder(parent);
+            if (pinned is null) return Conflict(ActionDetail.LinkedPath);
+            // The root of a drive cannot become a link, and a standard user may not create files in it.
+            var isRoot = Path.GetDirectoryName(parent) is null;
+            using var occupied = isRoot ? null : NativeFile.Occupy(parent);
+            if (occupied is null && !isRoot) return Conflict(ActionDetail.LinkedPath);
+            if (isFolder) NativeFile.RenameFolder(source, action.Path);
             else File.Move(source, action.Path, overwrite: false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return Conflict(ActionDetail.AccessFailed);
+            return Conflict(Failures.Of(e));
         }
 
         DeleteIndexEntry(source);

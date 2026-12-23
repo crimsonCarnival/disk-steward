@@ -20,6 +20,8 @@ public static class NativeFile
 {
     private const uint FileReadAttributes = 0x80;
     private const uint GenericRead = 0x80000000;
+    private const uint WriteData = 0x2;
+    private const uint WriteAttributes = 0x100;
     private const uint Delete = 0x00010000;
     private const uint OpenExisting = 3;
     private const uint BackupSemantics = 0x02000000;
@@ -28,6 +30,8 @@ public static class NativeFile
     private const int FileStandardInfoClass = 1;
     private const int FileDispositionInfoClass = 4;
     private const int FileIdInfoClass = 18;
+    private const int FileDispositionInfoExClass = 21;
+    private const int DeleteNowEvenIfReadOnly = 0x1 | 0x2 | 0x10; // Delete, POSIX semantics, ignore read-only.
 
     /// <summary>Metadata-only handle. Works on files that other processes hold locked.</summary>
     public static SafeFileHandle OpenForQuery(string path) =>
@@ -36,12 +40,60 @@ public static class NativeFile
     /// <summary>While this handle is open nobody can change, rename or delete the file.</summary>
     public static SafeFileHandle OpenPinned(string path) => Open(path, GenericRead, FileShare.Read);
 
+    /// <summary>
+    /// Whether a program runs from the file or has it loaded. Windows refuses to open such a file for writing. Nothing is
+    /// written, so the file and its dates stay as they are. False when it cannot be told, as for a read-only file.
+    /// </summary>
+    internal static bool IsLoaded(string path)
+    {
+        try
+        {
+            using var handle = Open(path, WriteData, FileShare.ReadWrite | FileShare.Delete);
+            return false;
+        }
+        catch (Win32Exception e) { return e.NativeErrorCode == 32; }
+    }
+
     public static SafeFileHandle OpenForDelete(string path) => Open(path, GenericRead | Delete, FileShare.Read);
+
+    /// <summary>
+    /// Deletes a file, a link or an empty folder only if <paramref name="path"/> (full, long form) leads to it without
+    /// any link on the way. What was checked is what is deleted: both go through one handle, so changing the path in
+    /// between has no effect. Returns the size of the item.
+    /// </summary>
+    internal static long DeleteExact(string path)
+    {
+        using var handle = OpenExact(path, FileReadAttributes | Delete);
+        if (!GetFileInformationByHandle(handle, out var info)) throw new Win32Exception();
+
+        var flags = DeleteNowEvenIfReadOnly;
+        if (!SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref flags, sizeof(int)))
+        {
+            // Invalid function, not supported, invalid parameter: FAT, exFAT and some network drives.
+            if (Marshal.GetLastWin32Error() is var error && error is not (1 or 50 or 87)) throw new Win32Exception(error);
+            var attributes = (FileAttributes)info.Attributes;
+            if (attributes.HasFlag(FileAttributes.ReadOnly))
+                using (var writable = OpenExact(path, FileReadAttributes | WriteAttributes))
+                    File.SetAttributes(writable, attributes & ~FileAttributes.ReadOnly);
+            var delete = 1;
+            if (!SetFileInformationByHandle(handle, FileDispositionInfoClass, ref delete, sizeof(int))) throw new Win32Exception();
+        }
+        return (long)info.SizeHigh << 32 | info.SizeLow;
+    }
+
+    private static SafeFileHandle OpenExact(string path, uint access)
+    {
+        var handle = Open(path, access, FileShare.ReadWrite | FileShare.Delete);
+        if (string.Equals(FinalPath(handle), path, StringComparison.OrdinalIgnoreCase)) return handle;
+        handle.Dispose();
+        throw new IOException($"The path leads somewhere else through a link: {path}");
+    }
 
     /// <summary>
     /// Holds a folder in place. Opened without delete sharing, it cannot be renamed, moved or replaced by a link,
     /// and neither can any folder above it, while the handle is open (checked in <c>CleanupExecutorTests</c>).
     /// Null when the folder is a link or the path reaches it through one, so a caller never acts on a swapped path.
+    /// An empty folder can still be made a link in place: see <see cref="Occupy"/>.
     /// </summary>
     public static SafeFileHandle? PinFolder(string path)
     {
@@ -52,6 +104,23 @@ public static class NativeFile
             && (info.Attributes & (uint)(FileAttributes.Directory | FileAttributes.ReparsePoint)) == (uint)FileAttributes.Directory
             && string.Equals(Path.TrimEndingDirectorySeparator(FinalPath(handle)), expected, StringComparison.OrdinalIgnoreCase))
             return handle;
+        handle.Dispose();
+        return null;
+    }
+
+    /// <summary>
+    /// Keeps a folder from being made a link in place, which Windows allows only while it is empty, by holding a
+    /// temporary file in it. The file is gone once the handle is closed. Null when the folder already was a link:
+    /// the file then landed somewhere else, or Windows refused to create it.
+    /// </summary>
+    public static SafeFileHandle? Occupy(string folder)
+    {
+        var path = Path.Combine(LongPath(Path.GetFullPath(folder)), $".disksteward-{Guid.NewGuid():N}.tmp");
+        SafeFileHandle handle;
+        try { handle = File.OpenHandle(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, FileOptions.DeleteOnClose); }
+        // "File exists", which a random name cannot: some versions of Windows say so for a new file behind a link.
+        catch (IOException e) when (e.HResult == unchecked((int)0x80070050)) { return null; }
+        if (string.Equals(FinalPath(handle), path, StringComparison.OrdinalIgnoreCase)) return handle;
         handle.Dispose();
         return null;
     }
@@ -120,13 +189,39 @@ public static class NativeFile
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetCompressedFileSizeW(string path, out uint high);
 
-    public static long SizeOf(string path) =>
+    /// <param name="each">Told the size of every file in a folder as it is found.</param>
+    public static long SizeOf(string path, Action<long>? each = null, CancellationToken ct = default) =>
         File.Exists(path)
             ? new FileInfo(path).Length
             : new DirectoryInfo(path).EnumerateFiles("*", new EnumerationOptions
             {
                 RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
-            }).Sum(f => f.Length);
+            }).Sum(f =>
+            {
+                ct.ThrowIfCancellationRequested();
+                each?.Invoke(f.Length);
+                return f.Length;
+            });
+
+    /// <summary>
+    /// Renames a folder within its drive. Windows refuses while anything in it is open, and an antivirus or the search
+    /// index opens files for a moment all the time, so a refusal is tried again for half a second.
+    /// </summary>
+    internal static void RenameFolder(string from, string to)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception e) when (attempt < 6 && Failures.Of(e) is ActionDetail.AccessDenied or ActionDetail.InUse)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
 
     /// <summary>The path the handle really landed on, after junctions, symlinks and short names.</summary>
     public static string FinalPath(SafeFileHandle handle)
