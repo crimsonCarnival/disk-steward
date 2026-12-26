@@ -96,6 +96,38 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public async Task A_review_shows_that_it_is_loading_and_keeps_the_order()
+    {
+        using var tree = new TempTree();
+        var files = Enumerable.Range(0, 250).Select(i => new Candidate(tree.File($"f{i}"), 1, "reason.temp")).ToList();
+        var model = new ReviewViewModel(new PathGuard([], []), new HistoryStore(tree.At("history")));
+
+        var loading = model.LoadAsync(files);
+        Assert.True(model.IsLoading);
+        Assert.False(model.CanApply);
+        await loading;
+
+        Assert.False(model.IsLoading);
+        Assert.Equal(files.Select(f => f.Path), model.Rows.Select(r => r.Path));
+        Assert.True(model.CanApply);
+    }
+
+    [Fact]
+    public async Task Closing_a_review_while_it_loads_leaves_it_empty()
+    {
+        using var tree = new TempTree();
+        var file = tree.File("a");
+        var model = new ReviewViewModel(new PathGuard([], []), new HistoryStore(tree.At("history")));
+
+        var loading = model.LoadAsync(Enumerable.Repeat(new Candidate(file, 1, "reason.temp"), 20_000).ToList());
+        model.CancelLoading();
+        await loading;
+
+        Assert.False(model.IsLoading);
+        Assert.Empty(model.Rows);
+    }
+
+    [Fact]
     public async Task Files_under_review_can_be_ordered_by_size_and_run_in_that_order()
     {
         using var tree = new TempTree();

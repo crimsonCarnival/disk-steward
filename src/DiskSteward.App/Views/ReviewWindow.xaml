@@ -105,6 +105,18 @@
             </DockPanel>
         </StackPanel>
 
+        <Grid>
+        <StackPanel Panel.ZIndex="1" Width="360" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Visibility="{Binding IsLoading, Mode=OneWay, Converter={StaticResource Visible}}">
+            <Control Style="{StaticResource Spinner}" Width="32" Height="32" Margin="0,0,0,12" HorizontalAlignment="Center"
+                     Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+            <TextBlock Text="{app:T optimization.preparing}" Style="{StaticResource Strong}" HorizontalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite"/>
+            <ProgressBar Margin="0,12,0,8" Height="6" Value="{Binding LoadPercent, Mode=OneWay}"
+                         AutomationProperties.Name="{app:T optimization.preparing}"
+                         Foreground="{DynamicResource AccentFillColorDefaultBrush}"/>
+            <TextBlock Text="{Binding LoadFigures, Mode=OneWay}" Style="{StaticResource Secondary}" HorizontalAlignment="Center"/>
+        </StackPanel>
         <ListBox x:Name="ItemList" ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource PathRow}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
@@ -144,6 +156,7 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
+        </Grid>
     </DockPanel>
     </DockPanel>
 </Window>

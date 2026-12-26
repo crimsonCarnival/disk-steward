@@ -2,7 +2,7 @@
 
 Run `dotnet run --project src/DiskSteward.App` from the repository with the .NET 10 SDK, or start the published DiskSteward.exe with the .NET 10 Desktop Runtime. The [CLI reference](cli.md) covers the separate console program.
 
-Use the left navigation to switch pages and **Language** to switch between English and Spanish. The folder picker and UAC follow Windows. Start as your normal user. **Restart as administrator** closes and relaunches Disk Steward for restricted operations. Supplying another account's credentials changes the profile, history and bin you see. Starting a second main window normally brings the existing one forward.
+Use the left navigation to switch pages and **Language** to switch between English and Spanish. The folder picker and UAC follow Windows. Start as your normal user. **Restart as administrator** closes and relaunches Disk Steward for restricted operations, on the page and tab you were on. Supplying another account's credentials changes the profile, history and bin you see. Starting a second main window normally brings the existing one forward.
 
 Right-click a row, or press Shift+F10 on it, for a menu with the actions that fit it. The menu acts on that row only, not on ticked rows; in **Folder scan** it acts on the whole selection when the row is part of one. Actions that remove or change something still ask first.
 

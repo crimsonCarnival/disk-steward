@@ -60,9 +60,10 @@ public sealed class HistoryStore(string directory)
     }
 
     /// <summary>Settles runs that never finished by looking at the disk. Nothing is re-executed.</summary>
-    public IReadOnlyList<RunRecord> ReconcileInterrupted()
+    /// <param name="startedBefore">When the app opened, if work can already run: a later run is not interrupted but under way.</param>
+    public IReadOnlyList<RunRecord> ReconcileInterrupted(DateTime? startedBefore = null)
     {
-        var interrupted = Load().Where(r => !r.Completed).ToList();
+        var interrupted = Load().Where(r => !r.Completed && (startedBefore is null || r.StartedUtc < startedBefore)).ToList();
         foreach (var run in interrupted)
         {
             foreach (var action in run.Actions.Where(a => a.Status == ActionStatus.Pending))
@@ -120,7 +121,12 @@ public sealed class HistoryStore(string directory)
         var order = new List<Guid>();
         var actions = new Dictionary<Guid, ActionRecord>();
 
-        foreach (var text in File.ReadLines(file))
+        // Others may write or clear history meanwhile: a cleanup must never fail because its record is being read.
+        FileStream stream;
+        try { stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+        catch (FileNotFoundException) { return null; }
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } text)
         {
             Line? line;
             try

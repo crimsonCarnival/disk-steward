@@ -98,8 +98,8 @@ public partial class MainWindow : Window
 
     private WidgetWindow? _widget;
 
-    /// <summary>Restarts the app elevated; false when the UAC prompt was declined.</summary>
-    internal Func<bool>? RestartAsAdministrator { get; init; }
+    /// <summary>Restarts the app elevated on the given <see cref="TabPlace"/>; false when the UAC prompt was declined.</summary>
+    internal Func<string, bool>? RestartAsAdministrator { get; init; }
 
     /// <summary>Asks first, because the restart drops scan results and open lists (QR-03).</summary>
     internal void RequestElevation()
@@ -111,8 +111,12 @@ public partial class MainWindow : Window
             return;
         }
         if (!ConfirmDialog.Ask(this, Loc.T("elevation.restart"), Loc.T("elevation.restart.warning"), Loc.T("elevation.restart"))) return;
-        if (!RestartAsAdministrator()) _model.ShowMessage("elevation.declined");
+        if (!RestartAsAdministrator(TabPlace.Of(Nav))) _model.ShowMessage("elevation.declined");
     }
+
+    /// <summary>Opens the page the app was restarted from, once the pages have their data to load from.</summary>
+    internal void OpenPlace(string place) =>
+        _ = Dispatcher.BeginInvoke(() => TabPlace.Open(Nav, place), System.Windows.Threading.DispatcherPriority.Loaded);
 
     private void OnRestartElevated(object sender, RoutedEventArgs e) => RequestElevation();
 
@@ -187,34 +191,22 @@ public partial class MainWindow : Window
         if (await _model.OptimizeAsync() is { } found) await ReviewAsync(found, "optimization.nothing");
     }
 
-    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked", PathGuard? guard = null)
+    internal Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked", PathGuard? guard = null)
     {
         if (candidates.Count == 0)
         {
             _model.ShowMessage(whenEmpty);
-            return;
+            return Task.CompletedTask;
         }
 
         var review = new ReviewViewModel(guard ?? _model.Guard, _model.Store);
-        // Thousands of files take a moment to inspect. Block input so a second preview cannot start.
-        Mouse.OverrideCursor = Cursors.Wait;
-        IsEnabled = false;
-        try
-        {
-            await _model.Preparing.RunAsync(() => review.LoadAsync(candidates));
-        }
-        finally
-        {
-            IsEnabled = true;
-            Mouse.OverrideCursor = null;
-        }
-
-        var window = new ReviewWindow(review) { Owner = this };
+        var window = new ReviewWindow(review, candidates) { Owner = this };
         window.ShowDialog();
         _model.AfterChanges();
         if (review.HasResult) _model.ShowResult(review.Result);
         // Later, so the page that asked for the review has finished with it first.
         if (window.WantsElevation) _ = Dispatcher.BeginInvoke(RequestElevation, System.Windows.Threading.DispatcherPriority.Background);
+        return Task.CompletedTask;
     }
 
     /// <summary>A finished operation's message belongs to the page it came from.</summary>

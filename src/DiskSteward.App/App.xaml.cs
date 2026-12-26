@@ -67,7 +67,8 @@ public partial class App : Application
         // "--no-elevate" is still accepted from older shortcuts and changes nothing.
         var identity = WindowsIdentity.GetCurrent();
         var elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        var startedBy = Array.IndexOf(e.Args, "--for-user") is var at and >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null;
+        string? After(string option) => Array.IndexOf(e.Args, option) is var at and >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null;
+        var startedBy = After("--for-user");
         var otherAccount = elevated && startedBy is not null && startedBy != identity.User!.Value;
 
         if (e.Args is ["--compare-scans", var drive])
@@ -92,19 +93,23 @@ public partial class App : Application
         _tracksRun = true;
         var crashed = Log.Started();
         var history = new HistoryStore(HistoryStore.DefaultDirectory);
-        var interrupted = history.ReconcileInterrupted();
+        var opened = DateTime.UtcNow;
         var viewModel = new MainViewModel(PathGuard.ForCurrentUser(), history, elevated,
-            interrupted.Count, SaveLanguage) { OtherAccount = otherAccount, Log = Log, CrashedLastTime = crashed && Log.HasEntries };
+            SaveLanguage) { OtherAccount = otherAccount, Log = Log, CrashedLastTime = crashed && Log.HasEntries };
         var window = new MainWindow(viewModel) { RestartAsAdministrator = RestartElevated };
         _widgetMutex = new Mutex(initiallyOwned: true, WidgetMutex, out var ownsWidget);
         window.OwnsWidget = ownsWidget;
         viewModel.Monitor.Ticked += window.SyncWidget;
         Listen(show, () => window.OpenFromWidgetAsync(preview: false));
         Listen(showPreview, () => window.OpenFromWidgetAsync(preview: true));
+        // A game's settings are restored from history, by Recover and on closing, so its run must be settled by then.
+        if (viewModel.Games.InSession) viewModel.SettleHistory(opened);
         window.Show();
+        if (After("--tab") is { } place) window.OpenPlace(place);
         viewModel.Games.Recover();
         viewModel.Monitor.Start();
         if (preview) _ = window.OpenFromWidgetAsync(preview: true);
+        viewModel.LoadHistory(opened);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -172,7 +177,7 @@ public partial class App : Application
     /// copy would hand over to this one and exit. False when the user declines the UAC prompt; this copy then
     /// keeps running with the user's rights.
     /// </summary>
-    private bool RestartElevated()
+    private bool RestartElevated(string place)
     {
         _singleInstance?.Dispose();
         _widgetMutex?.Dispose();
@@ -185,6 +190,8 @@ public partial class App : Application
             // The elevated copy compares this with its own account: UAC may sign in as another administrator.
             start.ArgumentList.Add("--for-user");
             start.ArgumentList.Add(WindowsIdentity.GetCurrent().User!.Value);
+            start.ArgumentList.Add("--tab");
+            start.ArgumentList.Add(place);
             Process.Start(start);
             Shutdown();
             return true;

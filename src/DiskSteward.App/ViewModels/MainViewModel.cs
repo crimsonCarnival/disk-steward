@@ -11,7 +11,6 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     private const int MaxRows = 500;
 
     private readonly bool _elevated;
-    private readonly int _interrupted;
     private readonly Action<string> _saveLanguage;
 
     // What the last full scan of each drive found, for the drive map. Kept only while the app runs.
@@ -21,7 +20,7 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     private string? _freed; // The place of a scan that was cleared.
     private (string Key, object[] Args)? _status;
 
-    public MainViewModel(PathGuard guard, HistoryStore history, bool elevated, int interrupted,
+    public MainViewModel(PathGuard guard, HistoryStore history, bool elevated,
         Action<string> saveLanguage, SnapshotStore? snapshots = null, MonitorViewModel? monitor = null, GameStore? games = null)
     {
         Guard = guard;
@@ -40,12 +39,10 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         Store = history;
         Changes = new ChangesViewModel(snapshots ?? new SnapshotStore(SnapshotStore.DefaultDirectory));
         _elevated = elevated;
-        _interrupted = interrupted;
         _saveLanguage = saveLanguage;
         LoadDrives();
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
-        History.Reload();
-        Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
+        Activity = new ActivityViewModel(this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
             WindowsSpace, Drivers, Tuning, History) { Front = this };
         IdleScans = new IdleScans(this, FolderScan, Unused);
         Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
@@ -123,7 +120,6 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     public string ScanPath { get => _scanPath; set => Set(ref _scanPath, value); }
 
     public override string PageKey => "nav.storage";
-    public PreparingViewModel Preparing { get; } = new();
     public ActivityViewModel Activity { get; }
 
     /// <summary>Beside the page name in the title bar: what is scanned, free space on the Windows drive, and elevation.</summary>
@@ -190,6 +186,20 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     {
         get => _crashedLastTime;
         set { Set(ref _crashedLastTime, value); Notify(nameof(Banner)); }
+    }
+
+    private int _interrupted;
+    /// <summary>
+    /// Settles what an earlier run of the app left unfinished. <paramref name="opened"/> keeps out work started since.
+    /// </summary>
+    public void SettleHistory(DateTime opened) => _interrupted += Store.ReconcileInterrupted(opened).Count;
+
+    /// <summary>Takes seconds after big cleanups, so the window opens first.</summary>
+    public async void LoadHistory(DateTime opened)
+    {
+        await Task.Run(() => SettleHistory(opened));
+        Notify(nameof(Banner));
+        History.Reload();
     }
 
     public string Banner => string.Join(Environment.NewLine, new[]

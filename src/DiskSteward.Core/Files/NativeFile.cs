@@ -54,6 +54,13 @@ public static class NativeFile
         catch (Win32Exception e) { return e.NativeErrorCode == 32; }
     }
 
+    /// <summary>
+    /// Only asks whether this user may delete the item. Without read access an antivirus has no reason to scan the
+    /// contents first, which makes this about 30 times faster than <see cref="OpenForDelete"/>.
+    /// </summary>
+    internal static SafeFileHandle OpenToCheckDelete(string path) =>
+        Open(path, FileReadAttributes | Delete, FileShare.ReadWrite | FileShare.Delete);
+
     public static SafeFileHandle OpenForDelete(string path) => Open(path, GenericRead | Delete, FileShare.Read);
 
     /// <summary>

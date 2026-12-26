@@ -102,6 +102,22 @@ public sealed class ChangeTests : IDisposable
         Assert.False(CleanupExecutor.NeedsAdministrator(_tree.File("mine.bin")));
     }
 
+    /// <summary>Read access makes an antivirus scan each file, which took minutes for a review of thousands.</summary>
+    [Fact]
+    public void Checking_whether_a_file_needs_an_administrator_does_not_ask_to_read_it()
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        var file = new FileInfo(_tree.File("unreadable.bin"));
+        var security = file.GetAccessControl();
+        security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+            System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.FileSystemRights.ReadData, System.Security.AccessControl.AccessControlType.Deny));
+        file.SetAccessControl(security);
+
+        Assert.ThrowsAny<UnauthorizedAccessException>(() => File.ReadAllBytes(file.FullName));
+        Assert.False(CleanupExecutor.NeedsAdministrator(file.FullName));
+    }
+
     [Fact]
     public void Permanent_delete_needs_its_own_approval()
     {
