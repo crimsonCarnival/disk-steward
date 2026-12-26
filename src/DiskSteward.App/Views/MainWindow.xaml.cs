@@ -98,8 +98,8 @@ public partial class MainWindow : Window
 
     private WidgetWindow? _widget;
 
-    /// <summary>Restarts the app elevated; false when the UAC prompt was declined.</summary>
-    internal Func<bool>? RestartAsAdministrator { get; init; }
+    /// <summary>Restarts the app elevated on the given <see cref="TabPlace"/>; false when the UAC prompt was declined.</summary>
+    internal Func<string, bool>? RestartAsAdministrator { get; init; }
 
     /// <summary>Asks first, because the restart drops scan results and open lists (QR-03).</summary>
     internal void RequestElevation()
@@ -111,8 +111,12 @@ public partial class MainWindow : Window
             return;
         }
         if (!ConfirmDialog.Ask(this, Loc.T("elevation.restart"), Loc.T("elevation.restart.warning"), Loc.T("elevation.restart"))) return;
-        if (!RestartAsAdministrator()) _model.ShowMessage("elevation.declined");
+        if (!RestartAsAdministrator(TabPlace.Of(Nav))) _model.ShowMessage("elevation.declined");
     }
+
+    /// <summary>Opens the page the app was restarted from, once the pages have their data to load from.</summary>
+    internal void OpenPlace(string place) =>
+        _ = Dispatcher.BeginInvoke(() => TabPlace.Open(Nav, place), System.Windows.Threading.DispatcherPriority.Loaded);
 
     private void OnRestartElevated(object sender, RoutedEventArgs e) => RequestElevation();
 

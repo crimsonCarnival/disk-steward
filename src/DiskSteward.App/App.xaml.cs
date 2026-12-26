@@ -67,7 +67,8 @@ public partial class App : Application
         // "--no-elevate" is still accepted from older shortcuts and changes nothing.
         var identity = WindowsIdentity.GetCurrent();
         var elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        var startedBy = Array.IndexOf(e.Args, "--for-user") is var at and >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null;
+        string? After(string option) => Array.IndexOf(e.Args, option) is var at and >= 0 && at + 1 < e.Args.Length ? e.Args[at + 1] : null;
+        var startedBy = After("--for-user");
         var otherAccount = elevated && startedBy is not null && startedBy != identity.User!.Value;
 
         if (e.Args is ["--compare-scans", var drive])
@@ -102,6 +103,7 @@ public partial class App : Application
         Listen(show, () => window.OpenFromWidgetAsync(preview: false));
         Listen(showPreview, () => window.OpenFromWidgetAsync(preview: true));
         window.Show();
+        if (After("--tab") is { } place) window.OpenPlace(place);
         viewModel.Games.Recover();
         viewModel.Monitor.Start();
         if (preview) _ = window.OpenFromWidgetAsync(preview: true);
@@ -172,7 +174,7 @@ public partial class App : Application
     /// copy would hand over to this one and exit. False when the user declines the UAC prompt; this copy then
     /// keeps running with the user's rights.
     /// </summary>
-    private bool RestartElevated()
+    private bool RestartElevated(string place)
     {
         _singleInstance?.Dispose();
         _widgetMutex?.Dispose();
@@ -185,6 +187,8 @@ public partial class App : Application
             // The elevated copy compares this with its own account: UAC may sign in as another administrator.
             start.ArgumentList.Add("--for-user");
             start.ArgumentList.Add(WindowsIdentity.GetCurrent().User!.Value);
+            start.ArgumentList.Add("--tab");
+            start.ArgumentList.Add(place);
             Process.Start(start);
             Shutdown();
             return true;

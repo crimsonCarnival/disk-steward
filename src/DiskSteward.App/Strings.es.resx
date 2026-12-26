@@ -628,7 +628,7 @@
   <data name="history.clear.session" xml:space="preserve"><value>Termina antes la sesión de juego: sus ajustes se restauran desde este historial.</value></data>
   <data name="elevation.otherAccount" xml:space="preserve"><value>La aplicación se ejecuta como administrador con la cuenta {0}, no con la tuya. Los archivos temporales, el historial y la Papelera de reciclaje que se muestran pertenecen a {0}.</value></data>
   <data name="elevation.restart" xml:space="preserve"><value>Reiniciar como administrador</value></data>
-  <data name="elevation.restart.warning" xml:space="preserve"><value>La aplicación se cierra y se abre de nuevo con permisos de administrador. No se conservan los resultados de análisis ni las listas abiertas. Windows pedirá permiso.</value></data>
+  <data name="elevation.restart.warning" xml:space="preserve"><value>La aplicación se cierra y se abre de nuevo en esta página con permisos de administrador. No se conservan los resultados de análisis ni las listas abiertas. Windows pedirá permiso.</value></data>
   <data name="elevation.busy" xml:space="preserve"><value>Espera a que termine la operación o la sesión de juego actual y luego reinicia como administrador.</value></data>
   <data name="elevation.declined" xml:space="preserve"><value>No se concedieron permisos de administrador. La aplicación sigue con tus propios permisos.</value></data>
   <data name="storage.fast.admin" xml:space="preserve"><value>El análisis rápido necesita permisos de administrador.</value></data>

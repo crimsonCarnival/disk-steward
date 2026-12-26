@@ -628,7 +628,7 @@
   <data name="history.clear.session" xml:space="preserve"><value>End the game session first: its settings are restored from this history.</value></data>
   <data name="elevation.otherAccount" xml:space="preserve"><value>The app runs as administrator under the account {0}, not yours. Temporary files, history and the Recycle Bin shown here belong to {0}.</value></data>
   <data name="elevation.restart" xml:space="preserve"><value>Restart as administrator</value></data>
-  <data name="elevation.restart.warning" xml:space="preserve"><value>The app closes and opens again with administrator access. Scan results and open lists are not kept. Windows asks for permission.</value></data>
+  <data name="elevation.restart.warning" xml:space="preserve"><value>The app closes and opens again on this page with administrator access. Scan results and open lists are not kept. Windows asks for permission.</value></data>
   <data name="elevation.busy" xml:space="preserve"><value>Wait until the current operation or game session ends, then restart as administrator.</value></data>
   <data name="elevation.declined" xml:space="preserve"><value>Administrator access was not granted. The app keeps running with your own rights.</value></data>
   <data name="storage.fast.admin" xml:space="preserve"><value>The fast scan needs administrator access.</value></data>
