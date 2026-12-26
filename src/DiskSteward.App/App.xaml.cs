@@ -93,20 +93,23 @@ public partial class App : Application
         _tracksRun = true;
         var crashed = Log.Started();
         var history = new HistoryStore(HistoryStore.DefaultDirectory);
-        var interrupted = history.ReconcileInterrupted();
+        var opened = DateTime.UtcNow;
         var viewModel = new MainViewModel(PathGuard.ForCurrentUser(), history, elevated,
-            interrupted.Count, SaveLanguage) { OtherAccount = otherAccount, Log = Log, CrashedLastTime = crashed && Log.HasEntries };
+            SaveLanguage) { OtherAccount = otherAccount, Log = Log, CrashedLastTime = crashed && Log.HasEntries };
         var window = new MainWindow(viewModel) { RestartAsAdministrator = RestartElevated };
         _widgetMutex = new Mutex(initiallyOwned: true, WidgetMutex, out var ownsWidget);
         window.OwnsWidget = ownsWidget;
         viewModel.Monitor.Ticked += window.SyncWidget;
         Listen(show, () => window.OpenFromWidgetAsync(preview: false));
         Listen(showPreview, () => window.OpenFromWidgetAsync(preview: true));
+        // A game's settings are restored from history, by Recover and on closing, so its run must be settled by then.
+        if (viewModel.Games.InSession) viewModel.SettleHistory(opened);
         window.Show();
         if (After("--tab") is { } place) window.OpenPlace(place);
         viewModel.Games.Recover();
         viewModel.Monitor.Start();
         if (preview) _ = window.OpenFromWidgetAsync(preview: true);
+        viewModel.LoadHistory(opened);
     }
 
     protected override void OnExit(ExitEventArgs e)

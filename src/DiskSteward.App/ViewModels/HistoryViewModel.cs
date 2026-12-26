@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Security.Principal;
 using System.Windows.Data;
@@ -62,19 +61,35 @@ public sealed class HistoryViewModel : WorkingViewModel
         _guard = guard;
         _history = history;
         _elevated = elevated;
-        View = CollectionViewSource.GetDefaultView(Rows);
-        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(HistoryRow.RunKey)));
-        View.Filter = row => ((HistoryRow)row).Matches(_filter.Trim());
+        View = ViewOf([]);
     }
 
     public override string PageKey => "nav.history";
 
-    public ObservableCollection<HistoryRow> Rows { get; } = [];
+    public IReadOnlyList<HistoryRow> Rows { get; private set; } = [];
 
     /// <summary>The rows as shown: grouped by run, filtered by <see cref="Filter"/>.</summary>
-    public ICollectionView View { get; }
+    public ICollectionView View { get; private set; }
 
-    public string Empty => Rows.Count == 0 ? Loc.T("history.empty") : View.IsEmpty ? Loc.T("history.noMatch") : "";
+    /// <summary>
+    /// A new view for each load. Adding rows to a grouped view one by one took 15 seconds for 33,000 of them.
+    /// </summary>
+    private ListCollectionView ViewOf(List<HistoryRow> rows)
+    {
+        var view = new ListCollectionView(rows);
+        using (view.DeferRefresh())
+        {
+            view.GroupDescriptions!.Add(new PropertyGroupDescription(nameof(HistoryRow.RunKey)));
+            view.Filter = row => ((HistoryRow)row).Matches(_filter.Trim());
+        }
+        view.MoveCurrentToPosition(-1); // The list selects the current row, and a new view starts on its first.
+        return view;
+    }
+
+    private bool _loaded;
+    private int _loads;
+
+    public string Empty => !_loaded ? Loc.T("busy.loading") : Rows.Count == 0 ? Loc.T("history.empty") : View.IsEmpty ? Loc.T("history.noMatch") : "";
 
     private string _filter = "";
     public string Filter
@@ -92,12 +107,17 @@ public sealed class HistoryViewModel : WorkingViewModel
     /// <summary>What the last undo did, so a failed restore is never silent.</summary>
     public string Result { get => _result; private set => Set(ref _result, value); }
 
-    public void Reload()
+    public async void Reload() => await ReloadAsync();
+
+    /// <summary>Reads in the background and then shows all rows at once. The old ones stay until then.</summary>
+    internal async Task ReloadAsync()
     {
-        Rows.Clear();
-        foreach (var run in _history.Load())
-            foreach (var action in run.Actions)
-                Rows.Add(new HistoryRow(run, action));
+        var load = ++_loads;
+        var rows = await Task.Run(() => _history.Load().SelectMany(run => run.Actions.Select(a => new HistoryRow(run, a))).ToList());
+        if (load != _loads) return; // Something changed since, and a later load shows it.
+        (Rows, View, _loaded) = (rows, ViewOf(rows), true);
+        Notify(nameof(Rows));
+        Notify(nameof(View));
         Notify(nameof(Empty));
     }
 
