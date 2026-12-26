@@ -45,7 +45,7 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
         LoadDrives();
         ScanPath = Path.GetPathRoot(Environment.SystemDirectory)!;
         History.Reload();
-        Activity = new ActivityViewModel(Preparing, this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
+        Activity = new ActivityViewModel(this, FolderScan, Unused, Apps, RecycleBin, Developer, Ai, Tasks,
             WindowsSpace, Drivers, Tuning, History) { Front = this };
         IdleScans = new IdleScans(this, FolderScan, Unused);
         Activity.PropertyChanged += (_, e) => { if (string.IsNullOrEmpty(e.PropertyName)) Notify(nameof(TitleDetail)); };
@@ -123,7 +123,6 @@ public sealed class MainViewModel : WorkingViewModel, IScanHolder
     public string ScanPath { get => _scanPath; set => Set(ref _scanPath, value); }
 
     public override string PageKey => "nav.storage";
-    public PreparingViewModel Preparing { get; } = new();
     public ActivityViewModel Activity { get; }
 
     /// <summary>Beside the page name in the title bar: what is scanned, free space on the Windows drive, and elevation.</summary>

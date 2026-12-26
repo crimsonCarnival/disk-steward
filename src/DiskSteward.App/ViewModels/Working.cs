@@ -145,18 +145,6 @@ public abstract class WorkingViewModel : Observable
     }
 }
 
-/// <summary>Getting the review window ready. It can be asked for from any page, so it belongs to none.</summary>
-public sealed class PreparingViewModel : WorkingViewModel
-{
-    public override string PageKey => "optimization.preview.title";
-
-    public async Task RunAsync(Func<Task> work)
-    {
-        using var job = Begin("optimization.preparing");
-        await work();
-    }
-}
-
 /// <summary>What the strip at the top of the window says: the open page's work, else whatever has run longest.</summary>
 public sealed class ActivityViewModel : Observable
 {
@@ -188,7 +176,7 @@ public sealed class ActivityViewModel : Observable
     public bool CanCancel => Current?.CanCancel ?? false;
 
     public string Text => Current is not { } page ? ""
-        : page == _front || page is PreparingViewModel ? page.WorkText
+        : page == _front ? page.WorkText
         : Loc.F("busy.elsewhere", Loc.T(page.PageKey), page.WorkText);
 
     public double Percent => Current?.Percent ?? 0;

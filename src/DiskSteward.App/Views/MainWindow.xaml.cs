@@ -187,34 +187,22 @@ public partial class MainWindow : Window
         if (await _model.OptimizeAsync() is { } found) await ReviewAsync(found, "optimization.nothing");
     }
 
-    internal async Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked", PathGuard? guard = null)
+    internal Task ReviewAsync(IReadOnlyList<Candidate> candidates, string whenEmpty = "review.nothingPicked", PathGuard? guard = null)
     {
         if (candidates.Count == 0)
         {
             _model.ShowMessage(whenEmpty);
-            return;
+            return Task.CompletedTask;
         }
 
         var review = new ReviewViewModel(guard ?? _model.Guard, _model.Store);
-        // Thousands of files take a moment to inspect. Block input so a second preview cannot start.
-        Mouse.OverrideCursor = Cursors.Wait;
-        IsEnabled = false;
-        try
-        {
-            await _model.Preparing.RunAsync(() => review.LoadAsync(candidates));
-        }
-        finally
-        {
-            IsEnabled = true;
-            Mouse.OverrideCursor = null;
-        }
-
-        var window = new ReviewWindow(review) { Owner = this };
+        var window = new ReviewWindow(review, candidates) { Owner = this };
         window.ShowDialog();
         _model.AfterChanges();
         if (review.HasResult) _model.ShowResult(review.Result);
         // Later, so the page that asked for the review has finished with it first.
         if (window.WantsElevation) _ = Dispatcher.BeginInvoke(RequestElevation, System.Windows.Threading.DispatcherPriority.Background);
+        return Task.CompletedTask;
     }
 
     /// <summary>A finished operation's message belongs to the page it came from.</summary>

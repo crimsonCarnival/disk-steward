@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Microsoft.Win32.SafeHandles;
 
 namespace DiskSteward.Core;
 
@@ -122,16 +123,16 @@ public sealed class CleanupExecutor(PathGuard guard, HistoryStore history, IRecy
     /// This user may not delete the item, as with files a service or an elevated installer left in a user folder.
     /// Never true when already elevated: a restart as administrator would not help then.
     /// </summary>
-    public static bool NeedsAdministrator(string path) => !Environment.IsPrivilegedProcess && RefusesDelete(path, 5); // ERROR_ACCESS_DENIED
+    public static bool NeedsAdministrator(string path) => !Environment.IsPrivilegedProcess && Refuses(NativeFile.OpenToCheckDelete, path, 5); // ERROR_ACCESS_DENIED
 
     /// <summary>Asking for delete access is refused with a sharing violation while another program holds the file.</summary>
-    internal static bool IsInUse(string path) => RefusesDelete(path, 32, 33); // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
+    internal static bool IsInUse(string path) => Refuses(NativeFile.OpenForDelete, path, 32, 33); // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
 
-    private static bool RefusesDelete(string path, params int[] errors)
+    private static bool Refuses(Func<string, SafeFileHandle> open, string path, params int[] errors)
     {
         try
         {
-            using var _ = NativeFile.OpenForDelete(path);
+            using var _ = open(path);
             return false;
         }
         catch (Win32Exception e)

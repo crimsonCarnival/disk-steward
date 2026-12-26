@@ -11,10 +11,12 @@ public partial class ReviewWindow : Window
     private readonly ReviewViewModel _model;
     private bool _closeRequested;
 
-    public ReviewWindow(ReviewViewModel model)
+    public ReviewWindow(ReviewViewModel model, IReadOnlyList<Candidate> candidates)
     {
         InitializeComponent();
         DataContext = _model = model;
+        // Thousands of files take a moment to inspect, so the window opens first and shows how far that is.
+        Loaded += async (_, _) => await _model.LoadAsync(candidates);
         RowMenu.On<ReviewRow>(ItemList, row => RowMenu.Paths(row.Path));
     }
 
@@ -64,6 +66,7 @@ public partial class ReviewWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        _model.CancelLoading();
         if (!_model.IsRunning) return;
         _closeRequested = true;
         _model.Cancel();

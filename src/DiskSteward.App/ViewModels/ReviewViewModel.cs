@@ -120,7 +120,7 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
     public bool CanApply => IsIdle && Rows.Any(row => row.IsSelected);
     public bool HasResult => Result.Length > 0;
 
-    public string Summary => Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)))
+    public string Summary => IsLoading ? "" : Loc.F("optimization.summary", Selected.Count, Loc.Size(Selected.Sum(r => r.Bytes)))
         + Overflow();
 
     // Asked once per preview: a registry read and a bin query per drive.
@@ -145,12 +145,55 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
 
     public IReadOnlyList<ReviewRow> Selected => Rows.Where(r => r.IsSelected).ToList();
 
+    private CancellationTokenSource? _loading;
+    private int _checked, _toCheck;
+
+    public bool IsLoading => _loading is not null;
+    public double LoadPercent => _toCheck == 0 ? 0 : 100.0 * _checked / _toCheck;
+    public string LoadFigures => Loc.F("review.stats.of", Number(_checked), Number(_toCheck));
+
+    /// <summary>The window closed before the list was ready. No rows are added then.</summary>
+    public void CancelLoading() => _loading?.Cancel();
+
     /// <summary>Records what each file looks like now. Execution refuses anything that differs later.</summary>
     public async Task LoadAsync(IReadOnlyList<Candidate> candidates)
     {
-        var clouds = AreaRoots.CloudFolders();
-        var rows = await Task.Run(() => candidates.Select(c =>
+        using var source = _loading = new CancellationTokenSource();
+        (_checked, _toCheck) = (0, candidates.Count);
+        Notify(string.Empty);
+        try
         {
+            var progress = new Progress<int>(done =>
+            {
+                if (!IsLoading || done <= _checked) return; // Workers report out of order, and late.
+                _checked = done;
+                Notify(nameof(LoadPercent));
+                Notify(nameof(LoadFigures));
+            });
+            var rows = await Task.Run(() => Inspect(candidates, progress, source.Token));
+            foreach (var row in rows)
+            {
+                row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) SelectionChanged(); };
+                _listed.Add(row);
+            }
+            Sort();
+        }
+        catch (OperationCanceledException) when (source.IsCancellationRequested) { }
+        finally
+        {
+            _loading = null;
+            Notify(string.Empty);
+        }
+    }
+
+    private List<ReviewRow> Inspect(IReadOnlyList<Candidate> candidates, IProgress<int> progress, CancellationToken ct)
+    {
+        var clouds = AreaRoots.CloudFolders();
+        var done = 0;
+        // Most of the time is spent waiting for Windows to open files, so a few at once finish sooner.
+        return candidates.AsParallel().AsOrdered().WithDegreeOfParallelism(4).WithCancellation(ct).Select(c =>
+        {
+            ct.ThrowIfCancellationRequested();
             var keeper = c.Keeper is null ? null : KeeperRef.TryCreate(c.Keeper);
             var change = c.Keeper is not null && keeper is null
                 ? null
@@ -159,16 +202,9 @@ public sealed class ReviewViewModel(PathGuard guard, HistoryStore history) : Obs
             var blocked = guard.IsProtected(c.Path) ? ActionDetail.Protected
                 : change is not null && CleanupExecutor.NeedsAdministrator(c.Path) ? ActionDetail.NeedsAdministrator
                 : ActionDetail.None;
+            if (Interlocked.Increment(ref done) is var count && count % 100 == 0) progress.Report(count);
             return new ReviewRow(c, change, blocked, inCloud);
-        }).ToList());
-
-        foreach (var row in rows)
-        {
-            row.PropertyChanged += (_, _) => { if (!IsRunning && !_selectingAll) SelectionChanged(); };
-            _listed.Add(row);
-        }
-        Sort();
-        SelectionChanged();
+        }).ToList();
     }
 
     private bool _selectingAll;
